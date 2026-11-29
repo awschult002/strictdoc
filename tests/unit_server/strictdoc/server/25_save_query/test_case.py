@@ -4,7 +4,7 @@ import shutil
 import pytest
 from fastapi.testclient import TestClient
 
-from strictdoc.commands.server_config import ServerCommandConfig
+from strictdoc.cli.commands.server_config import ServerCLICommandConfig
 from strictdoc.core.project_config import ProjectConfigLoader, SavedQuery
 from strictdoc.server.app import create_app
 
@@ -24,7 +24,7 @@ def project_path(tmp_path) -> str:
 
 
 def create_client(project_path: str) -> TestClient:
-    server_config = ServerCommandConfig(
+    server_config = ServerCLICommandConfig(
         debug=False,
         command="server",
         input_path=project_path,

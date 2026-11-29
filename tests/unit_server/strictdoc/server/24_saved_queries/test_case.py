@@ -4,7 +4,7 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 
-from strictdoc.commands.server_config import ServerCommandConfig
+from strictdoc.cli.commands.server_config import ServerCLICommandConfig
 from strictdoc.core.project_config import ProjectConfig, ProjectConfigLoader
 from strictdoc.server.app import create_app
 
@@ -15,7 +15,7 @@ assert os.path.exists(PATH_TO_CONFIG)
 
 @pytest.fixture(scope="module")
 def client() -> TestClient:
-    server_config = ServerCommandConfig(
+    server_config = ServerCLICommandConfig(
         debug=False,
         command="server",
         input_path=PATH_TO_THIS_TEST_FOLDER,
@@ -58,7 +58,7 @@ def test_02_saved_query_matching_current_search_is_selected(
 
 
 def test_03_search_screen_hides_dropdown_without_saved_queries() -> None:
-    server_config = ServerCommandConfig(
+    server_config = ServerCLICommandConfig(
         debug=False,
         command="server",
         input_path=PATH_TO_THIS_TEST_FOLDER,
