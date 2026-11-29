@@ -12,7 +12,7 @@ from typing import Any, Iterator, List
 
 import pytest
 
-from strictdoc.commands.launcher_command import is_launcher_available
+from strictdoc.cli.commands.launcher_command import is_launcher_available
 
 if not is_launcher_available():
     pytest.skip("tkinter is not available", allow_module_level=True)

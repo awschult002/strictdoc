@@ -1,0 +1,130 @@
+{% assert relation_row_context is defined, "row_with_relation: relation_row_context must be defined." %}
+{% assert relation_row_context.errors is defined, "row_with_relation: errors must be defined." %}
+{% assert relation_row_context.field is defined, "row_with_relation: field must be defined." %}
+{% assert relation_row_context.relation_types is defined, "row_with_relation: relation_types must be defined." %}
+{% assert relation_row_context.form_object is defined, "row_with_relation: form_object must be defined." %}
+
+{# FIXME: Recreate context #}
+{%- set row_context = relation_row_context -%}
+{# FIXME: Rewrite everything to just form_object. #}
+{%- set form_object = relation_row_context -%}
+
+{%- extends "components/form/row/index.jinja" %}
+
+{% block row_form_attributes %}
+  data-testid="requirement-form-relation-row"
+  mid="{{ relation_row_context.field.field_mid }}"
+{% endblock row_form_attributes %}
+
+{% block row_left %}
+  {# Explicitly nothing. #}
+{% endblock row_left %}
+
+{% block row_content scoped %}
+
+{# Hidden field: tells the server whether this relation row is newly added (true)
+   or was already saved in the document (false).
+   New rows with a blank UID are silently discarded on save; existing rows with a
+   blank UID trigger a "Relation UID must not be empty" validation error. #}
+<input type="hidden"
+  name="{{ relation_row_context.field.get_is_new_field_name() }}"
+  value="{{ 'true' if relation_row_context.field.is_new else 'false' }}"
+/>
+
+{%- set is_file_relation = relation_row_context.field.field_type == "File" -%}
+{%- set uid_autocomplete_url = "/autocomplete/uid?exclude_requirement_mid="~requirement_mid -%}
+{%- set file_autocomplete_url = "/autocomplete/source_file" -%}
+<sdoc-form-field-group
+  data-field-label="Node relation"
+  data-js-relation-row
+  data-relation-uid-url="{{ uid_autocomplete_url }}"
+  data-relation-file-url="{{ file_autocomplete_url }}"
+  {% if form_object.errors|length -%}
+    errors="true"
+  {%- endif -%}
+>
+
+  {%- if form_object.errors|length > 0 -%}
+    {%- for error_ in form_object.errors -%}
+    <sdoc-form-error>
+      {{ error_ }}
+    </sdoc-form-error>
+    {%- endfor -%}
+  {%- endif -%}
+
+  {%- with
+    field_class_name = none,
+    field_editable = true,
+    field_label = "Path to file" if is_file_relation else "Relation UID",
+    field_input_name = relation_row_context.field.get_value_field_name(),
+    field_placeholder = "Enter path to file..." if is_file_relation else "Enter relation UID...",
+    field_type = "singleline",
+    field_value = relation_row_context.field.field_value,
+    mid = relation_row_context.field.field_mid,
+    autocomplete_url = file_autocomplete_url if is_file_relation else uid_autocomplete_url,
+    autocomplete_len = "2",
+    autocomplete_multiplechoice = False,
+    testid_postfix = "relation-uid"
+  %}
+  {%- include "components/form/field/autocompletable/index.jinja" %}
+  {%- endwith -%}
+
+  {#- Optional LINE_RANGE of a File relation, shown only for the File type. -#}
+  <div data-js-relation-line-range {% if not is_file_relation %}hidden{% endif %}>
+  {%- with
+    field_class_name = none,
+    field_editable = true,
+    field_label = "Line range (optional)",
+    field_input_name = relation_row_context.field.get_line_range_field_name(),
+    field_placeholder = "start, end",
+    field_type = "singleline",
+    field_value = relation_row_context.field.field_line_range,
+    mid = relation_row_context.field.field_mid,
+    testid_postfix = "relation-line-range"
+  %}
+  {%- include "components/form/field/contenteditable/index.jinja" %}
+  {%- endwith -%}
+  </div>
+
+  <sdoc-form-field field-type="select">
+    <label for="relation_typerole_{{ relation_row_context.field.field_mid }}">Relation type</label>
+    <select
+      data-testid="select-relation-typerole"
+      name="{{ relation_row_context.field.get_type_field_name() }}"
+      id="relation_typerole_{{ relation_row_context.field.field_mid }}"
+      mid="{{ relation_row_context.field.field_mid }}"
+    >
+      {% for relation_type_, relation_role_, is_current_relation_ in relation_row_context.form_object.enumerate_relation_roles(relation_row_context.field) %}
+        {%- if relation_role_ is not none %}
+          <option
+            value="{{ relation_type_ }},{{ relation_role_ }}"
+            {% if is_current_relation_ %}
+              selected
+            {% endif %}
+          >{{ relation_type_ }} ({{ relation_role_ }})
+          </option>
+        {%- else -%}
+          <option
+            value="{{ relation_type_ }}"
+            {% if is_current_relation_ %}
+              selected
+            {% endif %}
+          >{{ relation_type_ }}
+          </option>
+        {%- endif -%}
+      {% endfor %}
+    </select>
+  </sdoc-form-field>
+</sdoc-form-field-group>
+{% endblock row_content %}
+
+{% block row_right %}
+
+  {%- set action_button_context = namespace() %}
+  {%- set action_button_context.field_actions = {"delete": true} %}
+  {%- set action_button_context.field_name = "requirement relation" %}
+  {%- set action_button_context.mid = relation_row_context.field.field_mid %}
+  {%- set action_button_context.testid_postfix = "form-field-relation" %}
+  {%- include "components/form/field_action_button/index.jinja" -%}
+
+{% endblock row_right %}

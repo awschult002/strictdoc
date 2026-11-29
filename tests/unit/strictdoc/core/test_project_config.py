@@ -3,15 +3,16 @@ import tempfile
 
 import pytest
 
-from strictdoc.backend.sdoc.sdoc_format import SDocFormat
 from strictdoc.core.project_config import (
     DEPRECATED_FEATURES,
     ProjectConfig,
     ProjectConfigLoader,
     ProjectFeature,
     SavedQuery,
+    SourceNodesEntry,
 )
 from strictdoc.features.html2pdf.html2pdf_format import HTML2PDFFormat
+from strictdoc.formats.sdoc.sdoc_format import SDocFormat
 from strictdoc.helpers.path_filter import PathFilter
 
 
@@ -359,14 +360,64 @@ def test_86_lazy_document_loading_compress_chunks_non_bool_rejected():
 
 
 #
+# Source nodes.
+#
+def test_90_relevant_source_nodes_entry_without_source_nodes():
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        project_config = ProjectConfig.default_config()
+        project_config.source_root_path = tmp_dir
+
+        assert (
+            project_config.get_relevant_source_nodes_entry(
+                os.path.join(tmp_dir, "src", "file.c")
+            )
+            is None
+        )
+        assert (
+            project_config.get_relevant_source_nodes_entry("src/file.c") is None
+        )
+
+
+def test_91_relevant_source_nodes_entry_with_source_nodes():
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        source_nodes_entry = SourceNodesEntry(
+            path="src", uid="SRC", node_type="REQUIREMENT"
+        )
+        project_config = ProjectConfig.default_config()
+        project_config.source_root_path = tmp_dir
+        project_config.source_nodes = [source_nodes_entry]
+
+        assert (
+            project_config.get_relevant_source_nodes_entry(
+                os.path.join(tmp_dir, "src", "file.c")
+            )
+            is source_nodes_entry
+        )
+        assert (
+            project_config.get_relevant_source_nodes_entry("src/file.c")
+            is source_nodes_entry
+        )
+        assert (
+            project_config.get_relevant_source_nodes_entry(
+                os.path.join(tmp_dir, "tests", "file.c")
+            )
+            is None
+        )
+        assert (
+            project_config.get_relevant_source_nodes_entry("tests/file.c")
+            is None
+        )
+
+
+#
 # Saved queries.
 #
-def test_90_saved_queries_default_to_empty_list():
+def test_92_saved_queries_default_to_empty_list():
     project_config = ProjectConfig()
     assert project_config.queries == []
 
 
-def test_91_saved_queries_are_stored_and_looked_up_by_title():
+def test_93_saved_queries_are_stored_and_looked_up_by_title():
     query = SavedQuery(title="Requirements", value="node.is_requirement")
     project_config = ProjectConfig(queries=[query])
     assert project_config.queries == [query]
@@ -374,14 +425,14 @@ def test_91_saved_queries_are_stored_and_looked_up_by_title():
     assert project_config.get_saved_query("Unknown") is None
 
 
-def test_92_saved_queries_reject_empty_title():
+def test_94_saved_queries_reject_empty_title():
     with pytest.raises(ValueError, match="title must not be empty"):
         _ = ProjectConfig(
             queries=[SavedQuery(title="  ", value="node.is_requirement")]
         )
 
 
-def test_93_saved_queries_reject_duplicate_titles():
+def test_95_saved_queries_reject_duplicate_titles():
     with pytest.raises(ValueError, match="duplicate query title: 'Same'"):
         _ = ProjectConfig(
             queries=[
@@ -391,24 +442,24 @@ def test_93_saved_queries_reject_duplicate_titles():
         )
 
 
-def test_94_saved_queries_reject_value_that_does_not_parse():
+def test_96_saved_queries_reject_value_that_does_not_parse():
     with pytest.raises(ValueError, match="query 'Broken' could not be parsed"):
         _ = ProjectConfig(
             queries=[SavedQuery(title="Broken", value="node.is_nothing(")]
         )
 
 
-def test_95_saved_queries_reject_empty_value():
+def test_97_saved_queries_reject_empty_value():
     with pytest.raises(ValueError, match="query 'Empty' has an empty value"):
         _ = ProjectConfig(queries=[SavedQuery(title="Empty", value="")])
 
 
-def test_96_saved_queries_reject_items_that_are_not_saved_queries():
+def test_98_saved_queries_reject_items_that_are_not_saved_queries():
     with pytest.raises(ValueError, match="expected a SavedQuery"):
         _ = ProjectConfig(queries=[{"title": "A", "value": "node.is_section"}])
 
 
-def test_97_saved_queries_load_from_python_config(tmp_path):
+def test_99_saved_queries_load_from_python_config(tmp_path):
     path_to_config = tmp_path / "strictdoc_config.py"
     path_to_config.write_text(
         """\

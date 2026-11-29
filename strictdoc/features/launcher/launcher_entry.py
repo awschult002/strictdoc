@@ -21,7 +21,7 @@ import sys
 from typing import List, Optional
 
 from strictdoc.cli.base_command import CLIValidationError
-from strictdoc.commands.launcher_command import LauncherCommand
+from strictdoc.cli.commands.launcher_command import LauncherCLICommand
 from strictdoc.helpers import frozen
 from strictdoc.helpers.parallelizer import Parallelizer
 
@@ -40,9 +40,9 @@ def get_launcher_arguments(argv: List[str]) -> List[str]:
 def create_launcher_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog=LAUNCHER_PROGRAM_NAME,
-        description=LauncherCommand.DETAILED_HELP,
+        description=LauncherCLICommand.DETAILED_HELP,
     )
-    LauncherCommand.add_arguments(parser)
+    LauncherCLICommand.add_arguments(parser)
     return parser
 
 
@@ -69,7 +69,7 @@ def run_launcher(argv: List[str]) -> int:
     """
     parser = create_launcher_parser()
     args = parser.parse_args(get_launcher_arguments(argv))
-    command = LauncherCommand(args)
+    command = LauncherCLICommand(args)
     parallelizer = Parallelizer.create(False)
     try:
         command.run(parallelizer)

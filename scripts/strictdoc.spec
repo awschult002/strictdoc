@@ -58,18 +58,14 @@ datas += [(_root(d), BINARY_HTML_TEMPLATES_DIR) for d in HTML_TEMPLATE_DIRS]
 datas += [(_root(d), BINARY_HTML_STATIC_DIR) for d in HTML_STATIC_DIRS]
 datas += [
     (
-        _root(os.path.join("strictdoc", "backend", "rst", "templates")),
+        _root(os.path.join("strictdoc", "formats", "rst", "templates")),
         os.path.join("templates", "rst"),
     ),
     # The experimental desktop launcher loads its window icon through
     # importlib.resources.files("strictdoc"), i.e. from the package layout.
     (
-        _root(
-            os.path.join(
-                "strictdoc", "export", "html", "_static", "favicon.ico"
-            )
-        ),
-        os.path.join("strictdoc", "export", "html", "_static"),
+        _root(os.path.join("strictdoc", "html", "_static", "favicon.ico")),
+        os.path.join("strictdoc", "html", "_static"),
     ),
 ]
 
@@ -110,7 +106,7 @@ hiddenimports = [
     # Imported only by user files (strictdoc_config.py, custom statistics
     # generators, plugins) that are loaded at runtime.
     "strictdoc.api",
-    "strictdoc.backend.rst.strictdoc_lexer",
+    "strictdoc.formats.rst.strictdoc_lexer",
     "strictdoc.core.statistics.metric",
     "strictdoc.export.html.generators.project_statistics",
     "strictdoc.export.html.generators.view_objects.project_statistics_view_object",
@@ -149,7 +145,7 @@ def _analysis(script):
 
 # Only Windows takes .ico directly; macOS would need Pillow to convert it.
 ICON = (
-    _root(os.path.join("strictdoc", "export", "html", "_static", "favicon.ico"))
+    _root(os.path.join("strictdoc", "html", "_static", "favicon.ico"))
     if sys.platform == "win32"
     else None
 )

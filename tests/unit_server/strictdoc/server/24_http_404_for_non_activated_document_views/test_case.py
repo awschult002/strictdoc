@@ -3,7 +3,7 @@ import os
 import pytest
 from fastapi.testclient import TestClient
 
-from strictdoc.commands.server_config import ServerCommandConfig
+from strictdoc.cli.commands.server_config import ServerCLICommandConfig
 from strictdoc.core.project_config import ProjectConfig
 from strictdoc.server.app import create_app
 
@@ -12,7 +12,7 @@ PATH_TO_THIS_TEST_FOLDER = os.path.dirname(os.path.abspath(__file__))
 
 @pytest.fixture(scope="module")
 def project_config():
-    server_config = ServerCommandConfig(
+    server_config = ServerCLICommandConfig(
         debug=False,
         command="server",
         input_path=PATH_TO_THIS_TEST_FOLDER,
@@ -34,7 +34,7 @@ def test_document_views_of_non_activated_screens_return_404(
 ):
     client = TestClient(create_app(project_config=project_config))
 
-    document_url = f"/{os.path.basename(PATH_TO_THIS_TEST_FOLDER)}/sample"
+    document_url = f"/{os.path.basename(PATH_TO_THIS_TEST_FOLDER)}/sample.sdoc"
 
     response = client.get(f"{document_url}.html")
     assert response.status_code == 200
