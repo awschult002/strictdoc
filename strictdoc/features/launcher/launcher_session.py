@@ -574,7 +574,10 @@ class _WindowsJob:
         if sys.platform == "win32":
             handle = _create_windows_job_handle(process)
             return _WindowsJob(handle) if handle is not None else None
-        return None
+        # Not "return None" after the if: mypy on Windows flags that as
+        # unreachable.
+        else:  # noqa: RET505
+            return None
 
     def terminate(self) -> None:
         if sys.platform == "win32":
