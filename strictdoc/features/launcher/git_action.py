@@ -3,7 +3,6 @@ import subprocess
 import sys
 import threading
 from dataclasses import dataclass
-from pathlib import Path
 from tkinter import messagebox, simpledialog
 from typing import Any, List, Optional, Set
 
@@ -11,6 +10,13 @@ ACTION_INIT = "init"
 ACTION_CLONE = "clone"
 ACTION_PULL = "pull"
 ACTION_PUSH = "push"
+
+
+def _folder_is_empty(folder: str) -> bool:
+    # os.scandir() instead of pathlib: tests patch os.name to "nt", and Path()
+    # cannot be created then.
+    with os.scandir(folder) as entries:
+        return next(entries, None) is None
 
 
 @dataclass(frozen=True)
@@ -62,7 +68,7 @@ def get_available_git_actions(folder: str) -> Set[str]:
     if get_git_work_tree_root(folder) is not None:
         return {ACTION_PULL, ACTION_PUSH}
     actions = {ACTION_INIT}
-    if os.path.isdir(folder) and not any(Path(folder).iterdir()):
+    if os.path.isdir(folder) and _folder_is_empty(folder):
         actions.add(ACTION_CLONE)
     return actions
 
@@ -74,7 +80,7 @@ def git_init(folder: str) -> GitResult:
 def git_clone(url: str, folder: str) -> GitResult:
     if not os.path.isdir(folder):
         return GitResult(ok=False, message=f"Folder does not exist: {folder}")
-    if any(Path(folder).iterdir()):
+    if not _folder_is_empty(folder):
         return GitResult(
             ok=False,
             message=f"Git clone needs an empty folder. Not empty: {folder}",
