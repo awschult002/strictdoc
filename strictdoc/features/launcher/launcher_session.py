@@ -170,7 +170,7 @@ def validate_new_project_location(
     if os.path.exists(project_path):
         if not os.path.isdir(project_path):
             return f"A file with this name already exists: {project_path}"
-        if len(os.listdir(project_path)) > 0:
+        if any(Path(project_path).iterdir()):
             return f"The folder already exists and is not empty: {project_path}"
     return None
 

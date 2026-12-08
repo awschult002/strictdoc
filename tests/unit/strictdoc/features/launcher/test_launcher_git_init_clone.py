@@ -156,7 +156,7 @@ def credential_server() -> Iterator[str]:
 
 
 def _list_folder(path: Path) -> List[str]:
-    return sorted(os.listdir(path))
+    return sorted(entry.name for entry in path.iterdir())
 
 
 def test_bare_remote_fixture_can_be_cloned(

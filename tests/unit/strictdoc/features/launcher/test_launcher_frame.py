@@ -78,7 +78,7 @@ def opened_urls(monkeypatch: pytest.MonkeyPatch) -> List[str]:
 
 
 @pytest.fixture
-def project_path(tmp_path: Path) -> Iterator[Path]:
+def project_path(tmp_path: Path) -> Path:
     project = tmp_path / "project"
     project.mkdir()
     (project / "input.sdoc").write_text(
@@ -90,7 +90,7 @@ def project_path(tmp_path: Path) -> Iterator[Path]:
         "STATEMENT: The system shall do something.\n",
         encoding="utf-8",
     )
-    yield project
+    return project
 
 
 def _fail_on_message_box(title: str, message: str, **_kwargs: object) -> None:

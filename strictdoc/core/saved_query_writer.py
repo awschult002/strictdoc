@@ -46,7 +46,8 @@ class _Source:
         return node.lineno, self.char_col(node.lineno, node.col_offset)
 
     def end(self, node: _Node) -> Position:
-        assert node.end_lineno is not None and node.end_col_offset is not None
+        assert node.end_lineno is not None
+        assert node.end_col_offset is not None
         return node.end_lineno, self.char_col(
             node.end_lineno, node.end_col_offset
         )
