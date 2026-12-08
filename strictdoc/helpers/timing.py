@@ -3,7 +3,7 @@ import shutil
 import sys
 import time
 from functools import wraps
-from typing import Callable, Iterator, List, Optional, TypeVar
+from typing import Callable, Iterator, Optional, TypeVar
 
 from typing_extensions import ParamSpec
 
@@ -22,8 +22,6 @@ class SimpleNominalExit(Exception):
     The use case for this: StrictDoc's "about" and "version" commands that do
     not need the performance result (total execution time) to be printed.
     """
-
-    pass
 
 
 def timing_decorator(name: str) -> Callable[[Callable[P, R]], Callable[P, R]]:
@@ -149,19 +147,3 @@ def measure_performance_loop(
     finally:
         if printed_progress_line:
             print(flush=True)  # noqa: T201
-
-
-@contextlib.contextmanager
-def timer(accumulator: List[float]) -> Iterator[None]:
-    start = time.perf_counter()
-    try:
-        yield
-    finally:
-        accumulator.append(time.perf_counter() - start)
-
-
-def timer_print(accumulator: List[float]) -> None:
-    print(f"Total match time: {sum(accumulator):.6f}s")  # noqa: T201
-    print(  # noqa: T201
-        f"Avg per call: {sum(accumulator) / len(accumulator) * 1e6:.2f}µs"
-    )

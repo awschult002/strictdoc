@@ -1,6 +1,6 @@
-import os
 import tempfile
 from io import TextIOWrapper
+from pathlib import Path
 
 import pytest
 
@@ -10,7 +10,7 @@ UTF8_BOM_STR = UTF8_BOM_BYTES.decode("utf-8")
 
 
 @pytest.mark.parametrize(
-    "initial_text,expected_text",
+    ("initial_text", "expected_text"),
     [
         ("", ""),
         ("A", "A"),
@@ -33,4 +33,4 @@ def test_file_open_read_utf8(initial_text, expected_text):
             content = f.read()
             assert content == expected_text
     finally:
-        os.remove(tmp_path)
+        Path(tmp_path).unlink()

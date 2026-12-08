@@ -134,7 +134,7 @@ class ProjectTreeDiffStats:
                 self.map_mid_to_nodes[requirement.reserved_mid], SDocNode
             )
             return node
-        elif (
+        if (
             requirement.reserved_uid is None
             or requirement.reserved_uid not in self.map_uid_to_nodes
         ):
@@ -149,12 +149,12 @@ class ProjectTreeDiffStats:
                 ]
                 for other_requirement_ in other_requirements:
                     if (
-                        not other_requirement_.reserved_uid
-                        in requirement_parent_uids
+                        other_requirement_.reserved_uid
+                        not in requirement_parent_uids
                     ):
                         candidate_requirements[other_requirement_] = 0
 
-            for candidate_requirement_ in candidate_requirements.keys():
+            for candidate_requirement_ in candidate_requirements:
                 candidate_requirements[candidate_requirement_] = (
                     calculate_similarity(requirement, candidate_requirement_)
                 )
@@ -268,7 +268,7 @@ class ChangeStats:
 
             node_type_counter.setdefault(ChangeType.REQUIREMENT, 0)
             node_type_counter[ChangeType.REQUIREMENT] += 1
-        elif change.change_type in (ChangeType.DOCUMENT_MODIFIED,):
+        elif change.change_type == ChangeType.DOCUMENT_MODIFIED:
             self._document_counter.setdefault(change.change_type, 0)
             self._document_counter[change.change_type] += 1
 
@@ -701,7 +701,7 @@ class ChangeStats:
         )
 
         if len(changed_fields) == 0 or len(changed_other_fields) == 0:
-            for changed_field_ in changed_fields.keys():
+            for changed_field_ in changed_fields:
                 changes.append(
                     RequirementFieldChange(
                         field_name="COMMENT",
@@ -711,7 +711,7 @@ class ChangeStats:
                         right_diff=None,
                     )
                 )
-            for changed_other_field_ in changed_other_fields.keys():
+            for changed_other_field_ in changed_other_fields:
                 changes.append(
                     RequirementFieldChange(
                         field_name="COMMENT",

@@ -25,7 +25,7 @@ def traverse_tree(tree: Tree) -> Generator[Node, None, None]:
 
 def ts_find_child_node_by_type(
     node: Node,
-    node_type: Union[str, Tuple[str, ...], str],
+    node_type: Union[str, Tuple[str, ...]],
     raise_on_error: bool = False,
 ) -> Optional[Node]:
     node_types: Tuple[str, ...] = (
@@ -34,7 +34,7 @@ def ts_find_child_node_by_type(
     for child_ in node.children:
         if child_.type in node_types:
             return child_
-        elif (
+        if (
             raise_on_error
             and child_.type == "ERROR"
             and not _ts_is_identifier_only_error_node(child_)

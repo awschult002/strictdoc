@@ -1775,7 +1775,7 @@ class SDMarkdownReader:
         line_ending = first_line[len(first_line_text) :]
         inline_value = statement_match.group(1).strip()
         if len(inline_value) > 0:
-            lines = [inline_value + line_ending] + lines[1:]
+            lines = [inline_value + line_ending, *lines[1:]]
         else:
             skip_idx = 1
             while skip_idx < len(lines) and SDMarkdownReader._is_empty_line(
@@ -1865,7 +1865,7 @@ class SDMarkdownReader:
                 merged[-1] += part
             else:
                 merged.append(part)
-        return merged if merged else [value]
+        return merged or [value]
 
     @staticmethod
     def _split_by_code_contexts(value: str) -> List[Tuple[bool, str]]:
@@ -2158,7 +2158,7 @@ class SDMarkdownReader:
                         title=(
                             f"Markdown parsing error: unknown Element value "
                             f"'{element_value}' for file '{path}'. "
-                            f"Valid values: {valid_elements if valid_elements else '(none for this file type)'}."
+                            f"Valid values: {valid_elements or '(none for this file type)'}."
                         ),
                         hint=None,
                         example=None,

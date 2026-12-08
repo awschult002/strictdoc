@@ -341,7 +341,8 @@ class SDocDocument(SDocDocumentIF):
         return self.config.get_prefix()
 
     def get_prefix_for_new_node(self, node_type: str) -> Optional[str]:
-        assert isinstance(node_type, str) and len(node_type), node_type
+        assert isinstance(node_type, str), node_type
+        assert len(node_type), node_type
 
         grammar: DocumentGrammar = assert_cast(self.grammar, DocumentGrammar)
         element: GrammarElement = grammar.elements_by_type[node_type]
@@ -397,8 +398,12 @@ class SDocDocument(SDocDocumentIF):
             element_type, field_name
         )
 
-        if isinstance(field, GrammarElementFieldSingleChoice) or isinstance(
-            field, GrammarElementFieldMultipleChoice
+        if isinstance(
+            field,
+            (
+                GrammarElementFieldSingleChoice,
+                GrammarElementFieldMultipleChoice,
+            ),
         ):
             return field.options
 
@@ -450,7 +455,7 @@ class SDocDocument(SDocDocumentIF):
                             node.reserved_mid.get_string_value()
                         )
 
-                        for i in range(0, len(token)):
+                        for i in range(len(token)):
                             token_incremental = token[: i + 1]
                             document_index[token_incremental].add(
                                 node.reserved_mid

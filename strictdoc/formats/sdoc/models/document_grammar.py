@@ -167,12 +167,12 @@ class DocumentGrammar(SDocGrammarIF):
     ) -> "DocumentGrammar":
         section_element: GrammarElement = (
             DocumentGrammar.create_default_section_element(
-                parent=None, enable_mid=parent.config.enable_mid == True
+                parent=None, enable_mid=parent.config.enable_mid is True
             )
         )
         text_element: GrammarElement = (
             DocumentGrammar.create_default_text_element(
-                parent=None, enable_mid=parent.config.enable_mid == True
+                parent=None, enable_mid=parent.config.enable_mid is True
             )
         )
 
@@ -274,10 +274,7 @@ class DocumentGrammar(SDocGrammarIF):
         )
 
     def has_text_element(self) -> bool:
-        for element_ in self.elements:
-            if element_.tag == "TEXT":
-                return True
-        return False
+        return any(element_.tag == "TEXT" for element_ in self.elements)
 
     def has_custom_elements(self) -> bool:
         """

@@ -117,16 +117,16 @@ class JSONGenerator:
                 document_dict[JSONKey.OPTIONS] = {}
 
                 if enable_mid is not None:
-                    document_dict[JSONKey.OPTIONS]["ENABLE_MID"] = (
-                        True if enable_mid else False
+                    document_dict[JSONKey.OPTIONS]["ENABLE_MID"] = bool(
+                        enable_mid
                     )
 
                 if markup is not None:
                     document_dict[JSONKey.OPTIONS]["MARKUP"] = markup
 
                 if auto_levels_specified:
-                    document_dict[JSONKey.OPTIONS]["AUTO_LEVELS"] = (
-                        True if document_config.auto_levels else False
+                    document_dict[JSONKey.OPTIONS]["AUTO_LEVELS"] = bool(
+                        document_config.auto_levels
                     )
 
                 if requirement_style is not None:
@@ -198,7 +198,7 @@ class JSONGenerator:
             )
             return subnode_dict
 
-        elif isinstance(node, SDocDocument):
+        if isinstance(node, SDocDocument):
             node_dict: Dict[str, Any] = cls._write_included_document(
                 node,
                 level_stack=level_stack,
@@ -209,13 +209,13 @@ class JSONGenerator:
                 if subnode_.ng_resolved_custom_level is None:
                     current_number += 1
                 document_subnode_dict: Dict[str, Any] = cls._write_node(
-                    subnode_, document, level_stack + (current_number,)
+                    subnode_, document, (*level_stack, current_number)
                 )
                 node_dict[JSONKey.NODES].append(document_subnode_dict)
 
             return node_dict
 
-        elif isinstance(node, DocumentFromFile):
+        if isinstance(node, DocumentFromFile):
             resolved_document = assert_cast(
                 node.resolved_document, SDocDocument
             )
@@ -224,8 +224,7 @@ class JSONGenerator:
             )
             return subnode_dict
 
-        else:
-            raise NotImplementedError(f"Node type is not supported: {node}")
+        raise NotImplementedError(f"Node type is not supported: {node}")
 
     @classmethod
     def _write_included_document(
@@ -279,7 +278,7 @@ class JSONGenerator:
                     current_number += 1
 
                 section_subnode_dict: Dict[str, Any] = cls._write_node(
-                    subnode_, document, level_stack + (current_number,)
+                    subnode_, document, (*level_stack, current_number)
                 )
                 node_dict[JSONKey.NODES].append(section_subnode_dict)
 

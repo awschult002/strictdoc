@@ -274,25 +274,11 @@ class P01_ReqIFToSDocConverter:
             sdoc_field_human_title = (
                 field_name if field_name != sdoc_safe_field_name else None
             )
-            if attribute.attribute_type == SpecObjectAttributeType.STRING:
-                fields.append(
-                    GrammarElementFieldString(
-                        parent=None,
-                        title=sdoc_safe_field_name,
-                        human_title=sdoc_field_human_title,
-                        required="False",
-                    )
-                )
-            elif attribute.attribute_type == SpecObjectAttributeType.INTEGER:
-                fields.append(
-                    GrammarElementFieldString(
-                        parent=None,
-                        title=sdoc_safe_field_name,
-                        human_title=sdoc_field_human_title,
-                        required="False",
-                    )
-                )
-            elif attribute.attribute_type == SpecObjectAttributeType.XHTML:
+            if attribute.attribute_type in (
+                SpecObjectAttributeType.STRING,
+                SpecObjectAttributeType.INTEGER,
+                SpecObjectAttributeType.XHTML,
+            ):
                 fields.append(
                     GrammarElementFieldString(
                         parent=None,
@@ -369,9 +355,7 @@ class P01_ReqIFToSDocConverter:
         context: P01_ReqIFToSDocBuildContext,
     ) -> SDocDocument:
         document_config = DocumentConfig.default_config(None)
-        document_config.enable_mid = (
-            context.enable_mid if context.enable_mid else None
-        )
+        document_config.enable_mid = context.enable_mid or None
         document_title = (
             specification.long_name
             if specification.long_name is not None

@@ -1,6 +1,6 @@
-import os
 import tempfile
 from io import BufferedReader
+from pathlib import Path
 
 import pytest
 
@@ -8,7 +8,7 @@ from strictdoc.helpers.file_system import UTF8_BOM_BYTES, file_open_read_bytes
 
 
 @pytest.mark.parametrize(
-    "initial_bytes,expected_bytes",
+    ("initial_bytes", "expected_bytes"),
     [
         (b"", b""),
         (b"A", b"A"),
@@ -30,4 +30,4 @@ def test_file_open_read_bytes(initial_bytes, expected_bytes):
             content = f.read()
             assert content == expected_bytes
     finally:
-        os.remove(tmp_path)
+        Path(tmp_path).unlink()

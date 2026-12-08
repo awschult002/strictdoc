@@ -8,6 +8,7 @@ import os
 import re
 import tempfile
 import types
+import zipfile
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -50,6 +51,7 @@ from strictdoc.helpers.md5 import get_md5
 from strictdoc.helpers.module import import_from_path
 from strictdoc.helpers.net import is_valid_host, is_valid_url
 from strictdoc.helpers.path_filter import validate_mask
+from strictdoc.helpers.paths import is_path_in_directory
 
 if TYPE_CHECKING:
     from strictdoc.core.format import Format
@@ -173,6 +175,7 @@ class ProjectFeature(str, Enum):
 
     MERMAID = "MERMAID"
     NESTOR = "NESTOR"
+    DRAWIO = "DRAWIO"
 
     ALL_FEATURES = "ALL_FEATURES"
 
@@ -188,6 +191,13 @@ DEPRECATED_FEATURES: List[str] = [
     ProjectFeature.MERMAID,
     ProjectFeature.SOURCE_FILE_LANGUAGE_PARSERS,
 ]
+
+
+# The StrictDoc server serves a local draw.io editor (drawio_editor="local"
+# or drawio_path) under this URL prefix.
+DRAWIO_LOCAL_EDITOR_PREFIX = "/drawio"
+DRAWIO_LOCAL_EDITOR_URL = f"{DRAWIO_LOCAL_EDITOR_PREFIX}/index.html"
+DRAWIO_EDITORS = ("online", "local")
 
 
 class ProjectConfigDefault:
@@ -208,6 +218,8 @@ class ProjectConfigDefault:
     DEFAULT_BUNDLE_DOCUMENT_VERSION = "@GIT_VERSION (Git branch: @GIT_BRANCH)"
     DEFAULT_BUNDLE_DOCUMENT_COMMIT_DATE = "@GIT_COMMIT_DATETIME"
     DEFAULT_SECTION_BEHAVIOR = "[SECTION]"
+    DEFAULT_DRAWIO_URL = "https://embed.diagrams.net"
+    DEFAULT_DRAWIO_EDITOR = "online"
 
 
 def resolve_favicon_variant(
@@ -294,6 +306,18 @@ class ProjectConfig:
         # override StrictDoc's default stylesheets in the HTML export and
         # on the server.
         custom_css_path: Optional[str] = None,
+        # The address of the draw.io editor that the diagram widget loads
+        # in embed mode (the DRAWIO feature), for example a self-hosted
+        # editor. Without it, the widget uses the public embed.diagrams.net.
+        drawio_url: Optional[str] = None,
+        # "online" (the default) or "local". A local editor is served by the
+        # StrictDoc server. Without drawio_path, StrictDoc downloads the
+        # draw.io version that it pins (see editor_app.py).
+        drawio_editor: str = ProjectConfigDefault.DEFAULT_DRAWIO_EDITOR,
+        # A local copy of the draw.io editor that the user brings: the
+        # draw.war file of a draw.io release or the folder unpacked from it.
+        # Makes the editor local. Cannot be used together with drawio_url.
+        drawio_path: Optional[str] = None,
         user_plugin: Optional[StrictDocPlugin] = None,
         # Optional custom Python function for defining a node's UID prefix.
         custom_node_prefix_function: Optional[CustomNodePrefixFunction] = None,
@@ -330,7 +354,7 @@ class ProjectConfig:
             dir_for_sdoc_cache = os.path.join(
                 tempfile.gettempdir(),
                 "strictdoc_cache",
-                get_md5(os.getcwd()),
+                get_md5(str(Path.cwd())),
             )
 
         # Adding a __version__ part to the cache directory improves traceability
@@ -361,7 +385,10 @@ class ProjectConfig:
         )
         self.server_host: str = server_host
 
-        assert isinstance(server_port, int) and 1024 < server_port < 65000, (
+        assert isinstance(server_port, int), (
+            f"config: server_port: invalid port: {server_port}."
+        )
+        assert 1024 < server_port < 65000, (
             f"config: server_port: invalid port: {server_port}."
         )
         self.server_port: int = server_port
@@ -373,10 +400,11 @@ class ProjectConfig:
         # server instead of all at once. A value of 0 disables the chunked
         # rendering of documents.
         #
-        assert (
-            isinstance(lazy_document_loading_threshold, int)
-            and lazy_document_loading_threshold >= 0
-        ), (
+        assert isinstance(lazy_document_loading_threshold, int), (
+            "config: lazy_document_loading_threshold: must be a non-negative "
+            f"integer: {lazy_document_loading_threshold}."
+        )
+        assert lazy_document_loading_threshold >= 0, (
             "config: lazy_document_loading_threshold: must be a non-negative "
             f"integer: {lazy_document_loading_threshold}."
         )
@@ -613,6 +641,17 @@ class ProjectConfig:
         # resolved to an absolute path in validate_and_finalize().
         self.custom_css_path: Optional[str] = custom_css_path
 
+        # Optional draw.io editor address, an http(s) URL. Validated in
+        # validate_and_finalize().
+        self.drawio_url: Optional[str] = drawio_url
+
+        self.drawio_editor: str = drawio_editor
+
+        # Optional local draw.io editor, project-relative or absolute.
+        # Validated and resolved to an absolute path in
+        # validate_and_finalize().
+        self.drawio_path: Optional[str] = drawio_path
+
         # Optional gcovr HTML report location: an http(s) URL or a file path.
         # A file path is validated and resolved to an absolute path in
         # validate_and_finalize().
@@ -826,7 +865,7 @@ class ProjectConfig:
 
     def get_feature(self, handle: str) -> Optional[Feature]:
         for feature in self.get_features():
-            if feature.HANDLE == handle:
+            if handle == feature.HANDLE:
                 return feature
         return None
 
@@ -912,7 +951,7 @@ class ProjectConfig:
         if export_config.output_dir is not None:
             output_dir = export_config.output_dir
         if not os.path.isabs(output_dir):
-            cwd = os.getcwd()
+            cwd = str(Path.cwd())
             output_dir = os.path.join(cwd, output_dir)
         self.output_dir = output_dir
 
@@ -1069,6 +1108,65 @@ class ProjectConfig:
                     f"invalid path to a CSS file: {custom_css_path}."
                 )
             self.custom_css_path = custom_css_path
+
+        #
+        # Validate the draw.io editor address.
+        #
+        if (drawio_url := self.drawio_url) is not None and not is_valid_url(
+            drawio_url
+        ):
+            raise ValueError(
+                "config: drawio_url: "
+                f"must be an http or https URL: {drawio_url}."
+            )
+
+        #
+        # Validate the draw.io editor source.
+        #
+        if self.drawio_editor not in DRAWIO_EDITORS:
+            raise ValueError(
+                "config: drawio_editor: "
+                f"must be one of {', '.join(DRAWIO_EDITORS)}: "
+                f"{self.drawio_editor}."
+            )
+        if self.is_drawio_editor_local() and self.drawio_url is not None:
+            raise ValueError(
+                "config: drawio_url cannot be used together with a local "
+                "draw.io editor (drawio_editor or drawio_path)."
+            )
+        if (drawio_path := self.drawio_path) is not None:
+            if project_path is not None and not os.path.isabs(drawio_path):
+                drawio_path = os.path.join(project_path, drawio_path)
+            drawio_path = os.path.abspath(drawio_path)
+            if os.path.isdir(drawio_path):
+                if not os.path.isfile(os.path.join(drawio_path, "index.html")):
+                    raise ValueError(
+                        "config: drawio_path: "
+                        "the folder of the draw.io editor has no index.html: "
+                        f"{drawio_path}."
+                    )
+                # The editor folder has Markdown and JavaScript files of its
+                # own. Inside the project, they are not documents or source
+                # files of the project.
+                if project_path is not None and is_path_in_directory(
+                    drawio_path, project_path
+                ):
+                    editor_mask = (
+                        "/"
+                        + Path(
+                            os.path.relpath(drawio_path, project_path)
+                        ).as_posix()
+                        + "/"
+                    )
+                    self.exclude_doc_paths.append(editor_mask)
+                    self.exclude_source_paths.append(editor_mask)
+            elif not zipfile.is_zipfile(drawio_path):
+                raise ValueError(
+                    "config: drawio_path: "
+                    "must be the draw.war file of a draw.io release or the "
+                    f"folder unpacked from it: {drawio_path}."
+                )
+            self.drawio_path = drawio_path
 
         #
         # Validate the gcovr HTML report path. A URL is used as-is.
@@ -1253,6 +1351,25 @@ class ProjectConfig:
     def is_activated_reqif(self) -> bool:
         return ProjectFeature.REQIF in self.project_features
 
+    def is_activated_drawio(self) -> bool:
+        return (
+            self.is_running_on_server
+            and ProjectFeature.DRAWIO in self.project_features
+        )
+
+    def is_drawio_editor_local(self) -> bool:
+        return self.drawio_editor == "local" or self.drawio_path is not None
+
+    def get_drawio_url(self) -> str:
+        """
+        @relation(SDOC-LLR-230, SDOC-LLR-233, scope=function)
+        """
+        if self.is_drawio_editor_local():
+            return DRAWIO_LOCAL_EDITOR_URL
+        if self.drawio_url is not None:
+            return self.drawio_url
+        return ProjectConfigDefault.DEFAULT_DRAWIO_URL
+
     def is_activated_mathjax(self) -> bool:
         # FIXME: Refactor Jinja templates to not rely on the MathJax feature
         # flag, since MathJax is now a stable feature that is always included in
@@ -1286,7 +1403,8 @@ class ProjectConfig:
         return self.environment.get_static_files_paths()
 
     def get_project_hash(self) -> str:
-        assert self.input_paths is not None and len(self.input_paths) > 0
+        assert self.input_paths is not None
+        assert len(self.input_paths) > 0
         return get_md5(self.input_paths[0])
 
     def get_relevant_source_nodes_entry(
@@ -1385,7 +1503,7 @@ class ProjectConfigLoader:
         project_config: ProjectConfig = cls.load_from_path_or_get_default(
             path_to_config=path_to_config
         )
-        project_config.input_paths = [os.getcwd()]
+        project_config.input_paths = [str(Path.cwd())]
         project_config.validate_and_finalize()
         return project_config
 
@@ -1732,9 +1850,7 @@ class ProjectConfigLoader:
                             path=source_node_path,
                             uid=source_node_item["uid"],
                             node_type=source_node_item["node_type"],
-                            sdoc_to_source_map=source_node_item["map"]
-                            if "map" in source_node_item
-                            else {},
+                            sdoc_to_source_map=source_node_item.get("map", {}),
                         )
                     )
 

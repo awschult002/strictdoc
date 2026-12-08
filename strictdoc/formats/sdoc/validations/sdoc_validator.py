@@ -126,16 +126,13 @@ class SDocValidator:
                     document_config=document_config,
                     default_view=document_config.default_view,
                 )
-            else:
-                view_names = map(
-                    lambda view_: view_.view_id, document.view.views
+            view_names = map(lambda view_: view_.view_id, document.view.views)
+            if document_config.default_view not in view_names:
+                raise StrictDocSemanticError.default_view_doesnt_exist(
+                    document=document,
+                    document_config=document_config,
+                    default_view=document_config.default_view,
                 )
-                if document_config.default_view not in view_names:
-                    raise StrictDocSemanticError.default_view_doesnt_exist(
-                        document=document,
-                        document_config=document_config,
-                        default_view=document_config.default_view,
-                    )
 
     @staticmethod
     def _validate_document_view(document: SDocDocument) -> None:
@@ -246,9 +243,8 @@ class SDocValidator:
                         == RequirementFieldName.COMMENT
                     ):
                         continue
-                    else:
-                        grammar_field = next(grammar_fields_iterator, None)
-                        continue
+                    grammar_field = next(grammar_fields_iterator, None)
+                    continue
                 grammar_field = next(grammar_fields_iterator, None)
                 requirement_field = next(requirement_field_iterator, None)
             else:
@@ -311,10 +307,7 @@ class SDocValidator:
 
         if grammar_field.title != requirement_field.field_name:
             if grammar_field.required:
-                if (
-                    grammar_field.title
-                    not in requirement.ordered_fields_lookup.keys()
-                ):
+                if grammar_field.title not in requirement.ordered_fields_lookup:
                     if grammar_field.title in ("MID", "UID") and auto_uid_mode:
                         return False
 

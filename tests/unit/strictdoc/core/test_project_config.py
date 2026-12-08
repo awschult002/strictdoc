@@ -1,5 +1,7 @@
 import os
 import tempfile
+import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -188,6 +190,83 @@ def test_62_validate_invalid_port():
 
 
 #
+# draw.io editor.
+#
+def test_65_drawio_url_default_and_custom(tmp_path):
+    project_config = ProjectConfig(project_features=["DRAWIO"])
+    assert project_config.get_drawio_url() == "https://embed.diagrams.net"
+    # The diagram widget works only on the server.
+    assert not project_config.is_activated_drawio()
+    project_config.is_running_on_server = True
+    assert project_config.is_activated_drawio()
+
+    project_config = ProjectConfig(drawio_url="http://localhost:8080/")
+    project_config.input_paths = [str(tmp_path)]
+    project_config.validate_and_finalize()
+    assert project_config.get_drawio_url() == "http://localhost:8080/"
+
+
+def test_66_drawio_url_must_be_http_url(tmp_path):
+    project_config = ProjectConfig(drawio_url="localhost:8080")
+    project_config.input_paths = [str(tmp_path)]
+    with pytest.raises(ValueError, match="drawio_url"):
+        project_config.validate_and_finalize()
+
+
+def test_67_drawio_path_folder_or_archive(tmp_path):
+    (tmp_path / "drawio").mkdir()
+    (tmp_path / "drawio" / "index.html").write_text("editor")
+    with zipfile.ZipFile(tmp_path / "draw.war", "w") as archive:
+        archive.writestr("index.html", "editor")
+
+    for drawio_path_ in ("drawio", "draw.war"):
+        project_config = ProjectConfig(drawio_path=drawio_path_)
+        project_config.input_paths = [str(tmp_path)]
+        project_config.validate_and_finalize()
+        # A project-relative path becomes absolute.
+        assert project_config.drawio_path == str(tmp_path / drawio_path_)
+        # The StrictDoc server serves the local editor.
+        assert project_config.get_drawio_url() == "/drawio/index.html"
+
+    # The files of an editor folder inside the project are not documents or
+    # source files of the project.
+    project_config = ProjectConfig(drawio_path="drawio")
+    project_config.input_paths = [str(tmp_path)]
+    project_config.validate_and_finalize()
+    assert "/drawio/" in project_config.exclude_doc_paths
+    assert "/drawio/" in project_config.exclude_source_paths
+
+
+def test_68_drawio_path_errors(tmp_path):
+    (tmp_path / "empty").mkdir()
+    (tmp_path / "draw.war").write_text("not an archive")
+    for options_, message_ in (
+        ({"drawio_path": "empty"}, "has no index.html"),
+        ({"drawio_path": "draw.war"}, "must be the draw.war file"),
+        ({"drawio_path": "missing"}, "must be the draw.war file"),
+        (
+            {"drawio_path": "empty", "drawio_url": "https://example.com/"},
+            "cannot be used together",
+        ),
+        (
+            {"drawio_editor": "local", "drawio_url": "https://example.com/"},
+            "cannot be used together",
+        ),
+        ({"drawio_editor": "offline"}, "must be one of online, local"),
+    ):
+        project_config = ProjectConfig(**options_)
+        project_config.input_paths = [str(tmp_path)]
+        with pytest.raises(ValueError, match=message_):
+            project_config.validate_and_finalize()
+
+
+def test_69_drawio_editor_local_without_path():
+    project_config = ProjectConfig(drawio_editor="local")
+    assert project_config.is_drawio_editor_local()
+    assert project_config.get_drawio_url() == "/drawio/index.html"
+
+
+#
 # Config loading from Python files.
 #
 def test_70_load_python_config_with_canonical_filename():
@@ -208,7 +287,7 @@ def create_config():
         )
         assert config.project_title == "Canonical"
     finally:
-        os.unlink(path)
+        Path(path).unlink()
 
 
 def test_71_load_python_config_with_non_canonical_filename():
@@ -229,7 +308,7 @@ def create_config():
         )
         assert config.project_title == "NonCanonical"
     finally:
-        os.unlink(path)
+        Path(path).unlink()
 
 
 def test_72_config_path_prefers_python_config_in_directory(tmp_path):

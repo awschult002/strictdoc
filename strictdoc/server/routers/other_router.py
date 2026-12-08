@@ -6,7 +6,7 @@ import os
 import urllib
 from contextlib import ExitStack
 from copy import deepcopy
-from datetime import datetime
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter
@@ -46,11 +46,7 @@ def create_other_router(
 ) -> APIRouter:
     router = APIRouter()
 
-    html_templates = HTMLTemplates.create(
-        project_config=project_config,
-        enable_caching=False,
-        strictdoc_last_update=datetime.today(),
-    )
+    html_templates = HTMLTemplates.create()
 
     @router.get("/diff")
     def get_git_diff(
@@ -131,7 +127,7 @@ def create_other_router(
                 content="The tab= parameter must be either 'diff' or 'changelog'.",
                 status_code=HTTP_STATUS_BAD_REQUEST,
             )
-        elif tab is None:
+        if tab is None:
             tab = "diff"
 
         left_revision_resolved = None
@@ -259,7 +255,7 @@ def create_other_router(
             assert project_config_copy_rhs.input_paths is not None
 
             export_input_rel_path = os.path.relpath(
-                project_config_copy_lhs.input_paths[0], os.getcwd()
+                project_config_copy_lhs.input_paths[0], str(Path.cwd())
             )
             export_input_abs_path = os.path.join(
                 git_client_lhs.path_to_git_root, export_input_rel_path
@@ -267,7 +263,7 @@ def create_other_router(
             project_config_copy_lhs.input_paths = [export_input_abs_path]
 
             export_input_rel_path = os.path.relpath(
-                project_config_copy_rhs.input_paths[0], os.getcwd()
+                project_config_copy_rhs.input_paths[0], str(Path.cwd())
             )
             export_input_abs_path = os.path.join(
                 git_client_rhs.path_to_git_root, export_input_rel_path

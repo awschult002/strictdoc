@@ -342,7 +342,7 @@ class RequirementFormObject(ErrorObject):
 
         element_type = assert_cast(request_form_dict["element_type"], str)
         requirement_fields_dict = assert_cast(requirement_dict["fields"], dict)
-        for _, field_dict in requirement_fields_dict.items():
+        for field_dict in requirement_fields_dict.values():
             assert isinstance(field_dict, dict), type(field_dict)
 
             field_name = field_dict["name"]
@@ -1082,7 +1082,7 @@ class RequirementFormObject(ErrorObject):
                             "Requirement relation UID must not be empty."
                         )
                         continue
-                    elif not traceability_index.has_node_connections(link_uid):
+                    if not traceability_index.has_node_connections(link_uid):
                         reference_field.validation_messages.append(
                             f'Parent requirement with an UID "{link_uid}" '
                             f"does not exist."

@@ -94,29 +94,6 @@ class TraceabilityIndex:
     def document_iterators(self) -> Dict[SDocDocument, SDocDocumentIterator]:
         return self._document_iterators
 
-    def is_small_project(self) -> bool:
-        """
-        Check if project is small to control feature availability.
-
-        This method helps to decide if StrictDoc will precompile Jinja templates
-        to Python files or not. Precompilation may take half a second time, so
-        it is only worth doing it when a project is relatively large.
-
-        Below, making some assumptions about what makes a small or larger
-        project.
-        """
-        if len(self.document_tree.document_list) >= 3:
-            return False
-        for document_ in self.document_tree.document_list:
-            if len(document_.section_contents) > 5:
-                return False
-        return (
-            self.graph_database.get_count(
-                link_type=GraphLinkType.NODE_TO_PARENT_NODES
-            )
-            <= 10
-        )
-
     def is_up_to_date(self) -> bool:
         """
         True when no document in the tree needs regeneration, per the
@@ -142,10 +119,9 @@ class TraceabilityIndex:
         if isinstance(node, SDocDocument):
             return not node.autogen
 
-        if node.get_parent_or_including_document().autogen or node.autogen:
-            return False
-
-        return True
+        return not (
+            node.get_parent_or_including_document().autogen or node.autogen
+        )
 
     def can_delete_node(self, node: Union[SDocDocument, SDocNode]) -> bool:
         assert isinstance(node, (SDocDocument, SDocNode)), node
@@ -176,10 +152,9 @@ class TraceabilityIndex:
         if isinstance(node, SDocDocument):
             return not node.autogen
 
-        if node.get_parent_or_including_document().autogen or node.autogen:
-            return False
-
-        return True
+        return not (
+            node.get_parent_or_including_document().autogen or node.autogen
+        )
 
     def can_insert_next_to_node(
         self, node: Union[SDocDocument, SDocNode]
@@ -192,10 +167,7 @@ class TraceabilityIndex:
             return False
 
         parent = node.parent
-        if isinstance(parent, SDocNode) and parent.autogen:
-            return False
-
-        return True
+        return not (isinstance(parent, SDocNode) and parent.autogen)
 
     def can_create_node_at(
         self, reference_node: Union[SDocDocument, SDocNode], whereto: str
@@ -216,10 +188,9 @@ class TraceabilityIndex:
         if isinstance(node, SDocDocument):
             return not node.autogen
 
-        if node.get_parent_or_including_document().autogen or node.autogen:
-            return False
-
-        return True
+        return not (
+            node.get_parent_or_including_document().autogen or node.autogen
+        )
 
     def can_move_node_to(
         self,
@@ -687,7 +658,8 @@ class TraceabilityIndex:
         )
 
     def get_node_by_uid(self, uid: str) -> Any:
-        assert isinstance(uid, str) and len(uid) > 0, uid
+        assert isinstance(uid, str), uid
+        assert len(uid) > 0, uid
         return self.graph_database.get_link_value(
             link_type=GraphLinkType.UID_TO_NODE, lhs_node=uid
         )
@@ -696,7 +668,8 @@ class TraceabilityIndex:
         """
         FIXME: This can likely replace _weak below with no problem.
         """
-        assert isinstance(uid, str) and len(uid) > 0, uid
+        assert isinstance(uid, str), uid
+        assert len(uid) > 0, uid
         return self.graph_database.get_link_value_weak(
             link_type=GraphLinkType.UID_TO_NODE, lhs_node=uid
         )
@@ -933,7 +906,7 @@ class TraceabilityIndex:
 
     def update_node_mid(self, node: SDocNode, new_mid: str) -> None:
         """
-        Update a node’s MID identifier and update all parent and child node
+        Update a node's MID identifier and update all parent and child node
         relations to reference this new MID.
 
         The graph database contains relations between nodes. Since these
@@ -1501,9 +1474,10 @@ class TraceabilityIndex:
             if not isinstance(document_node_, SDocNode):
                 continue
 
-            nodes_with_incoming_links = [
-                document_node_
-            ] + document_node_.get_anchors()
+            nodes_with_incoming_links: List[Union[SDocNode, Anchor]] = [
+                document_node_,
+                *document_node_.get_anchors(),
+            ]
             for node_ in nodes_with_incoming_links:
                 try:
                     self.validate_can_remove_node(node=node_)
