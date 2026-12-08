@@ -4,7 +4,7 @@ Launcher logic that does not depend on Tk.
 This module keeps the list of recent projects, recognizes and creates
 projects, and manages the StrictDoc server process that the launcher starts.
 
-@relation(SDOC-LLR-228, SDOC-LLR-229, scope=file)
+@relation(SDOC-LLR-235, SDOC-LLR-236, scope=file)
 """
 
 import os
@@ -574,8 +574,7 @@ class _WindowsJob:
         if sys.platform == "win32":
             handle = _create_windows_job_handle(process)
             return _WindowsJob(handle) if handle is not None else None
-        else:
-            return None
+        return None
 
     def terminate(self) -> None:
         if sys.platform == "win32":

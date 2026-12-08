@@ -1,7 +1,7 @@
 """
 Tk-based desktop launcher.
 
-@relation(SDOC-SRS-214, SDOC-LLR-228, SDOC-LLR-229, scope=file)
+@relation(SDOC-SRS-215, SDOC-LLR-235, SDOC-LLR-236, scope=file)
 """
 
 import gc
