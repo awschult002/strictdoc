@@ -19,6 +19,7 @@ import sys
 import tempfile
 import time
 from contextlib import ExitStack, closing
+from pathlib import Path
 from queue import Empty, Queue
 from threading import Thread
 from time import sleep
@@ -80,7 +81,7 @@ class SDocTestServer:
     def create(input_path: str):
         if os.path.isdir(input_path):
             shutil.rmtree(input_path)
-        os.mkdir(input_path)
+        Path(input_path).mkdir()
 
         test_server = SDocTestServer(
             input_path=input_path,
@@ -165,10 +166,10 @@ class SDocTestServer:
                 "\n[SDocTestServer] Exception during startup, cleaning up!"
             )
             self.close(exit_due_exception=e)
-            raise e
+            raise
 
     def __exit__(
-        self, type__, reason_exception: Optional[Exception], traceback
+        self, type__, reason_exception: Optional[BaseException], traceback
     ):
         self.close(exit_due_exception=reason_exception)
         if reason_exception is not None:
@@ -218,7 +219,7 @@ class SDocTestServer:
             f"Server is up and running on port: {self.server_port}."
         )
 
-    def close(self, *, exit_due_exception: Optional[Exception]) -> None:
+    def close(self, *, exit_due_exception: Optional[BaseException]) -> None:
         self._stop_server_process()
         # The server may have exited on its own. The stderr log thread still
         # needs a stop marker. Otherwise, Python waits for the thread at exit.
@@ -329,7 +330,7 @@ class SDocTestServer:
                     )
                 sleep(0.1)
 
-    def _close_logs(self, exit_due_exception: Optional[Exception]) -> None:
+    def _close_logs(self, exit_due_exception: Optional[BaseException]) -> None:
         # The read thread ends when the stopped server closes its stderr. After
         # that, the queue holds all stderr lines, and the stop marker goes
         # after the last line.
@@ -366,7 +367,7 @@ class SDocTestServer:
         # It is important that the current environment is passed along with the
         # server command, otherwise the Python packages will not be discovered.
         strictdoc_env: Dict[str, str] = dict(os.environ)
-        strictdoc_env["PYTHONPATH"] = os.getcwd()
+        strictdoc_env["PYTHONPATH"] = str(Path.cwd())
         strictdoc_env["STRICTDOC_ENV"] = "test"
 
         should_collect_coverage = test_environment.coverage
@@ -436,9 +437,7 @@ class SDocTestServer:
     @staticmethod
     def check_existing_connection(host, port):
         with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as sock:
-            if sock.connect_ex((host, port)) == 0:
-                return True
-            return False
+            return sock.connect_ex((host, port)) == 0
 
     def capture_expected_server_stderr_response(self, expectations):
         received_input = []

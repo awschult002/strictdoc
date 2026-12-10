@@ -7,7 +7,7 @@ The tests run against the API that git_action.py is expected to provide.
 ASSUMED_API lists the names in one place. Until git_action.py has all of
 them, the tests that use the API are skipped.
 
-@relation(SDOC-LLR-228, scope=file)
+@relation(SDOC-LLR-235, scope=file)
 """
 
 import http.server
@@ -156,7 +156,7 @@ def credential_server() -> Iterator[str]:
 
 
 def _list_folder(path: Path) -> List[str]:
-    return sorted(os.listdir(path))
+    return sorted(entry.name for entry in path.iterdir())
 
 
 def test_bare_remote_fixture_can_be_cloned(

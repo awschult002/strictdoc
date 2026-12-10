@@ -1,7 +1,7 @@
 """
 Tk-based desktop launcher.
 
-@relation(SDOC-SRS-214, SDOC-LLR-228, SDOC-LLR-229, scope=file)
+@relation(SDOC-SRS-215, SDOC-LLR-235, SDOC-LLR-236, scope=file)
 """
 
 import gc
@@ -17,6 +17,7 @@ import tkinter as tk
 import webbrowser
 from collections.abc import Callable
 from importlib.resources import files
+from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Any, Dict
 
@@ -216,7 +217,7 @@ class StrictDocLauncher(tk.Tk):
 
     # UI -----------------------------------------------------------------
     def _build_ui(self) -> None:
-        PADDING: dict[str, Any] = {"padx": 5, "pady": 5}
+        padding: dict[str, Any] = {"padx": 5, "pady": 5}
 
         # Configuration of the main grid
         self.columnconfigure(0, weight=0)  # Label Spalte (fest)
@@ -224,11 +225,11 @@ class StrictDocLauncher(tk.Tk):
         self.columnconfigure(2, weight=0)  # Button Spalte (fest)
 
         main = ttk.Frame(self)
-        main.grid(row=0, column=0, sticky="nsew", **PADDING)
+        main.grid(row=0, column=0, sticky="nsew", **padding)
 
         # Title / header
         header_frame = ttk.Frame(self)
-        header_frame.grid(row=0, column=0, columnspan=3, sticky="we", **PADDING)
+        header_frame.grid(row=0, column=0, columnspan=3, sticky="we", **padding)
         header_frame.columnconfigure(0, weight=1)
 
         header = ttk.Label(
@@ -242,13 +243,13 @@ class StrictDocLauncher(tk.Tk):
         self._logo_image: tk.PhotoImage | None = None
         self.logo_label = ttk.Label(self)
         self.logo_label.grid(
-            row=0, column=1, columnspan=2, sticky="e", **PADDING
+            row=0, column=1, columnspan=2, sticky="e", **padding
         )
         self._update_logo()
 
         # Workspace selection
         ttk.Label(self, text="Workspace:").grid(
-            row=1, column=0, sticky="w", **PADDING
+            row=1, column=0, sticky="w", **padding
         )
 
         self.workspace_var = tk.StringVar()
@@ -259,7 +260,7 @@ class StrictDocLauncher(tk.Tk):
             values=self._recent_workspaces,
         )
 
-        self.workspace_entry.grid(row=1, column=1, sticky="we", **PADDING)
+        self.workspace_entry.grid(row=1, column=1, sticky="we", **padding)
         # Pressing Enter in the workspace field validates and applies the path.
         self.workspace_entry.bind(
             "<Return>", lambda _event: self._on_workspace_enter()
@@ -269,7 +270,7 @@ class StrictDocLauncher(tk.Tk):
         )
 
         workspace_buttons_frame = ttk.Frame(self)
-        workspace_buttons_frame.grid(row=1, column=2, sticky="we", **PADDING)
+        workspace_buttons_frame.grid(row=1, column=2, sticky="we", **padding)
         self.workspace_select_btn = ttk.Button(
             workspace_buttons_frame,
             text="Select ...",
@@ -286,7 +287,7 @@ class StrictDocLauncher(tk.Tk):
         # Maintenance controls
         maintenance_frame = ttk.LabelFrame(self, text="Maintenance")
         maintenance_frame.grid(
-            row=2, column=0, columnspan=3, sticky="we", **PADDING
+            row=2, column=0, columnspan=3, sticky="we", **padding
         )
 
         self.change_config_btn = ttk.Button(
@@ -294,14 +295,14 @@ class StrictDocLauncher(tk.Tk):
             text="Change Config ...",
             command=self._open_config_dialog,
         )
-        self.change_config_btn.grid(row=0, column=0, sticky="w", **PADDING)
+        self.change_config_btn.grid(row=0, column=0, sticky="w", **padding)
 
         self.export_btn = ttk.Button(
             maintenance_frame,
             text="Export ...",
             command=self._open_export_dialog,
         )
-        self.export_btn.grid(row=0, column=1, sticky="w", **PADDING)
+        self.export_btn.grid(row=0, column=1, sticky="w", **padding)
 
         # Open Folder button: opens the selected workspace in the system file explorer.
         self.open_folder_btn = ttk.Button(
@@ -310,7 +311,7 @@ class StrictDocLauncher(tk.Tk):
             command=self.open_workspace_in_explorer,
             state="disabled",
         )
-        self.open_folder_btn.grid(row=0, column=2, sticky="e", **PADDING)
+        self.open_folder_btn.grid(row=0, column=2, sticky="e", **padding)
 
         # Repair ID button
         self.repair_id_btn = ttk.Button(
@@ -319,7 +320,7 @@ class StrictDocLauncher(tk.Tk):
             command=self._repair_ids,
         )
 
-        self.repair_id_btn.grid(row=0, column=3, sticky="w", **PADDING)
+        self.repair_id_btn.grid(row=0, column=3, sticky="w", **padding)
 
         self.git_actions_dropdown = ttk.Menubutton(
             maintenance_frame,
@@ -370,11 +371,11 @@ class StrictDocLauncher(tk.Tk):
 
         git_menu.configure(postcommand=_fill_git_menu)
         self.git_actions_dropdown["menu"] = git_menu
-        self.git_actions_dropdown.grid(row=0, column=5, sticky="e", **PADDING)
+        self.git_actions_dropdown.grid(row=0, column=5, sticky="e", **padding)
 
         # Server controls
         work_frame = ttk.LabelFrame(self, text="Work")
-        work_frame.grid(row=3, column=0, columnspan=3, sticky="nsew", **PADDING)
+        work_frame.grid(row=3, column=0, columnspan=3, sticky="nsew", **padding)
 
         self.server_btn = ttk.Button(
             work_frame,
@@ -382,7 +383,7 @@ class StrictDocLauncher(tk.Tk):
             style="green.TButton",
             command=self._toggle_server,
         )
-        self.server_btn.grid(row=0, column=0, sticky="w", **PADDING)
+        self.server_btn.grid(row=0, column=0, sticky="w", **padding)
 
         self.open_browser_btn = ttk.Button(
             work_frame,
@@ -390,7 +391,7 @@ class StrictDocLauncher(tk.Tk):
             command=self.open_browser,
             state="disabled",
         )
-        self.open_browser_btn.grid(row=0, column=1, sticky="w", **PADDING)
+        self.open_browser_btn.grid(row=0, column=1, sticky="w", **padding)
 
         # Auto-open browser option. Use a BooleanVar so checking the box
         # only sets the preference — it must not immediately open the browser.
@@ -403,7 +404,7 @@ class StrictDocLauncher(tk.Tk):
             offvalue=False,
             command=self._on_auto_open_browser_changed,
         )
-        self.auto_open_browser.grid(row=0, column=2, sticky="w", **PADDING)
+        self.auto_open_browser.grid(row=0, column=2, sticky="w", **padding)
 
         # Help/documentation chooser: show a small '?' Menubutton on the
         # right side of the work frame that opens a menu with links.
@@ -424,18 +425,18 @@ class StrictDocLauncher(tk.Tk):
 
             return _open_help
 
-        for name in self.help_links.keys():
+        for name in self.help_links:
             menu.add_command(
                 label=name,
                 command=_build_open_help_callback(name),
             )
         self.helper_docs_dropdown["menu"] = menu
-        self.helper_docs_dropdown.grid(row=0, column=3, sticky="e", **PADDING)
+        self.helper_docs_dropdown.grid(row=0, column=3, sticky="e", **padding)
 
         # Log header row
         log_header_frame = ttk.Frame(self)
         log_header_frame.grid(
-            row=4, column=0, columnspan=3, sticky="we", **PADDING
+            row=4, column=0, columnspan=3, sticky="we", **padding
         )
 
         self._log_expanded = False
@@ -444,7 +445,7 @@ class StrictDocLauncher(tk.Tk):
             text="▶ Server log",
             cursor="hand2",
         )
-        self.log_toggle_label.grid(row=0, column=0, sticky="w", **PADDING)
+        self.log_toggle_label.grid(row=0, column=0, sticky="w", **padding)
         self.log_toggle_label.bind(
             "<Button-1>", lambda _event: self._toggle_log()
         )
@@ -454,7 +455,7 @@ class StrictDocLauncher(tk.Tk):
             text="Clear Log",
             command=self._clear_log,
         )
-        self.clear_log_btn.grid(row=0, column=1, sticky="w", **PADDING)
+        self.clear_log_btn.grid(row=0, column=1, sticky="w", **padding)
         self.clear_log_btn.grid_remove()
 
         # Collapsible log area
@@ -503,11 +504,11 @@ class StrictDocLauncher(tk.Tk):
             borderwidth=1,
             anchor="w",
         )
-        status_label.grid(row=7, column=1, sticky="we", **PADDING)
+        status_label.grid(row=7, column=1, sticky="we", **padding)
 
         version_text = f"StrictDoc {self._get_strictdoc_version()}"
         version_label = ttk.Label(self, text=version_text, anchor="e")
-        version_label.grid(row=7, column=2, sticky="e", **PADDING)
+        version_label.grid(row=7, column=2, sticky="e", **padding)
 
         # Clean up on close
         self.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -1703,7 +1704,7 @@ class StrictDocLauncher(tk.Tk):
 
         directory = filedialog.askdirectory(
             title="Select base folder for export",
-            initialdir=initial_dir or os.getcwd(),
+            initialdir=initial_dir or str(Path.cwd()),
             mustexist=True,
         )
         if not directory:

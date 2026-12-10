@@ -4,7 +4,7 @@ Launcher logic that does not depend on Tk.
 This module keeps the list of recent projects, recognizes and creates
 projects, and manages the StrictDoc server process that the launcher starts.
 
-@relation(SDOC-LLR-228, SDOC-LLR-229, scope=file)
+@relation(SDOC-LLR-235, SDOC-LLR-236, scope=file)
 """
 
 import os
@@ -170,7 +170,7 @@ def validate_new_project_location(
     if os.path.exists(project_path):
         if not os.path.isdir(project_path):
             return f"A file with this name already exists: {project_path}"
-        if len(os.listdir(project_path)) > 0:
+        if any(Path(project_path).iterdir()):
             return f"The folder already exists and is not empty: {project_path}"
     return None
 
@@ -574,7 +574,9 @@ class _WindowsJob:
         if sys.platform == "win32":
             handle = _create_windows_job_handle(process)
             return _WindowsJob(handle) if handle is not None else None
-        else:
+        # Not "return None" after the if: mypy on Windows flags that as
+        # unreachable.
+        else:  # noqa: RET505
             return None
 
     def terminate(self) -> None:

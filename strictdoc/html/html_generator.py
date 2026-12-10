@@ -44,10 +44,7 @@ from strictdoc.helpers.timing import (
     measure_performance_loop,
     timing_decorator,
 )
-from strictdoc.html.html_templates import (
-    HTMLTemplates,
-    NormalHTMLTemplates,
-)
+from strictdoc.html.html_templates import HTMLTemplates
 from strictdoc.html.renderers.link_renderer import LinkRenderer
 
 # The page generators and MarkupRenderer are imported in the methods that
@@ -72,23 +69,11 @@ def import_document_page_generators() -> None:
 
 def render_favicon_svg(
     project_config: ProjectConfig,
-    html_templates: HTMLTemplates,  # noqa: ARG001
+    html_templates: HTMLTemplates,
 ) -> str:
-    # Deliberately not using html_templates.jinja_environment(): for large
-    # projects it is a CompiledHTMLTemplates instance that lazily caches a
-    # ModuleLoader-backed Environment (holding unpicklable compiled
-    # _TemplateModule objects) on first call. The HTMLGenerator instance is
-    # sent once to each worker process via the document-export parallelizer's
-    # pool initializer (see export_complete_tree()), so populating that cache
-    # here, in the main process, before parallel export starts, would make
-    # the whole HTMLGenerator (and its html_templates) unpicklable for the
-    # worker pool. A standalone, uncached environment sidesteps that
-    # entirely; favicon.svg.jinja is small enough that skipping template
-    # compilation has no measurable cost.
     variant = project_config.get_favicon_variant()
     return (
-        NormalHTMLTemplates()
-        .jinja_environment()
+        html_templates.jinja_environment()
         .get_template("_shared/favicon.svg.jinja")
         .render(variant=variant)
     )
@@ -1021,7 +1006,7 @@ class HTMLGenerator:
             root_path="",
             static_path=self.project_config.dir_for_sdoc_assets,
         )
-        for _, node_ in global_map_nodes_by_mid.items():
+        for node_ in global_map_nodes_by_mid.values():
             # When running on server, the MID is used as a link to the node.
             # The MID is then resolved to the correct URL by the server when
             # requested at /UID/{uid_or_mid}.

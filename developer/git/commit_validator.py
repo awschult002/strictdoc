@@ -4,9 +4,6 @@ import subprocess
 from typing import List
 
 ALLOWED_TYPES = [
-    # Fork only: the fork's main has one "build(pyinstaller): ..." commit,
-    # which the CI checkouts (fetch-depth: 5) still reach.
-    "build",
     "chore",
     "ci",
     "docs",

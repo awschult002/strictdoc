@@ -47,7 +47,7 @@ class ExcelSheetProxy:
         """
         if self.lib == ExcelLibType.OPENPYXL:
             return str(self.sheet.title)
-        elif self.lib == ExcelLibType.XLRD:
+        if self.lib == ExcelLibType.XLRD:
             return str(self.sheet.name)
         raise AssertionError
 
@@ -58,7 +58,7 @@ class ExcelSheetProxy:
         """
         if self.lib == ExcelLibType.OPENPYXL:
             return assert_cast(self.sheet.max_column, int)
-        elif self.lib == ExcelLibType.XLRD:
+        if self.lib == ExcelLibType.XLRD:
             return assert_cast(self.sheet.ncols, int)
         raise AssertionError
 
@@ -69,18 +69,8 @@ class ExcelSheetProxy:
         """
         if self.lib == ExcelLibType.OPENPYXL:
             return assert_cast(self.sheet.max_row, int)
-        elif self.lib == ExcelLibType.XLRD:
+        if self.lib == ExcelLibType.XLRD:
             return assert_cast(self.sheet.nrows, int)
-        raise AssertionError
-
-    def get_cell_value(self, row: int, col: int) -> str:
-        """
-        Returns the value at row/col as string.
-        """
-        if self.lib == ExcelLibType.OPENPYXL:
-            return self.sheet.cell(row=row + 1, column=col + 1).value or ""
-        elif self.lib == ExcelLibType.XLRD:
-            return assert_cast(self.sheet.cell_value(row, col), str)
         raise AssertionError
 
     def row_values(self, row: int) -> List[str]:
@@ -89,6 +79,6 @@ class ExcelSheetProxy:
         """
         if self.lib == ExcelLibType.OPENPYXL:
             return [(cell.value or "") for cell in self.sheet[row + 1]]
-        elif self.lib == ExcelLibType.XLRD:
+        if self.lib == ExcelLibType.XLRD:
             return assert_cast(self.sheet.row_values(row), list)
         raise AssertionError

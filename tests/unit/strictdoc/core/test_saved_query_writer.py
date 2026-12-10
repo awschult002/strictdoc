@@ -303,7 +303,7 @@ def test_20_save_query_writes_file_and_reloads_queries(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "title,value,error",
+    ("title", "value", "error"),
     [
         ("", "node.is_section", "must not be empty"),
         ("Old", "node.is_section", "'Old' already exists"),
@@ -326,7 +326,7 @@ def test_22_save_query_refuses_config_not_loaded_from_strictdoc_config_py():
     # strictdoc_config.py file to write to.
     project_config = ProjectConfig.default_config()
     assert project_config.config_py_path is None
-    with pytest.raises(SavedQueryWriteError, match="strictdoc_config.py"):
+    with pytest.raises(SavedQueryWriteError, match=r"strictdoc_config\.py"):
         save_query_to_project_config(
             project_config, title="New", value="node.is_section"
         )

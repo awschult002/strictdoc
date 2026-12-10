@@ -59,7 +59,7 @@ dependencies = [
     "textx >= 4.0.0, == 4.*",
     "lark >= 1.2.2",
 
-    "jinja2 >= 2.11.2",
+    "jinja2 >= 3.1.2",
     # Reading project config from strictdoc.toml file.
     "toml",
 
@@ -116,7 +116,7 @@ dependencies = [
     "watchdog >= 2.1.7",
 
     # HTML2PDF dependencies
-    "html2pdf4doc == 0.1.0",
+    "html2pdf4doc == 0.1.1",
     "pypdf==6.*,>=6.5.0",
 
     # Robot Framework dependencies

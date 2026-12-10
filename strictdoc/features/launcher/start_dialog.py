@@ -1,11 +1,12 @@
 """
 Start dialog and new project dialog of the desktop launcher.
 
-@relation(SDOC-LLR-228, scope=file)
+@relation(SDOC-LLR-235, scope=file)
 """
 
 import os
 import tkinter as tk
+from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 from typing import Any, Callable, Dict, List, Optional, Union
 
@@ -141,7 +142,7 @@ class StartDialog(tk.Toplevel):
     def open_project(self, project_path: str) -> None:
         # An empty folder opens without asking, so it can be filled with
         # Git > Git Clone.
-        is_empty = len(os.listdir(project_path)) == 0
+        is_empty = not any(Path(project_path).iterdir())
         if (
             not is_empty
             and not is_strictdoc_project(project_path)

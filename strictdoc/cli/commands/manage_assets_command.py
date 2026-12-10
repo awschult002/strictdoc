@@ -1,11 +1,10 @@
 import argparse
-import os
 import re
 import sys
 from pathlib import Path
 from typing import Set
 
-from strictdoc.cli.base_command import BaseCLICommand, CLIValidationError
+from strictdoc.cli.base_command import BaseCLICommand
 from strictdoc.cli.commands._shared import add_config_argument
 from strictdoc.cli.commands.manage_assets_config import (
     ManageAssetsCLICommandConfig,
@@ -53,10 +52,7 @@ and optionally delete them to keep the repository clean.
         self.config = ManageAssetsCLICommandConfig(**vars(args))
 
     def run(self, parallelizer: Parallelizer) -> None:
-        try:
-            self.config.validate()
-        except CLIValidationError as exception_:
-            raise exception_
+        self.config.validate()
 
         project_config = ProjectConfigLoader.load_using_manage_assets_config(
             self.config
@@ -123,7 +119,7 @@ and optionally delete them to keep the repository clean.
         if self.config.clean_unused_images:
             self._delete_unused_assets(unused_assets)
         else:
-            print("")  # noqa: T201
+            print()  # noqa: T201
             print("Run with --clean-unused-images to delete these files.")  # noqa: T201
 
     def _delete_unused_assets(self, unused_assets: list[str]) -> None:
@@ -133,7 +129,7 @@ and optionally delete them to keep the repository clean.
         for asset_str in unused_assets:
             asset = Path(asset_str)
             try:
-                os.remove(asset)
+                asset.unlink()
                 deleted_assets.append(asset)
                 print(f"Deleted: {asset.as_posix()}")  # noqa: T201
                 if not any(asset.parent.iterdir()):

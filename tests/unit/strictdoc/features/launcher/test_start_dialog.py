@@ -1,7 +1,7 @@
 """
 Tests for the launcher dialogs. They need Tk and a display.
 
-@relation(SDOC-LLR-228, scope=file)
+@relation(SDOC-LLR-235, scope=file)
 """
 
 import gc

@@ -48,7 +48,7 @@ class Parallelizer:
                 target=Parallelizer._run,
                 args=(self.input_queue, self.output_queue),
             )
-            for _ in range(0, multiprocessing.cpu_count())
+            for _ in range(multiprocessing.cpu_count())
         ]
 
         for process in self.processes:
@@ -146,11 +146,11 @@ class Status(str, Enum):
 
 class ResponseData:
     def __init__(
-        self, link: str, status: Status, payload: Union[None, int, str]
+        self, link: str, status: Status, payload: Union[int, str, None]
     ):
         self.link: str = link
         self.status: Status = status
-        self.payload: Union[None, int, str] = payload
+        self.payload: Union[int, str, None] = payload
         self.expected = False
 
     def __str__(self):
@@ -173,8 +173,7 @@ class ResponseData:
             return ResponseData(link, Status.HTTP_5xx, None)
         if response.status_code == 999:
             return ResponseData(link, Status.HTTP_999, None)
-        else:
-            raise NotImplementedError(response)
+        raise NotImplementedError(response)
 
     @staticmethod
     def create_from_exception(
@@ -209,13 +208,13 @@ class ResponseData:
 
     def get_error_message(self):
         if self.payload is not None:
-            return f"{self.status.value} {str(self.payload)}"
+            return f"{self.status.value} {self.payload!s}"
         return str(self.status.value)
 
     def get_error_message_with_link(self):
         if self.payload is not None:
-            return f"{self.status.value} {self.payload} {str(self.link)}"
-        return f"{self.status.value} {str(self.link)}"
+            return f"{self.status.value} {self.payload} {self.link!s}"
+        return f"{self.status.value} {self.link!s}"
 
     def promote_to_expected(self):
         self.expected = True
@@ -295,11 +294,11 @@ def check_link(link_and_exceptions) -> ResponseData:
 def find_links(input_content):
     # This regex is extremely simple, but it does the job for the links
     # encountered and put under test so far.
-    PART_REGEX = r"[A-Za-z0-9_\-%+]+"
+    part_regex = r"[A-Za-z0-9_\-%+]+"
     matches = re.findall(
         (
-            rf"(?P<url>https?://({PART_REGEX}[\.\/])+{PART_REGEX}\/?"
-            rf"(\?({PART_REGEX}={PART_REGEX}&)*{PART_REGEX}={PART_REGEX})?"
+            rf"(?P<url>https?://({part_regex}[\.\/])+{part_regex}\/?"
+            rf"(\?({part_regex}={part_regex}&)*{part_regex}={part_regex})?"
             ")"
         ),
         input_content,
@@ -341,7 +340,7 @@ def main():
                 assert "url" in exception_dict
                 exception_code = exception_dict.get("code")
                 if exception_code is not None and exception_code not in all_codes:
-                    raise Exception(
+                    raise ValueError(
                         f"Unknown expected error code: {exception_code}. "
                         f"Valid codes: {all_codes}"
                     )

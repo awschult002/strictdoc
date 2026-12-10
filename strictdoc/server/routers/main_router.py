@@ -1,7 +1,9 @@
 import asyncio
+import base64
 import copy
 import datetime
 import os
+import posixpath
 import re
 import types
 import uuid
@@ -200,9 +202,7 @@ def search_query_contains_markers(query: str) -> bool:
         return True
     if ("(" in query and ")" in query) or "==" in query or "!=" in query:
         return True
-    if re.search(r'\[\s*"[^"]+"\s*\]', query):
-        return True
-    return False
+    return bool(re.search(r'\[\s*"[^"]+"\s*\]', query))
 
 
 def parse_plain_text_search_query(
@@ -285,6 +285,62 @@ def resolve_uploaded_asset_subfolder(
     return ""
 
 
+# A draw.io diagram is stored as two files with one name: <name>.drawio.svg
+# and <name>.drawio.png. Both files hold the diagram data. A reference in a
+# field names one of the files, or both with the RST wildcard ".*".
+DRAWIO_DIAGRAM_EXTENSIONS = (".svg", ".png")
+DRAWIO_REFERENCE_PATTERN = re.compile(r"\.drawio\.(svg|png|\*)$")
+DRAWIO_NAME_PATTERN = re.compile(r"^[\w-][\w.-]*$")
+
+
+def get_drawio_diagram_stem(reference_path: str) -> Optional[str]:
+    """
+    Returns the reference path without the last extension, for example
+    "_assets/flow.drawio" for "_assets/flow.drawio.*", or None if the path
+    is not a diagram reference.
+
+    @relation(SDOC-LLR-227, scope=function)
+    """
+    if DRAWIO_REFERENCE_PATTERN.search(reference_path) is None:
+        return None
+    return reference_path.rsplit(".", 1)[0]
+
+
+def find_free_drawio_name(folder: str, base: Optional[str] = None) -> str:
+    """
+    Returns the first name that no diagram file in the folder uses:
+    "diagram-<number>" for a new diagram, or `base`, then "<base>-<number>",
+    for a diagram drawn on the image named `base`.
+    """
+    number = 1
+    while True:
+        if base is None:
+            name = f"diagram-{number}"
+        else:
+            name = base if number == 1 else f"{base}-{number}"
+        if not any(
+            os.path.exists(os.path.join(folder, f"{name}.drawio{extension_}"))
+            for extension_ in DRAWIO_DIAGRAM_EXTENSIONS
+        ):
+            return name
+        number += 1
+
+
+def resolve_path_in_directory(path: str, directory: str) -> Optional[str]:
+    """
+    Returns the path with the symbolic links and ".." resolved if it is
+    inside the directory, or None. A path from a request can contain ".." or
+    a link that leads out of the directory.
+
+    The check is a prefix check of the resolved path, the form that static
+    analysis (CodeQL) recognizes as a check of a path from a request.
+    """
+    real_path = os.path.realpath(path)
+    if real_path.startswith(os.path.realpath(directory) + os.sep):
+        return real_path
+    return None
+
+
 def resolve_path_in_output_root(
     output_root: str, url_path: str
 ) -> Optional[str]:
@@ -324,13 +380,7 @@ def create_main_router(
         parallelizer=parallelizer,
     )
 
-    is_small_project = export_action.traceability_index.is_small_project()
-
-    html_templates: HTMLTemplates = HTMLTemplates.create(
-        project_config=project_config,
-        enable_caching=not is_small_project,
-        strictdoc_last_update=export_action.traceability_index.strictdoc_last_update,
-    )
+    html_templates: HTMLTemplates = HTMLTemplates.create()
 
     html_generator = HTMLGenerator(project_config, html_templates)
 
@@ -1042,9 +1092,8 @@ def create_main_router(
 
         document = assert_cast(requirement.get_document(), SDocDocument)
 
-        assert isinstance(requirement_mid, str) and len(requirement_mid) > 0, (
-            f"{requirement_mid}"
-        )
+        assert isinstance(requirement_mid, str), f"{requirement_mid}"
+        assert len(requirement_mid) > 0, f"{requirement_mid}"
 
         form_object: RequirementFormObject = (
             RequirementFormObject.create_from_request(
@@ -1378,19 +1427,19 @@ def create_main_router(
             for fl in form_object.fields.values()
             for f in fl
         ):
-            _PRIORITY_NAMES = ("TITLE", "STATEMENT", "RATIONALE")
-            _PRIORITY_TYPES = (
+            priority_names = ("TITLE", "STATEMENT", "RATIONALE")
+            priority_types = (
                 RequirementFieldType.STRING,
                 RequirementFieldType.SINGLE_CHOICE,
                 RequirementFieldType.MULTIPLE_CHOICE,
             )
             _fallback_field = None
-            for _name in _PRIORITY_NAMES:
+            for _name in priority_names:
                 if _name in form_object.fields:
                     _fallback_field = form_object.fields[_name][0]
                     break
             if _fallback_field is None:
-                for _type in _PRIORITY_TYPES:
+                for _type in priority_types:
                     for _fn, _fl in form_object.fields.items():
                         if _fn in ("UID", "MID"):
                             continue
@@ -1786,7 +1835,7 @@ def create_main_router(
             headers={"Content-Type": "text/vnd.turbo-stream.html"},
         )
 
-    _TABLE_DOC_CONFIG_FIELDS = frozenset(
+    table_doc_config_fields = frozenset(
         {"TITLE", "UID", "VERSION", "CLASSIFICATION", "PREFIX"}
     )
 
@@ -1806,7 +1855,7 @@ def create_main_router(
                 status_code=403,
                 detail="Editing is disabled for autogenerated content.",
             )
-        if field_name not in _TABLE_DOC_CONFIG_FIELDS:
+        if field_name not in table_doc_config_fields:
             raise HTTPException(
                 status_code=400, detail=f"Unknown field: {field_name}"
             )
@@ -1854,7 +1903,7 @@ def create_main_router(
                 status_code=403,
                 detail="Editing is disabled for autogenerated content.",
             )
-        if field_name not in _TABLE_DOC_CONFIG_FIELDS:
+        if field_name not in table_doc_config_fields:
             return HTMLResponse(
                 content=f"Unknown field: {field_name}", status_code=400
             )
@@ -2640,9 +2689,8 @@ def create_main_router(
         @relation(SDOC-SRS-55, scope=function)
         """
 
-        assert isinstance(requirement_mid, str) and len(requirement_mid) > 0, (
-            f"{requirement_mid}"
-        )
+        assert isinstance(requirement_mid, str), f"{requirement_mid}"
+        assert len(requirement_mid) > 0, f"{requirement_mid}"
         requirement: SDocNode = (
             export_action.traceability_index.get_node_by_mid(
                 MID(requirement_mid)
@@ -2912,7 +2960,7 @@ def create_main_router(
             assets_folder_full_path
         ):
             raise HTTPException(status_code=400, detail="not allowed")
-        os.makedirs(assets_node_specific_subfolder, exist_ok=True)
+        Path(assets_node_specific_subfolder).mkdir(parents=True, exist_ok=True)
 
         # And make sure that the asset manager tracks it...
         rel_assets_path = os.path.relpath(
@@ -2963,7 +3011,8 @@ def create_main_router(
         # Resolve Sphinx wildcard (.*) paths for the uploaded files.
         # @relation(SDOC-LLR-216, scope=range_start)
         existing_image_stems_to_ext_set: dict[str, set[str]] = defaultdict(set)
-        for sibling in os.listdir(assets_node_specific_subfolder):
+        for sibling_path in Path(assets_node_specific_subfolder).iterdir():
+            sibling = sibling_path.name
             full_path = os.path.join(assets_node_specific_subfolder, sibling)
             if not os.path.isfile(full_path):
                 continue
@@ -3002,6 +3051,355 @@ def create_main_router(
             content={"images": uploaded_image_uris},
             status_code=200,
         )
+
+    #
+    # draw.io diagrams (the DRAWIO feature, drawio_widget.js).
+    #
+    # The widget sends the MID of the node whose field holds the diagram
+    # reference. The server finds the document of the node, because a
+    # reference path is relative to the document file. A new node of the
+    # node form is not in the index yet, so the widget also sends the MID of
+    # the document of the form.
+    #
+
+    def check_drawio_activated() -> None:
+        if not project_config.is_activated_drawio():
+            raise HTTPException(
+                status_code=HTTP_STATUS_PRECONDITION_FAILED,
+                detail="The DRAWIO feature is not activated in the project config.",
+            )
+
+    def find_drawio_node_and_document(
+        node_mid: str, document_mid: Optional[str]
+    ) -> Tuple[Optional[SDocNode], SDocDocument]:
+        if not re.match(r"^[a-fA-F0-9]{32}$", node_mid):
+            raise HTTPException(
+                status_code=400, detail="Invalid node MID format"
+            )
+        node = export_action.traceability_index.get_node_by_mid_weak(
+            MID(node_mid)
+        )
+        document: Optional[SDocDocument] = None
+        if isinstance(node, SDocNode):
+            document = assert_cast(node.get_document(), SDocDocument)
+        else:
+            node = None
+            if document_mid is not None:
+                document = (
+                    export_action.traceability_index.get_node_by_mid_weak(
+                        MID(document_mid)
+                    )
+                )
+        if not isinstance(document, SDocDocument) or document.meta is None:
+            raise HTTPException(
+                status_code=404, detail="The document of the node is not found."
+            )
+        if document.autogen or (node is not None and node.autogen):
+            raise HTTPException(
+                status_code=400,
+                detail="Diagrams cannot be changed in autogenerated (read-only) nodes.",
+            )
+        return node, document
+
+    def resolve_drawio_diagram_paths(
+        document: SDocDocument, reference_path: str
+    ) -> Tuple[str, str]:
+        """
+        Returns the full paths of the SVG and PNG files of the diagram that
+        the reference path names. Both paths must be inside an assets folder
+        of the project, so a reference cannot read or write other files.
+        """
+        stem = get_drawio_diagram_stem(reference_path)
+        if stem is None:
+            raise HTTPException(
+                status_code=400, detail="The path is not a draw.io diagram."
+            )
+        svg_path, png_path = (
+            resolve_drawio_asset_path(document, stem + extension_)
+            for extension_ in DRAWIO_DIAGRAM_EXTENSIONS
+        )
+        return svg_path, png_path
+
+    def resolve_drawio_asset_path(
+        document: SDocDocument, reference_path: str
+    ) -> str:
+        """
+        Returns the full path of a file that a reference in the document
+        names. The file must be inside an assets folder of the project.
+        """
+        assert document.meta is not None
+        document_dir = os.path.dirname(document.meta.input_doc_full_path)
+        path = os.path.join(document_dir, reference_path)
+        asset_manager = export_action.traceability_index.asset_manager
+        assert asset_manager is not None
+        for asset_dir_ in asset_manager.iterate():
+            resolved_path = resolve_path_in_directory(
+                path, asset_dir_.full_path
+            )
+            if resolved_path is not None:
+                return resolved_path
+        raise HTTPException(
+            status_code=400,
+            detail="The image must be inside an assets folder.",
+        )
+
+    def resolve_drawio_image_path(
+        document: SDocDocument, reference_path: str
+    ) -> str:
+        """
+        Returns the full path of an ordinary image to draw on. The image is
+        a file of a supported format in an assets folder.
+        """
+        if (
+            Path(reference_path).suffix.lower() not in SUPPORTED_IMAGE_FORMATS
+            or get_drawio_diagram_stem(reference_path) is not None
+        ):
+            raise HTTPException(
+                status_code=400, detail="The path is not an ordinary image."
+            )
+        return resolve_drawio_asset_path(document, reference_path)
+
+    def resolve_drawio_node_folder(
+        node: Optional[SDocNode], document: SDocDocument, node_mid: str
+    ) -> Tuple[str, str, str]:
+        """
+        Returns the _assets folder of the document, the folder of the node's
+        assets in it (the same folder that the image upload uses), and the
+        path of the node folder for a reference in the document.
+        """
+        assert document.meta is not None
+        assert project_config.input_paths is not None
+        mids_enabled = not (
+            document.config is not None
+            and document.config.enable_mid is not True
+        )
+        subfolder_name = resolve_uploaded_asset_subfolder(
+            mids_enabled=mids_enabled,
+            requirement_mid=node_mid,
+            requirement_exists=node is not None,
+            requirement_mid_permanent=(
+                node.mid_permanent if node is not None else False
+            ),
+            requirement_uid=(node.reserved_uid if node is not None else None),
+        )
+        if subfolder_name is None:
+            raise HTTPException(
+                status_code=400,
+                detail="Please save the node first before adding a diagram.",
+            )
+        full_input_path = os.path.abspath(project_config.input_paths[0])
+        assets_folder = os.path.normpath(
+            os.path.join(
+                os.path.dirname(full_input_path),
+                document.meta.input_doc_assets_dir_rel_path.relative_path,
+            )
+        )
+        node_folder: Optional[str] = assets_folder
+        if len(subfolder_name) > 0:
+            node_folder = resolve_path_in_directory(
+                os.path.join(assets_folder, subfolder_name), assets_folder
+            )
+        if node_folder is None:
+            raise HTTPException(status_code=400, detail="not allowed")
+        reference_folder = (
+            f"./_assets/{subfolder_name}"
+            if len(subfolder_name) > 0
+            else "./_assets"
+        )
+        return assets_folder, node_folder, reference_folder
+
+    def track_drawio_assets_folder(assets_folder: str) -> None:
+        # A new _assets folder must be in the asset manager, so the server
+        # serves the new files.
+        assert project_config.input_paths is not None
+        asset_manager = export_action.traceability_index.asset_manager
+        assert asset_manager is not None
+        full_input_path = os.path.abspath(project_config.input_paths[0])
+        relative_path = os.path.relpath(
+            assets_folder, os.path.dirname(full_input_path)
+        )
+        if not any(
+            directory_.relative_path.relative_path == relative_path
+            for directory_ in asset_manager.iterate()
+        ):
+            asset_manager.add_asset_dir(
+                full_path=assets_folder,
+                relative_path=SDocRelativePath(relative_path),
+            )
+
+    @read_router.get("/actions/drawio/new_name", response_class=JSONResponse)
+    def drawio_new_name(
+        node_mid: str,
+        document_mid: Optional[str] = None,
+        next_to: Optional[str] = None,
+    ) -> JSONResponse:
+        """
+        Returns a name for a new diagram that no diagram in its folder uses.
+        A new diagram goes into the folder of the node. With `next_to`, the
+        diagram is drawn on this ordinary image and goes next to it, under
+        the name of the image.
+
+        @relation(SDOC-LLR-231, SDOC-LLR-232, scope=function)
+        """
+        check_drawio_activated()
+        node, document = find_drawio_node_and_document(node_mid, document_mid)
+        if next_to is not None:
+            image_path = resolve_drawio_image_path(document, next_to)
+            base: Optional[str] = Path(image_path).stem.replace(" ", "_")
+            if base is not None and DRAWIO_NAME_PATTERN.match(base) is None:
+                base = None
+            return JSONResponse(
+                content={
+                    "name": find_free_drawio_name(
+                        os.path.dirname(image_path), base
+                    )
+                }
+            )
+        _, node_folder, _ = resolve_drawio_node_folder(node, document, node_mid)
+        return JSONResponse(
+            content={"name": find_free_drawio_name(node_folder)}
+        )
+
+    @read_router.get("/actions/drawio/open", response_class=JSONResponse)
+    def drawio_open(
+        node_mid: str, path: str, document_mid: Optional[str] = None
+    ) -> JSONResponse:
+        """
+        Returns the file of a diagram as a data URI that the draw.io editor
+        loads. When both files exist, the SVG file is the diagram. For an
+        ordinary image, returns the image, which the widget puts into a new
+        diagram.
+
+        @relation(SDOC-LLR-231, scope=function)
+        """
+        check_drawio_activated()
+        _, document = find_drawio_node_and_document(node_mid, document_mid)
+        if get_drawio_diagram_stem(path) is None:
+            image_path = resolve_drawio_image_path(document, path)
+            if not os.path.isfile(image_path):
+                raise HTTPException(
+                    status_code=404, detail="The image is not found."
+                )
+            content_type = SUPPORTED_IMAGE_FORMATS[
+                Path(image_path).suffix.lower()
+            ]
+            with open(image_path, "rb") as image_file:
+                data = base64.b64encode(image_file.read()).decode("ascii")
+            return JSONResponse(
+                content={"data": f"data:{content_type};base64,{data}"}
+            )
+        for path_, content_type_ in zip(
+            resolve_drawio_diagram_paths(document, path),
+            ("image/svg+xml", "image/png"),
+        ):
+            if os.path.isfile(path_):
+                with open(path_, "rb") as diagram_file:
+                    data = base64.b64encode(diagram_file.read()).decode("ascii")
+                return JSONResponse(
+                    content={"data": f"data:{content_type_};base64,{data}"}
+                )
+        raise HTTPException(status_code=404, detail="The diagram is not found.")
+
+    @write_router.post("/actions/drawio/save", response_class=JSONResponse)
+    async def drawio_save(
+        svg: UploadFile,
+        png: UploadFile,
+        node_mid: str = Form(...),
+        document_mid: Optional[str] = Form(None),
+        name: Optional[str] = Form(None),
+        path: Optional[str] = Form(None),
+        next_to: Optional[str] = Form(None),
+    ) -> JSONResponse:
+        """
+        Writes both files of a diagram.
+
+        - With `path`, the diagram exists: the files are written in place,
+          and a missing file is added.
+        - With `name`, the diagram is new: the files go into the folder of
+          the node, or, with `next_to`, next to the ordinary image that the
+          diagram is drawn on. A new diagram never overwrites a file. The
+          response has the path of the diagram without the extension, for
+          the reference.
+
+        @relation(SDOC-LLR-231, scope=function)
+        """
+        check_drawio_activated()
+        node, document = find_drawio_node_and_document(node_mid, document_mid)
+
+        contents = {}
+        for upload_, content_type_ in (
+            (svg, "image/svg+xml"),
+            (png, "image/png"),
+        ):
+            data = await upload_.read()
+            if upload_.content_type != content_type_ or len(data) == 0:
+                raise HTTPException(
+                    status_code=400, detail="The diagram files are not valid."
+                )
+            contents[content_type_] = data
+
+        reference_path: Optional[str] = None
+        if path is not None:
+            svg_path, png_path = resolve_drawio_diagram_paths(document, path)
+        elif name is not None:
+            name = name.strip().replace(" ", "_").removesuffix(".drawio")
+            if DRAWIO_NAME_PATTERN.match(name) is None:
+                raise HTTPException(
+                    status_code=400,
+                    detail=(
+                        "The name can contain only letters, digits, "
+                        "'_', '-', and '.', and cannot start with '.'."
+                    ),
+                )
+            if next_to is not None:
+                # The folder of the image is an assets folder already.
+                diagram_folder = os.path.dirname(
+                    resolve_drawio_image_path(document, next_to)
+                )
+                reference_folder = posixpath.dirname(next_to)
+            else:
+                assets_folder, diagram_folder, reference_folder = (
+                    resolve_drawio_node_folder(node, document, node_mid)
+                )
+            new_svg_path, new_png_path = (
+                resolve_path_in_directory(
+                    os.path.join(diagram_folder, f"{name}.drawio{extension_}"),
+                    diagram_folder,
+                )
+                for extension_ in DRAWIO_DIAGRAM_EXTENSIONS
+            )
+            if new_svg_path is None or new_png_path is None:
+                raise HTTPException(status_code=400, detail="not allowed")
+            svg_path, png_path = new_svg_path, new_png_path
+            if os.path.exists(svg_path) or os.path.exists(png_path):
+                raise HTTPException(
+                    status_code=409,
+                    detail=f"A diagram with the name {name} already exists.",
+                )
+            if next_to is None:
+                Path(diagram_folder).mkdir(parents=True, exist_ok=True)
+                track_drawio_assets_folder(assets_folder)
+            reference_path = (
+                f"{reference_folder}/{name}.drawio"
+                if len(reference_folder) > 0
+                else f"{name}.drawio"
+            )
+        else:
+            raise HTTPException(
+                status_code=400, detail="Either a name or a path is required."
+            )
+
+        with open(svg_path, "wb") as svg_file:
+            svg_file.write(contents["image/svg+xml"])
+        with open(png_path, "wb") as png_file:
+            png_file.write(contents["image/png"])
+
+        # Copy the new files to the output folder, so the server shows them.
+        html_generator.export_project_assets(
+            traceability_index=export_action.traceability_index,
+            export_output_html_root=project_config.export_output_html_root,
+        )
+        return JSONResponse(content={"path": reference_path})
 
     @write_router.post("/actions/document/move_node", response_class=Response)
     def move_node(
@@ -3596,15 +3994,9 @@ def create_main_router(
         document_file_name = os.path.basename(doc_full_path)
         input_doc_dir_rel_path = os.path.dirname(document_path)
         input_doc_assets_dir_rel_path = (
-            "/".join(
-                (
-                    file_tree_mount_folder,
-                    input_doc_dir_rel_path,
-                    "_assets",
-                )
-            )
+            f"{file_tree_mount_folder}/{input_doc_dir_rel_path}/_assets"
             if len(input_doc_dir_rel_path) > 0
-            else "/".join((file_tree_mount_folder, "_assets"))
+            else f"{file_tree_mount_folder}/_assets"
         )
 
         Path(doc_full_path_dir).mkdir(parents=True, exist_ok=True)
@@ -3721,7 +4113,7 @@ def create_main_router(
         path_to_document = document.meta.input_doc_full_path
         try:
             if os.path.exists(path_to_document):
-                os.remove(path_to_document)
+                Path(path_to_document).unlink()
         except OSError:
             # If the file cannot be removed, keep the project index intact and
             # fall back to a normal redirect; the error can be inspected in
@@ -3740,7 +4132,7 @@ def create_main_router(
         for html_path in html_paths:
             try:
                 if os.path.exists(html_path):
-                    os.remove(html_path)
+                    Path(html_path).unlink()
             except OSError:
                 # Ignore individual file deletion errors; remaining files can
                 # be cleaned up manually if necessary.
@@ -4615,9 +5007,7 @@ def create_main_router(
                 os.path.dirname(full_input_path)
             )
 
-            input_doc_assets_dir_rel_path = "/".join(
-                (file_tree_mount_folder, "_assets")
-            )
+            input_doc_assets_dir_rel_path = f"{file_tree_mount_folder}/_assets"
 
             # FIXME: Fill in the meta information correctly.
             document.meta = DocumentMeta(
@@ -4727,7 +5117,7 @@ def create_main_router(
         def cleanup_html2pdf_artifacts() -> None:
             for path in (path_to_output_html, path_to_output_pdf):
                 if os.path.isfile(path):
-                    os.remove(path)
+                    Path(path).unlink()
 
         Path(path_to_output_html).parent.mkdir(parents=True, exist_ok=True)
         Path(path_to_output_pdf).parent.mkdir(parents=True, exist_ok=True)
@@ -5455,17 +5845,16 @@ def create_main_router(
         _, file_extension = os.path.splitext(full_path)
         if file_extension == ".html":
             return get_document(request, full_path)
-        elif (
+        if (
             document_url := document_url_for_relation_previews(full_path)
         ) is not None:
             return get_relation_previews(document_url)
-        elif file_extension == "":
+        if file_extension == "":
             # No extension: StrictDoc documents always end in .html, so no
             # extension can ever resolve to a valid document. Return 404
             # directly without going through get_document().
             return _error_response(HTTP_STATUS_NOT_FOUND)
-        else:
-            return get_asset(request, full_path)
+        return get_asset(request, full_path)
 
     def get_relation_previews(url_to_document: str) -> Response:
         """

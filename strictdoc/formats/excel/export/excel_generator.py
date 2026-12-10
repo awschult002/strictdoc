@@ -196,7 +196,7 @@ class ExcelGenerator:
                                 columns[field][MAX_WIDTH_KEY] = max(
                                     value_len, columns[field][MAX_WIDTH_KEY]
                                 )
-                        elif field_uc in node.ordered_fields_lookup.keys():
+                        elif field_uc in node.ordered_fields_lookup:
                             req_field = node.ordered_fields_lookup[field_uc][0]
                             value: str = req_field.get_text_value()
                             worksheet.write(row, idx, value)
@@ -228,7 +228,7 @@ class ExcelGenerator:
                 )
 
         if row == 1:
-            os.unlink(document_out_file)
+            Path(document_out_file).unlink()
 
     @staticmethod
     def _lookup_refs(
