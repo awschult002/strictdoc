@@ -15,6 +15,8 @@ from strictdoc.helpers.parallelizer import Parallelizer
 
 def _preparse_config_path() -> Optional[str]:
     """
+    Find the value of --config in sys.argv before the real parse.
+
     Best-effort pre-parse of sys.argv to discover --config's value (if any)
     before the real argparse parse happens. Only --config is extracted here
     -- unlike a full mirror of ConvertCLICommand's own arguments -- since that's
@@ -25,8 +27,8 @@ def _preparse_config_path() -> Optional[str]:
     try:
         convert_index = next(
             i
-            for i, token in enumerate(sys.argv[1:], start=1)
-            if token == "convert"
+            for i, arg_ in enumerate(sys.argv[1:], start=1)
+            if arg_ == "convert"
         )
     except StopIteration:
         return None
@@ -49,7 +51,7 @@ def _load_project_config_for_preparse() -> ProjectConfig:
         return ProjectConfigLoader.load_from_path_or_get_default(
             path_to_config=config_path
         )
-    except Exception:
+    except Exception:  # noqa: BLE001
         # A broken config surfaces properly later, when ConvertCLICommand.run()
         # loads it for real.
         return ProjectConfig.default_config()

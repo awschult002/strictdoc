@@ -14,7 +14,7 @@ path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder
         ) as test_server:
@@ -26,9 +26,9 @@ class Test(E2ECase):
             screen_project_index.assert_project_tree_controls_present()
             screen_project_index.assert_contains_document("Including document")
             screen_project_index.assert_document_is_hidden("Fragment")
-            # show
+            # Show.
             screen_project_index.do_click_on_fragment_switcher()
             screen_project_index.assert_contains_document("Fragment")
-            # hide
+            # Hide.
             screen_project_index.do_click_on_fragment_switcher()
             screen_project_index.assert_document_is_hidden("Fragment")

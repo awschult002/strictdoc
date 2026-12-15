@@ -1,8 +1,15 @@
+from typing import TYPE_CHECKING
+
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
 from seleniumbase import BaseCase
 
 from tests.end2end.helpers.components.modal import Modal
+
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.document.screen_document import (
+        Screen_Document,
+    )
 
 
 class MoveNodeModal(Modal):  # pylint: disable=invalid-name
@@ -101,7 +108,7 @@ class MoveNodeModal(Modal):  # pylint: disable=invalid-name
 
     def assert_row_has_no_move_targets(self, node_title: str) -> None:
         """
-        Asserts the row cannot receive pointer placement input.
+        Assert the row cannot receive pointer placement input.
         """
         row_xpath = self._row_xpath(node_title)
         self._ensure_item_visible(row_xpath)
@@ -112,7 +119,7 @@ class MoveNodeModal(Modal):  # pylint: disable=invalid-name
 
     def assert_row_has_move_targets(self, node_title: str) -> None:
         """
-        Asserts the row accepts pointer placement input.
+        Assert the row accepts pointer placement input.
         """
         row_xpath = self._row_xpath(node_title)
         self._ensure_item_visible(row_xpath)
@@ -454,7 +461,7 @@ class MoveNodeModal(Modal):  # pylint: disable=invalid-name
             by=By.XPATH,
         )
 
-    def do_go_to_new_location(self):
+    def do_go_to_new_location(self) -> "Screen_Document":
         self.test_case.click(
             '//*[@data-testid="move-node-go-to-new-location"]',
             by=By.XPATH,

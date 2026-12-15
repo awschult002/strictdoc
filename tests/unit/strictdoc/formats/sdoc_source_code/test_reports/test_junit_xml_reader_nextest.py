@@ -11,12 +11,12 @@ run-specific fields (uuid, timestamps, durations, panic thread-id) normalized;
 see nextest/README.md.
 """
 
-import os
 import tempfile
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from strictdoc.core.file_system.file_tree import File
 from strictdoc.core.project_config import ProjectConfig
-from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.node import SDocNode
 from strictdoc.formats.sdoc_source_code.test_reports.junit_xml_reader import (
     JUnitXMLReader,
@@ -24,8 +24,11 @@ from strictdoc.formats.sdoc_source_code.test_reports.junit_xml_reader import (
 from strictdoc.helpers.cast import assert_cast
 from strictdoc.helpers.paths import SDocRelativePath
 
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc.models.document import SDocDocument
 
-def test_01_passed_testcase():
+
+def test_01_passed_testcase() -> None:
     source_input = """\
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="nextest-run" tests="1" failures="0" errors="0" uuid="00000000-0000-0000-0000-000000000000" timestamp="2025-03-10T10:30:39+00:00" time="0.013">
@@ -44,7 +47,7 @@ def test_01_passed_testcase():
         doc_file: File = File(
             0,
             temp_file.name,
-            SDocRelativePath(os.path.basename(temp_file.name)),
+            SDocRelativePath(Path(temp_file.name).name),
         )
         document: SDocDocument = JUnitXMLReader.read_from_string(
             source_input, doc_file, project_config
@@ -72,7 +75,7 @@ def test_01_passed_testcase():
         )
 
 
-def test_02_failed_testcase():
+def test_02_failed_testcase() -> None:
     source_input = """\
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="nextest-run" tests="1" failures="1" errors="0" uuid="00000000-0000-0000-0000-000000000000" timestamp="2025-03-10T10:30:39+00:00" time="0.000">
@@ -115,7 +118,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
         doc_file: File = File(
             0,
             temp_file.name,
-            SDocRelativePath(os.path.basename(temp_file.name)),
+            SDocRelativePath(Path(temp_file.name).name),
         )
         document: SDocDocument = JUnitXMLReader.read_from_string(
             source_input, doc_file, project_config
@@ -133,7 +136,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
         )
 
 
-def test_03_nested_module_test_uses_leaf_function_name():
+def test_03_nested_module_test_uses_leaf_function_name() -> None:
     source_input = """\
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="nextest-run" tests="1" failures="0" errors="0" uuid="00000000-0000-0000-0000-000000000000" timestamp="2025-03-10T10:30:39+00:00" time="0.013">
@@ -152,7 +155,7 @@ def test_03_nested_module_test_uses_leaf_function_name():
         doc_file: File = File(
             0,
             temp_file.name,
-            SDocRelativePath(os.path.basename(temp_file.name)),
+            SDocRelativePath(Path(temp_file.name).name),
         )
         document: SDocDocument = JUnitXMLReader.read_from_string(
             source_input, doc_file, project_config
@@ -171,7 +174,7 @@ def test_03_nested_module_test_uses_leaf_function_name():
         )
 
 
-def test_04_integration_test_binary_uses_classname_with_double_colon():
+def test_04_integration_test_binary_uses_classname_with_double_colon() -> None:
     source_input = """\
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="nextest-run" tests="1" failures="0" errors="0" uuid="00000000-0000-0000-0000-000000000000" timestamp="2025-03-10T10:30:39+00:00" time="0.013">
@@ -190,7 +193,7 @@ def test_04_integration_test_binary_uses_classname_with_double_colon():
         doc_file: File = File(
             0,
             temp_file.name,
-            SDocRelativePath(os.path.basename(temp_file.name)),
+            SDocRelativePath(Path(temp_file.name).name),
         )
         document: SDocDocument = JUnitXMLReader.read_from_string(
             source_input, doc_file, project_config
@@ -209,7 +212,7 @@ def test_04_integration_test_binary_uses_classname_with_double_colon():
         )
 
 
-def test_05_multiple_testsuites_one_per_binary():
+def test_05_multiple_testsuites_one_per_binary() -> None:
     source_input = """\
 <?xml version="1.0" encoding="UTF-8"?>
 <testsuites name="nextest-run" tests="2" failures="0" errors="0" uuid="00000000-0000-0000-0000-000000000000" timestamp="2025-03-10T10:30:39+00:00" time="0.013">
@@ -232,7 +235,7 @@ def test_05_multiple_testsuites_one_per_binary():
         doc_file: File = File(
             0,
             temp_file.name,
-            SDocRelativePath(os.path.basename(temp_file.name)),
+            SDocRelativePath(Path(temp_file.name).name),
         )
         document: SDocDocument = JUnitXMLReader.read_from_string(
             source_input, doc_file, project_config

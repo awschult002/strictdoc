@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import contextlib
 import json
 from pathlib import Path
 
@@ -47,6 +48,8 @@ _INIT_SCRIPT = """
 
 class Pointer:
     """
+    Make Playwright-driven interactions visible in recorded screencasts.
+
     Makes Playwright-driven interactions visible in recorded screencasts:
     a fake cursor travels to the target before every click, and the target
     is briefly highlighted so the viewer's eye doesn't miss it.
@@ -87,15 +90,13 @@ class Pointer:
         locator.evaluate("(el) => el.classList.add('__screencast_highlight')")
         self.page.wait_for_timeout(pause_ms)
         locator.click()
-        try:
-            # A click that navigates away (e.g. a tree/document link)
-            # leaves nothing left to unhighlight on the new page.
+        # A click that navigates away (e.g. a tree/document link)
+        # leaves nothing left to unhighlight on the new page.
+        with contextlib.suppress(PlaywrightTimeoutError):
             locator.evaluate(
                 "(el) => el.classList.remove('__screencast_highlight')",
                 timeout=1000,
             )
-        except PlaywrightTimeoutError:
-            pass
 
     def type_into(self, target: Target, text: str, *, delay_ms: int = 35) -> None:
         locator = self._locator(target)

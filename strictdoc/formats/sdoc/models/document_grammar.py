@@ -259,9 +259,8 @@ class DocumentGrammar(SDocGrammarIF):
         for element_ in self.elements:
             if element_.mid == element_mid:
                 return element_
-        raise AssertionError(
-            f"Could not find a grammar element with MID: {element_mid}"
-        )
+        msg = f"Could not find a grammar element with MID: {element_mid}"
+        raise AssertionError(msg)
 
     def dump_fields(self, node_type: str) -> str:
         return ", ".join(
@@ -278,8 +277,10 @@ class DocumentGrammar(SDocGrammarIF):
 
     def has_custom_elements(self) -> bool:
         """
-        Return True when the grammar defines element types beyond the
-        built-in set {SECTION, TEXT, REQUIREMENT}.
+        Return True when the grammar defines custom element types.
+
+        Custom element types are the element types beyond the built-in set
+        {SECTION, TEXT, REQUIREMENT}.
 
         When the grammar has not yet been resolved (elements_by_type is
         empty but import_from_file is set), True is returned so that the
@@ -353,7 +354,7 @@ class DocumentGrammar(SDocGrammarIF):
                 ),
             ]
         )
-        text_element = GrammarElement(
+        return GrammarElement(
             parent=parent,
             tag="TEXT",
             property_is_composite="",
@@ -362,7 +363,6 @@ class DocumentGrammar(SDocGrammarIF):
             fields=fields,
             relations=[],
         )
-        return text_element
 
     @staticmethod
     def create_default_section_element(
@@ -410,7 +410,7 @@ class DocumentGrammar(SDocGrammarIF):
                 required="True",
             ),
         )
-        section_element = GrammarElement(
+        return GrammarElement(
             parent=parent,
             tag="SECTION",
             property_is_composite="True",
@@ -419,10 +419,9 @@ class DocumentGrammar(SDocGrammarIF):
             fields=fields,
             relations=[],
         )
-        return section_element
 
 
 class DocumentGrammarWrapper:
-    def __init__(self, grammar: DocumentGrammar):
+    def __init__(self, grammar: DocumentGrammar) -> None:
         assert isinstance(grammar, DocumentGrammar), grammar
         self.grammar: DocumentGrammar = grammar

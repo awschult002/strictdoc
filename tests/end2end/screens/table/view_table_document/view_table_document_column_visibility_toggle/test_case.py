@@ -8,7 +8,7 @@ from tests.end2end.server import SDocTestServer
 
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(
@@ -40,7 +40,7 @@ class Test(E2ECase):
             screen_table.assert_toolbar_btn_label("COLUMNS")
             screen_table.assert_toolbar_panel_closed()
 
-            # Open panel — Show all disabled, checkboxes present
+            # Open panel: Show all disabled, checkboxes present.
             screen_table.do_open_toolbar_panel()
             screen_table.assert_show_all_disabled()
             self.assert_element('[data-testid="col-checkbox-Level"]')

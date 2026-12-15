@@ -1,12 +1,17 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from playwright.sync_api import expect
 
-from tests.screencast.helpers.pointer import Pointer
+if TYPE_CHECKING:
+    from tests.screencast.helpers.pointer import Pointer
 
 
 class Form:
     """
+    Drive the forms in the screencast scenarios.
+
     Playwright counterpart of tests/end2end/helpers/form/form.py, covering
     only what the screencast scenarios currently need.
     """

@@ -1,6 +1,9 @@
+from typing import Optional
+
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.support.wait import WebDriverWait
 from seleniumbase import BaseCase
 
@@ -28,7 +31,7 @@ class Screen_Table(Screen):  # pylint: disable=invalid-name
         assert isinstance(test_case, BaseCase)
         super().__init__(test_case)
 
-    # overridden for Screen_Table
+    # Overridden for Screen_Table.
 
     def assert_on_screen_table(self) -> None:
         super().assert_on_screen("table")
@@ -53,8 +56,10 @@ class Screen_Table(Screen):  # pylint: disable=invalid-name
             col_name,
         )
 
-    def assert_col_sort_state(self, col_name: str, state) -> None:
-        # state: 'asc', 'desc', or None (unsorted)
+    def assert_col_sort_state(
+        self, col_name: str, state: Optional[str]
+    ) -> None:
+        # State: 'asc', 'desc', or None (unsorted).
         element = self.test_case.find_element(
             f'[data-testid="col-header-{col_name}"]'
         )
@@ -82,7 +87,7 @@ class Screen_Table(Screen):  # pylint: disable=invalid-name
         )
 
     def wait_for_col_sort_state(
-        self, col_name: str, state, timeout: float = 5
+        self, col_name: str, state: Optional[str], timeout: float = 5
     ) -> None:
         # Polls data-sort on the column header until it matches `state`. Use
         # after do_click_col_sort_btn_without_scrolling, which dispatches the
@@ -269,11 +274,11 @@ class Screen_Table(Screen):  # pylint: disable=invalid-name
         # MutationObserver that re-applies the row filter: is_displayed() is
         # immediate and would race the observer callback that sets `hidden` on
         # the new row elements.
-        def _all_hidden(_):
+        def _all_hidden(_: WebDriver) -> bool:
             rows = self.test_case.find_elements(
                 f'tr[data-row-type="{row_type}"]'
             )
-            return rows and all(not r.is_displayed() for r in rows)
+            return len(rows) > 0 and all(not r.is_displayed() for r in rows)
 
         WebDriverWait(self.test_case.driver, timeout).until(_all_hidden)
 
@@ -594,7 +599,7 @@ class Screen_Table(Screen):  # pylint: disable=invalid-name
         # execute_script is immediate and would race against the fetch response
         # updating the DOM, so a plain assert_cell_dom_text immediately after the
         # trigger would fail intermittently.
-        def _cell_text_equals(_):
+        def _cell_text_equals(_: WebDriver) -> bool:
             actual = self.test_case.execute_script(
                 f"const c = document.getElementById('cell-{node_mid}-{field_name}');"
                 f"return c ? c.textContent.trim() : null;"
@@ -609,7 +614,7 @@ class Screen_Table(Screen):  # pylint: disable=invalid-name
         # Polls the cell's textContent until it contains `text`. Use after a
         # save that triggers cross-node turbo-stream updates: those arrive
         # asynchronously, so an immediate substring check would race.
-        def _cell_text_contains(_):
+        def _cell_text_contains(_: WebDriver) -> bool:
             actual = self.test_case.execute_script(
                 f"const c = document.getElementById('cell-{node_mid}-{field_name}');"
                 f"return c ? c.textContent.trim() : null;"
@@ -762,7 +767,7 @@ class Screen_Table(Screen):  # pylint: disable=invalid-name
     def do_cell_autocomplete(
         self, node_mid: str, field_name: str, field_value: str
     ) -> None:
-        # Click the cell to trigger openAutocompleteCell — turbo-stream injects
+        # Click the cell to trigger openAutocompleteCell: turbo-stream injects
         # the sdoc-autocompletable form into the cell div.
         self.test_case.click(self._cell_sel(node_mid, field_name))
         field_xpath = f"(//*[@data-testid='form-field-{field_name}'])"
@@ -772,7 +777,7 @@ class Screen_Table(Screen):  # pylint: disable=invalid-name
         # Don't click element to focus it: a real click event also fires the
         # sdoc-autocompletable "click" listener, which starts its own
         # show-all-options fetch racing the debounced fetch for field_value
-        # typed below — whichever response lands last wins, silently
+        # typed below: whichever response lands last wins, silently
         # discarding an ArrowDown selection made against the other one.
         # send_keys() focuses the field without dispatching that click.
         element.send_keys(field_value)
@@ -813,7 +818,7 @@ class Screen_Table(Screen):  # pylint: disable=invalid-name
         )
 
     def do_submit_cell_autocomplete(self) -> None:
-        # Click the table header to move focus away from the cell and trigger blur → save
+        # Click the table header to move focus away from the cell and trigger blur → save.
         self.test_case.click(".content-view-table thead th")
 
     def get_node_mid_from_row(self, row_order: int = 1) -> str:

@@ -24,6 +24,7 @@ templates call, so the same templates render both.
 
 from dataclasses import dataclass, field
 from typing import (
+    TYPE_CHECKING,
     Any,
     Dict,
     Iterator,
@@ -51,7 +52,6 @@ from strictdoc.formats.rst.rst_to_html_fragment_writer import (
 )
 from strictdoc.formats.sdoc.constants import SDocMarkup
 from strictdoc.formats.sdoc.models.anchor import Anchor
-from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.inline_link import InlineLink
 from strictdoc.formats.sdoc.models.model import RequirementFieldName
 from strictdoc.formats.sdoc.models.node import SDocNode, SDocNodeField
@@ -75,6 +75,9 @@ from strictdoc.html.renderers.markup_renderer import (
 )
 from strictdoc.html.renderers.text_to_html_writer import TextToHtmlWriter
 
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc.models.document import SDocDocument
+
 #
 # Data classes.
 #
@@ -82,7 +85,9 @@ from strictdoc.html.renderers.text_to_html_writer import TextToHtmlWriter
 
 @dataclass
 class InlineLinkData:
-    """An inline link in a node field, resolved in the main process."""
+    """
+    An inline link in a node field, resolved in the main process.
+    """
 
     title: str
     href: str
@@ -94,7 +99,9 @@ class InlineLinkData:
 
 @dataclass
 class AnchorLinkSourceData:
-    """The node that contains an inline link to an anchor."""
+    """
+    The node that contains an inline link to an anchor.
+    """
 
     display_title: str
     # The link from the document of the anchor to this node.
@@ -114,7 +121,9 @@ class AnchorIncomingLinkData:
 
 @dataclass
 class AnchorData:
-    """An anchor in a node field."""
+    """
+    An anchor in a node field.
+    """
 
     local_anchor: str
     # None if no node links to the anchor, like
@@ -148,7 +157,9 @@ class FieldData:
 
 @dataclass
 class MarkerData:
-    """A marker of a file relation of a node."""
+    """
+    A marker of a file relation of a node.
+    """
 
     ng_range_line_begin: Optional[int]
     ng_range_line_end: Optional[int]
@@ -176,8 +187,9 @@ class NodeContextData:
 @dataclass
 class NodeLinkData:
     """
-    The values of a node that a link to the node needs. Relations and
-    incoming links use this class. NodeData extends it.
+    Hold the values of a node that a link to the node needs.
+
+    Relations and incoming links use this class. NodeData extends it.
     """
 
     reserved_mid: str
@@ -196,7 +208,9 @@ class NodeLinkData:
 
 @dataclass
 class NodeIncomingLinkData:
-    """An inline link in another node that points to a node."""
+    """
+    An inline link in another node that points to a node.
+    """
 
     source: NodeLinkData
 
@@ -221,7 +235,9 @@ class MetaFieldData:
 @dataclass
 class NodeData(NodeLinkData):
     """
-    The values that the node templates read from an SDocNode and from the
+    Hold the values of a node that the node templates read.
+
+    The templates read these values from an SDocNode and from the
     traceability index.
 
     Some values exist only if the node has a field. The templates read them
@@ -359,7 +375,9 @@ class SourceFileViewDataCollector:
         )
 
     def get_source_file_node_uids(self, source_file: SourceFile) -> List[str]:
-        """The nodes of the "Nodes" tab of the aside."""
+        """
+        Return the UIDs of the nodes of the "Nodes" tab of the aside.
+        """
         nodes = self.traceability_index.get_source_file_reqs(
             source_file.in_doctree_source_file_rel_path_posix
         )
@@ -373,8 +391,10 @@ class SourceFileViewDataCollector:
         node_uids: List[str],
     ) -> Dict[str, NodeData]:
         """
-        Return the data of all nodes that a source file page shows: the nodes
-        of the aside and the nodes of all markers in the file.
+        Return the data of all nodes that a source file page shows.
+
+        These are the nodes of the aside and the nodes of all markers in the
+        file.
         """
         page_uids: List[str] = list(node_uids)
         for marker_ in trace_info.markers:
@@ -574,7 +594,10 @@ class SourceFileViewDataCollector:
 
     def _get_node_renderer(self, node: SDocNode) -> MarkupRenderer:
         """
-        The same choice as the earlier SourceFileViewObject.get_node_renderer().
+        Choose the markup renderer for a node.
+
+        The choice is the same as in the earlier
+        SourceFileViewObject.get_node_renderer().
         """
         parent_doc = node.get_parent_or_including_document()
         parent_doc_config = parent_doc.config
@@ -717,8 +740,9 @@ class SourceFileDataLinkRenderer(LinkRenderer):
 
 class SourceFileDataIndex:
     """
-    Answers the traceability index calls of the node templates from the
-    data classes.
+    Answer the traceability index calls of the node templates.
+
+    The answers come from the data classes.
     """
 
     @staticmethod
@@ -762,9 +786,8 @@ class SourceFileDataIndex:
         for relation_ in relations:
             if relation_.node is related_node and relation_.role == role:
                 return relation_.display_role
-        raise AssertionError(
-            f"No relation to {related_node.reserved_mid} with role {role}."
-        )
+        msg = f"No relation to {related_node.reserved_mid} with role {role}."
+        raise AssertionError(msg)
 
     @staticmethod
     def get_display_role_for_parent_relation(
@@ -781,9 +804,11 @@ class SourceFileDataIndex:
 
 class FieldDataRenderer:
     """
-    Renders FieldData to HTML with the same steps as
-    MarkupRenderer.render_node_field(). One FieldDataRenderer serves one
-    page, like the two MarkupRenderers of the earlier SourceFileViewObject.
+    Render FieldData to HTML.
+
+    The steps are the same as in MarkupRenderer.render_node_field(). One
+    FieldDataRenderer serves one page, like the two MarkupRenderers of the
+    earlier SourceFileViewObject.
     """
 
     def __init__(
@@ -878,6 +903,9 @@ class FieldDataRenderer:
         if link_placeholders is not None:
             # Markup.replace() would escape the link HTML, so the
             # placeholders are replaced in a plain string.
-            output = Markup(link_placeholders.replace_placeholders(str(output)))
+            # Field HTML. write_anchor_link() escapes the link titles.
+            output = Markup(  # noqa: S704
+                link_placeholders.replace_placeholders(str(output))
+            )
         self._cache[id(field_data)] = output
         return output

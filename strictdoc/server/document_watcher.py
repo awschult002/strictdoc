@@ -6,14 +6,25 @@ import hashlib
 import os
 import threading
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Set, Tuple, Union
+from typing import (
+    TYPE_CHECKING,
+    Callable,
+    Dict,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    Union,
+)
 
 from watchdog.events import FileSystemEvent, FileSystemEventHandler
 from watchdog.observers import Observer
-from watchdog.observers.api import BaseObserver
 
 from strictdoc.core.file_system.document_finder import get_document_extensions
 from strictdoc.core.project_config import ProjectConfig
+
+if TYPE_CHECKING:
+    from watchdog.observers.api import BaseObserver
 
 # Fallback used when no ProjectConfig is available (e.g. in unit tests
 # constructing DocumentWatcher directly). Mirrors
@@ -46,7 +57,7 @@ def _as_str(path: Union[str, bytes]) -> str:
 
 def _hash_file(path: str) -> Optional[str]:
     try:
-        with open(path, "rb") as file:
+        with Path(path).open("rb") as file:
             return hashlib.sha256(file.read()).hexdigest()
     except OSError:
         return None
@@ -177,7 +188,7 @@ class DocumentWatcher:
         )
         observer = Observer()
         for watch_path in self._watch_paths:
-            if os.path.isdir(watch_path):
+            if Path(watch_path).is_dir():
                 observer.schedule(handler, watch_path, recursive=True)
         observer.daemon = True
         observer.start()
@@ -185,12 +196,14 @@ class DocumentWatcher:
 
     def inhibit_next_change(self, path: str) -> None:
         """
-        Suppress the rebuild that would otherwise be triggered by the watchdog
-        event caused by an imminent server-side write to *path*.
+        Suppress the rebuild for an imminent server-side write to *path*.
+
+        Without this, the watchdog event of the write would trigger the
+        rebuild.
 
         Must be called **before** writing the file.  Because the inhibition is
         registered before the write, the debounce timer always fires into an
-        already-inhibited state — there is no race window between the write and
+        already-inhibited state: there is no race window between the write and
         the hash update that exists with a post-write approach.
         """
         with self._lock:

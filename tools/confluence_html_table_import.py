@@ -2,32 +2,33 @@
 import argparse
 import os
 import sys
+from pathlib import Path
+from typing import Dict, List
 
 import bs4
 from bs4 import BeautifulSoup
 
+from strictdoc.core.project_config import ProjectConfig
 from strictdoc.formats.sdoc.document_reference import DocumentReference
+from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.document_grammar import DocumentGrammar
 from strictdoc.formats.sdoc.models.node import SDocNode
 from strictdoc.formats.sdoc.models.object_factory import SDocObjectFactory
+from strictdoc.formats.sdoc.writer import SDWriter
 
 STRICTDOC_ROOT_PATH = os.path.join(os.path.dirname(__file__), "..")
 sys.path.append(STRICTDOC_ROOT_PATH)
 
-from strictdoc.core.project_config import ProjectConfig
-from strictdoc.formats.sdoc.models.document import SDocDocument
-from strictdoc.formats.sdoc.writer import SDWriter
-
 
 class ConfluenceHTMLTableImport:
     @staticmethod
-    def import_from_file(path_to_html):
-        if not os.path.isfile(path_to_html):
+    def import_from_file(path_to_html: str) -> SDocDocument:
+        if not Path(path_to_html).is_file():
             sys.stdout.flush()
             err = f"Could not open doc file '{path_to_html}': No such file or directory."
             raise FileNotFoundError(err)
 
-        with open(path_to_html) as file:
+        with Path(path_to_html).open() as file:
             html_content = file.read()
 
         soup = BeautifulSoup(html_content, "html5lib")
@@ -84,7 +85,7 @@ class ConfluenceHTMLTableImport:
         return document
 
     @staticmethod
-    def parse_table(reqs_table):
+    def parse_table(reqs_table: bs4.element.Tag) -> List[Dict[str, str]]:
         tbody: bs4.element.Tag = reqs_table.find("tbody")
 
         first_tr: bs4.element.Tag = tbody.find("tr")
@@ -149,7 +150,7 @@ class ConfluenceHTMLTableImport:
         return reqs
 
     @staticmethod
-    def parse_tag_to_text(tag):
+    def parse_tag_to_text(tag: bs4.element.Tag) -> str:
         # The parsing below is too primitive but it works for now.
         # TODO: Consider implementing an HTML->RST converter.
         children = tag.find_all(recursive=False)
@@ -169,7 +170,7 @@ class ConfluenceHTMLTableImport:
         return "\n\n".join(paragraphs)
 
 
-def main():
+def main() -> None:
     root_path = os.path.join(os.path.dirname(__file__), "..")
     sys.path.append(root_path)
 
@@ -182,16 +183,16 @@ def main():
     print(args.input_file)  # noqa: T201
 
     path_to_input_html = args.input_file
-    if not os.path.isfile(path_to_input_html):
+    if not Path(path_to_input_html).is_file():
         print(f"not a file: {path_to_input_html}")  # noqa: T201
-        exit(1)
+        sys.exit(1)
 
     sdoc = ConfluenceHTMLTableImport.import_from_file(path_to_input_html)
     print(sdoc)  # noqa: T201
 
     project_config = ProjectConfig.default_config()
     sdoc_content = SDWriter(project_config).write(sdoc)
-    with open("output.sdoc", "w") as output_file:
+    with Path("output.sdoc").open("w") as output_file:
         output_file.write(sdoc_content)
 
 

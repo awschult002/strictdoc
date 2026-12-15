@@ -20,7 +20,7 @@ class SDocTestEnvironment:
         download_file_timeout_seconds: int,
         server_term_timeout_seconds: int,
         coverage: bool,
-    ):
+    ) -> None:
         self.is_parallel_execution = is_parallel_execution
         self.wait_timeout_seconds: int = wait_timeout_seconds
         self.poll_timeout_seconds: float = poll_timeout_seconds
@@ -34,7 +34,7 @@ class SDocTestEnvironment:
         self.coverage: bool = coverage
 
     @staticmethod
-    def create_default():
+    def create_default() -> "SDocTestEnvironment":
         return SDocTestEnvironment(
             is_parallel_execution=False,
             wait_timeout_seconds=WAIT_TIMEOUT,
@@ -45,8 +45,10 @@ class SDocTestEnvironment:
             coverage=False,
         )
 
-    def switch_to_long_timeouts(self):
+    def switch_to_long_timeouts(self) -> None:
         """
+        Switch to the long timeouts.
+
         Running Selenium tests on GitHub Actions CI is considerably slower.
         Passing the flag via env because pytest makes it hard to introduce an
         extra command-line argument when it is not used as a test fixture.

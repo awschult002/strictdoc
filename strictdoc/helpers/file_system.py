@@ -9,12 +9,12 @@ from io import BufferedReader, TextIOWrapper
 from pathlib import Path
 from typing import Iterator, Optional
 
-UTF8_BOM_BYTES = codecs.BOM_UTF8  # b'\xef\xbb\xbf'
+UTF8_BOM_BYTES = codecs.BOM_UTF8  # b'\xef\xbb\xbf'.
 
 
 def sync_dir(src_dir: str, dst_dir: str, message: Optional[str]) -> None:
     assert os.path.isabs(src_dir), f"Expected {src_dir} to be an absolute path"
-    assert os.path.isdir(src_dir), f"Expected {src_dir} to be a directory"
+    assert Path(src_dir).is_dir(), f"Expected {src_dir} to be a directory"
 
     Path(dst_dir).mkdir(parents=True, exist_ok=True)
 
@@ -82,12 +82,12 @@ def _is_destination_file_up_to_date(src_file: str, dst_file: str) -> bool:
     or after a restore of a source file with its original modification time.
     """
     try:
-        dst_stat = os.stat(dst_file)
+        dst_stat = Path(dst_file).stat()
     except FileNotFoundError:
         return False
     if not stat.S_ISREG(dst_stat.st_mode):
         return False
-    src_stat = os.stat(src_file)
+    src_stat = Path(src_file).stat()
     return (
         src_stat.st_mtime <= dst_stat.st_mtime
         and src_stat.st_size == dst_stat.st_size
@@ -95,8 +95,10 @@ def _is_destination_file_up_to_date(src_file: str, dst_file: str) -> bool:
 
 
 def get_portable_temp_dir() -> Path:
+    # On macOS, tempfile.gettempdir() returns a long path in /var/folders.
+    # The function uses /tmp on macOS on purpose.
     return Path(
-        "/tmp" if platform.system() == "Darwin" else tempfile.gettempdir()
+        "/tmp" if platform.system() == "Darwin" else tempfile.gettempdir()  # noqa: S108
     )
 
 
@@ -104,13 +106,13 @@ def get_portable_temp_dir() -> Path:
 def file_open_read_utf8(file_path: str) -> Iterator[TextIOWrapper]:
     # utf-8-sig is important here because it strips the UTF BOM markers
     # from the beginning of source files created by some Windows tools.
-    with open(file_path, encoding="utf-8-sig") as file_:
+    with Path(file_path).open(encoding="utf-8-sig") as file_:
         yield file_
 
 
 @contextmanager
 def file_open_read_bytes(file_path: str) -> Iterator[BufferedReader]:
-    with open(file_path, "rb") as raw_file:
+    with Path(file_path).open("rb") as raw_file:
         start = raw_file.read(len(UTF8_BOM_BYTES))
         if start != UTF8_BOM_BYTES:
             # No BOM -> rewind to beginning.
@@ -119,5 +121,5 @@ def file_open_read_bytes(file_path: str) -> Iterator[BufferedReader]:
 
 
 def is_binary_file(path: str, sample_size: int = 8192) -> bool:
-    with open(path, "rb") as f:
+    with Path(path).open("rb") as f:
         return b"\x00" in f.read(sample_size)

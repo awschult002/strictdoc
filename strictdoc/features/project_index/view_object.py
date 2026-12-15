@@ -33,7 +33,7 @@ class ProjectTreeViewObject:
         *,
         traceability_index: TraceabilityIndex,
         project_config: ProjectConfig,
-    ):
+    ) -> None:
         self.traceability_index: TraceabilityIndex = traceability_index
         self.project_config: ProjectConfig = project_config
 
@@ -85,8 +85,9 @@ class ProjectTreeViewObject:
 
     def split_path_for_display(self, path: str) -> Tuple[str, str]:
         """
-        Split an absolute path into an (external_prefix, remainder) pair,
-        so that the UI can hide the external_prefix (e.g. behind a
+        Split an absolute path into an (external_prefix, remainder) pair.
+
+        The split lets the UI hide the external_prefix (e.g. behind a
         click-to-reveal "…") from screen recordings/screenshots.
 
         If the path is inside the project root's parent directory, the

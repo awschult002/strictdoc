@@ -31,7 +31,7 @@ def create_source_files_snapshot(
 ) -> List[SourceFileState]:
     snapshot: List[SourceFileState] = []
     for source_file_ in source_files:
-        file_stat = os.stat(source_file_.full_path)
+        file_stat = Path(source_file_.full_path).stat()
         snapshot.append(
             (
                 source_file_.in_doctree_source_file_rel_path_posix,
@@ -46,14 +46,16 @@ def read_previous_source_files_snapshot(
     project_config: ProjectConfig,
 ) -> Optional[List[SourceFileState]]:
     """
-    Return the snapshot of the previous export, or None if there is none or
-    if it cannot be read. None makes the export generate the page.
+    Return the snapshot of the previous export.
+
+    Return None if there is none or if it cannot be read. None makes the
+    export generate the page.
     """
     path_to_snapshot = _get_path_to_snapshot(project_config)
-    if not os.path.isfile(path_to_snapshot):
+    if not Path(path_to_snapshot).is_file():
         return None
     try:
-        with open(path_to_snapshot, encoding="utf8") as snapshot_file:
+        with Path(path_to_snapshot).open(encoding="utf8") as snapshot_file:
             rows = json.load(snapshot_file)
         return [(str(row_[0]), int(row_[1]), int(row_[2])) for row_ in rows]
     except (OSError, ValueError, TypeError, IndexError):
@@ -65,7 +67,7 @@ def save_source_files_snapshot(
 ) -> None:
     path_to_snapshot = _get_path_to_snapshot(project_config)
     Path(os.path.dirname(path_to_snapshot)).mkdir(parents=True, exist_ok=True)
-    with open(path_to_snapshot, "w", encoding="utf8") as snapshot_file:
+    with Path(path_to_snapshot).open("w", encoding="utf8") as snapshot_file:
         json.dump(snapshot, snapshot_file)
 
 

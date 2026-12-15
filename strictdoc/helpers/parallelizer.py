@@ -56,8 +56,11 @@ def _init_worker_context(context: Any) -> None:
 
 def get_worker_context() -> Any:
     """
-    Called from within a worker process (or, under NullParallelizer, the
-    main process) by a processing_func passed to run_parallel_with_context().
+    Return the context of the worker process.
+
+    A processing_func passed to run_parallel_with_context() calls this
+    function from within a worker process (or, under NullParallelizer, the
+    main process).
     """
     return _worker_context_box[0]
 
@@ -67,15 +70,18 @@ def processing_func_wrapper(
 ) -> Tuple[Optional[Any], Optional[StrictDocChildProcessException]]:
     try:
         result = func(input_arg)
-        return result, None
-    except Exception as exception_:
+    except Exception as exception_:  # noqa: BLE001
         return None, StrictDocChildProcessException(ExceptionInfo(exception_))
+    else:
+        return result, None
 
 
 class Parallelizer(ABC):
     @staticmethod
     def create(parallelize: bool, *, dynamic: bool = False) -> "Parallelizer":
         """
+        Create the parallelizer for the calling process.
+
         `dynamic` must reflect whether the calling process is known to stay
         single-threaded for as long as this Parallelizer lives (a one-shot
         CLI export - `dynamic=False`) or not (a long-lived, multithreaded
@@ -95,6 +101,8 @@ class Parallelizer(ABC):
         on_item_complete: Optional[Callable[[int, Any], None]] = None,
     ) -> Iterable[Any]:
         """
+        Run the processing function for each item in parallel.
+
         `on_item_complete`, if given, is called from the caller's own
         process as each item finishes (in completion order, not submission
         order), with the item's original index into `contents` and its
@@ -112,6 +120,8 @@ class Parallelizer(ABC):
         on_item_complete: Optional[Callable[[int, Any], None]] = None,
     ) -> Iterable[Any]:
         """
+        Run the processing function in parallel with a shared context.
+
         Like run_parallel(), but `context` is sent to each worker process
         exactly once instead of being pickled into every task. `processing_func`
         must be a plain, module-level function (not a bound method or a
@@ -127,6 +137,8 @@ class Parallelizer(ABC):
 class MultiprocessingParallelizer(Parallelizer):
     def __init__(self, *, dynamic: bool = False) -> None:
         """
+        Create the parallelizer with a fixed start method.
+
         `dynamic` is a fixed, one-time choice for this instance's whole
         lifetime - never re-evaluated per call:
 
@@ -320,10 +332,11 @@ class MultiprocessingParallelizer(Parallelizer):
         on_item_complete: Optional[Callable[[int, Any], None]],
     ) -> List[Any]:
         """
-        Run the tasks one after another in the calling process. A failed task
-        raises StrictDocChildProcessException, the same exception as a failed
-        task in a worker process. As a result, StrictDoc reports an error in
-        the same way for a small and a large call.
+        Run the tasks one after another in the calling process.
+
+        A failed task raises StrictDocChildProcessException, the same exception
+        as a failed task in a worker process. As a result, StrictDoc reports an
+        error in the same way for a small and a large call.
         """
         results: List[Any] = []
         for index_, item_ in enumerate(contents):

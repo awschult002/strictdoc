@@ -3,20 +3,26 @@
 """
 
 from types import SimpleNamespace
+from typing import List
 
 import pytest
 
 from strictdoc.core.document_tree import DocumentTree
+from strictdoc.core.project_config import ProjectConfig
+from strictdoc.core.traceability_index import TraceabilityIndex
 from strictdoc.core.traceability_index_builder import TraceabilityIndexBuilder
 from strictdoc.core.validation_error import (
     MultipleValidationErrorAsList,
 )
 from strictdoc.formats.sdoc.document_reference import DocumentReference
+from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.inline_link import InlineLink
 from tests.unit.helpers.document_builder import DocumentBuilder
 
 
-def _build_traceability_index(document_list, project_config):
+def _build_traceability_index(
+    document_list: List[SDocDocument], project_config: ProjectConfig
+) -> TraceabilityIndex:
     document_tree = DocumentTree(
         file_tree=[],
         document_list=document_list,
@@ -29,7 +35,7 @@ def _build_traceability_index(document_list, project_config):
     )
 
 
-def test_validate_can_remove_document_with_incoming_link():
+def test_validate_can_remove_document_with_incoming_link() -> None:
     document_builder = DocumentBuilder("DOC-1")
     requirement_1 = document_builder.add_requirement("REQ-001")
     requirement_2 = document_builder.add_requirement("REQ-002")
@@ -49,7 +55,7 @@ def test_validate_can_remove_document_with_incoming_link():
         traceability_index.validate_can_remove_document(document)
 
 
-def test_validate_can_remove_document_with_parent_relation():
+def test_validate_can_remove_document_with_parent_relation() -> None:
     document_builder = DocumentBuilder("DOC-1")
     _ = document_builder.add_requirement("REQ-001")
     _ = document_builder.add_requirement("REQ-002")
@@ -69,7 +75,7 @@ def test_validate_can_remove_document_with_parent_relation():
         traceability_index.validate_can_remove_document(document)
 
 
-def test_validate_can_remove_document_included_elsewhere():
+def test_validate_can_remove_document_included_elsewhere() -> None:
     document_builder_1 = DocumentBuilder("DOC-1")
     document_1 = document_builder_1.build()
 

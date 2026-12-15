@@ -12,7 +12,7 @@ from strictdoc.formats.sdoc_source_code.reader_c import (
 )
 
 
-def test_00_empty_file():
+def test_00_empty_file() -> None:
     input_string = b""""""
 
     reader = SourceFileTraceabilityReader_C()
@@ -23,7 +23,7 @@ def test_00_empty_file():
     assert len(info.markers) == 0
 
 
-def test_01_single_string():
+def test_01_single_string() -> None:
     input_string = b"""\
 // Unimportant comment.
 """
@@ -37,7 +37,7 @@ def test_01_single_string():
     assert len(info.markers) == 0
 
 
-def test_02_functions():
+def test_02_functions() -> None:
     input_string = b"""\
 #include <stdio.h>
 
@@ -81,7 +81,7 @@ void hello_world_2(void) {
     assert info.markers[1].reqs_objs[0].ng_source_column == 14
 
 
-def test_03_functions_multiline():
+def test_03_functions_multiline() -> None:
     input_string = b"""\
 #include <stdio.h>
 
@@ -128,9 +128,10 @@ void hello_world_2(void) {
     assert info.markers[1].reqs_objs[0].ng_source_column == 14
 
 
-def test_04_multiline_markers_with_underscores():
+def test_04_multiline_markers_with_underscores() -> None:
     """
-    Bug: requirements UID not detected in source code when there's an EOL #2130
+    Bug: requirements UID not detected in source code when there's an EOL #2130.
+
     https://github.com/strictdoc-project/strictdoc/issues/2130
     """
 
@@ -177,7 +178,7 @@ stilib_result_t stilib_smu_start_state_check(void);
     assert info.markers[0].reqs_objs[2].ng_source_column == 50
 
 
-def test_20_node_fields():
+def test_20_node_fields() -> None:
     input_string = b"""\
 #include <stdio.h>
 
@@ -211,7 +212,7 @@ void hello_world(void) {
     assert info.markers[0].reqs_objs[0].ng_source_column == 14
 
 
-def test_90_edge_case_capitalized_field_with_colon_and_colon():
+def test_90_edge_case_capitalized_field_with_colon_and_colon() -> None:
     """
     Ensure that there is no missing grammar token for a case reported by a user.
 
@@ -252,7 +253,7 @@ EFI_DEVICE_PATH *FileDevicePathFromConfig(EFI_HANDLE device,
     assert len(info.markers) == 0
 
 
-def test_91_edge_case_capitalized_field_with_relation_marker():
+def test_91_edge_case_capitalized_field_with_relation_marker() -> None:
     """
     Ensures that "@relation:" is not treated as an incomplete StrictDoc marker.
 
@@ -288,10 +289,12 @@ static int nforce2_target(struct cpufreq_policy *policy,
     assert len(info.markers) == 0
 
 
-def test_92_edge_case_capitalized_letters():
+def test_92_edge_case_capitalized_letters() -> None:
     """
-    Ensure that fragments such as "IP_VS_SCTP_S_COOKIE_REPLIED: C:COOKIE-ECHO"
-    do not trigger parsing errors.
+    Ensure that a field-like fragment with capital letters parses.
+
+    Fragments such as "IP_VS_SCTP_S_COOKIE_REPLIED: C:COOKIE-ECHO" must not
+    trigger parsing errors.
 
     Reduced fragment from this source file:
     https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/net/netfilter/ipvs/ip_vs_proto_sctp.c#n247
@@ -316,7 +319,7 @@ void foobar(void) {}
     assert len(info.markers) == 0
 
 
-def test_93_edge_case_capitalized_letters():
+def test_93_edge_case_capitalized_letters() -> None:
     """
     Ensure that fragments like "A: VMRUN:" do not trigger parsing errors.
 
@@ -350,10 +353,12 @@ void sev_es_prepare_switch_to_guest(struct vcpu_svm *svm, struct sev_es_save_are
     assert len(info.markers) == 0
 
 
-def test_94_edge_case_field_name_then_newline_then_field_value():
+def test_94_edge_case_field_name_then_newline_then_field_value() -> None:
     r"""
-    Ensure that fragments with <field name>\n<field value...> do not trigger
-    parsing errors.
+    Ensure that a field name followed by a newline parses.
+
+    Fragments with <field name>\n<field value...> must not trigger parsing
+    errors.
 
     Reduced fragment from this source file:
     https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/tree/drivers/video/fbdev/i810/i810_gtf.c#n115
@@ -385,7 +390,7 @@ void foobar(void) {}
     assert len(info.source_nodes) == 1
 
 
-def test_95_namespace_with_function():
+def test_95_namespace_with_function() -> None:
     r"""
     Ensure that namespace is parsed correctly for free functions.
     """
@@ -411,7 +416,7 @@ int add(int a, int b) {
     assert info.functions[0].name == "math::add(int a, int b)"
 
 
-def test_96_namespace_with_class_function():
+def test_96_namespace_with_class_function() -> None:
     r"""
     Ensure that namespace is parsed correctly for class member functions.
     """
@@ -440,11 +445,12 @@ int add(int a, int b) {
     assert info.functions[0].name == "math::Adder::add(int a, int b)"
 
 
-def test_97_multiline_function():
+def test_97_multiline_function() -> None:
     r"""
-    Ensure functions defined on multiple lines due to linting
-    tools are parsed correctly. The saved name should not have any
-    extra spaces, or newline characters.
+    Ensure that functions defined on multiple lines are parsed correctly.
+
+    Linting tools can split a function over multiple lines. The saved name
+    should not have any extra spaces, or newline characters.
 
     """
     input_string = b"""\
@@ -467,10 +473,12 @@ int add(int a,
     assert info.functions[0].name == "add(int a, int b)"
 
 
-def test_100_known_c_macro_zephyr_test():
+def test_100_known_c_macro_zephyr_test() -> None:
     """
-    Ensure that Zephyr's function-like test macro is recognized as a
-    function with its full macro invocation as the display name.
+    Ensure that Zephyr's function-like test macro is recognized.
+
+    The reader recognizes the macro as a function with its full macro
+    invocation as the display name.
     """
 
     input_string = b"""\
@@ -500,10 +508,12 @@ ZTEST_USER(semaphore, test_k_sem_correct_count_limit)
     )
 
 
-def test_101_known_c_macro_zephyr_test_with_comment():
+def test_101_known_c_macro_zephyr_test_with_comment() -> None:
     """
-    Ensure that Zephyr's function-like test macro is recognized as a
-    function with its full macro invocation as the display name.
+    Ensure that Zephyr's function-like test macro is recognized.
+
+    The reader recognizes the macro as a function with its full macro
+    invocation as the display name.
     """
 
     input_string = b"""\
@@ -591,7 +601,7 @@ ZTEST_USER(semaphore, test_k_sem_correct_count_limit)
     )
 
 
-def test_102_known_c_macro_linux_syscall_define():
+def test_102_known_c_macro_linux_syscall_define() -> None:
     input_string = b"""\
 SYSCALL_DEFINE2(clock_gettime, const clockid_t, which_clock,
                 struct __kernel_timespec __user *, tp)
@@ -621,8 +631,10 @@ SYSCALL_DEFINE2(clock_gettime, const clockid_t, which_clock,
     assert info.functions[0].display_name == expected_function_name
 
 
-def test_103_error_recovery_linux_define_per_cpu_macro():
+def test_103_error_recovery_linux_define_per_cpu_macro() -> None:
     """
+    Ensure that the C reader recovers from a DEFINE_PER_CPU macro.
+
     Ensure this snippet derived from Linux kernel/softirq.c doesn't drive the
     C reader into NotImplementedError. DEFINE_PER_CPU expectedly confuses the
     parser. The rest of the snippet is special context that triggered undefined
@@ -659,7 +671,7 @@ static void handle_softirqs()
     assert info.functions[0].display_name == "handle_softirqs"
 
 
-def test_104_function_with_pointer_return_type():
+def test_104_function_with_pointer_return_type() -> None:
     """
     Ensure that functions with pointer return types are detected.
 
@@ -694,10 +706,11 @@ SomeType *some_function_declaration(void);
     assert info.functions[2].display_name == "some_function_declaration"
 
 
-def test_105_function_with_attribute_macro_prefix():
+def test_105_function_with_attribute_macro_prefix() -> None:
     """
-    Ensure that the reader detects functions with an attribute-like macro
-    prefix, for example "MY_ATTR void g(void)".
+    Ensure that the reader detects functions with a macro prefix.
+
+    The macro prefix is attribute-like, for example "MY_ATTR void g(void)".
 
     https://github.com/strictdoc-project/strictdoc/issues/3239
     """
@@ -738,10 +751,12 @@ MY_ATTR const uint8_t * k(void) { return 0; }
         assert info.markers[1].ng_range_line_end == 5
 
 
-def test_106_function_with_misparsed_macro_prefix():
+def test_106_function_with_misparsed_macro_prefix() -> None:
     """
-    Ensure that the reader detects functions when tree-sitter puts the macros
-    before a function into separate sibling nodes.
+    Ensure that the reader detects functions after misparsed macros.
+
+    Tree-sitter can put the macros before a function into separate sibling
+    nodes.
 
     https://github.com/strictdoc-project/strictdoc/issues/3239
     """
@@ -804,8 +819,9 @@ def test_107_warning_for_scope_function_marker_without_function(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """
-    Ensure that the reader warns about a scope=function marker without a
-    function.
+    Ensure that the reader warns about a function marker without a function.
+
+    The marker is a scope=function marker.
 
     The C++ grammar cannot recover from 'static MY_ATTR(".text")': it reads
     the rest of the line as an unterminated string, so no function node exists.
@@ -837,8 +853,10 @@ def test_108_no_warning_for_scope_function_marker_with_function(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """
-    Ensure that the reader prints no warning when each scope=function marker
-    has a function definition or declaration below it.
+    Ensure that the reader prints no warning for valid function markers.
+
+    Each scope=function marker has a function definition or declaration
+    below it.
     """
 
     input_string = b"""\

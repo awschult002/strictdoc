@@ -308,7 +308,7 @@ def test_31_single_node_field() -> None:
     )
 
 
-def test_31B_single_node_field() -> None:
+def test_31b_single_node_field() -> None:
     """
     Ensure that a single field can be parsed.
 
@@ -341,7 +341,7 @@ def test_31B_single_node_field() -> None:
     )
 
 
-def test_31C_single_node_field() -> None:
+def test_31c_single_node_field() -> None:
     """
     Ensure that a single field can be parsed.
 
@@ -408,7 +408,7 @@ def test_32_two_single_line_fields() -> None:
     )
 
 
-def test_32B_two_single_line_fields_consecutive() -> None:
+def test_32b_two_single_line_fields_consecutive() -> None:
     """
     Ensure that two consecutive fields can be parsed.
     """
@@ -469,8 +469,9 @@ STATEMENT: This
 
 def test_34_node_text_starting_below() -> None:
     """
-    Ensure that first text can start somewhere in the next lines after a field,
-    and that the result keeps starting newlines as separate NEWLINE-symbol.
+    Ensure that the first text can start in the lines after a field.
+
+    The result keeps the starting newlines as separate NEWLINE symbols.
     """
     input_string = """\
 FIELD1:
@@ -495,7 +496,9 @@ FIELD1:
 
 
 def test_35a_node_value_newline_lf() -> None:
-    """Verify that LF goes into a separate NEWLINE token."""
+    """
+    Verify that LF goes into a separate NEWLINE token.
+    """
     input_string = "FIELD: value1\nvalue2\n"
     tree = MarkerLexer.parse(input_string, custom_tags={"FIELD"})
 
@@ -514,7 +517,9 @@ def test_35a_node_value_newline_lf() -> None:
 
 
 def test_35b_node_value_newline_crlf() -> None:
-    """Verify that CR LF goes into a separate NEWLINE token."""
+    """
+    Verify that CR LF goes into a separate NEWLINE token.
+    """
     input_string = "FIELD: value1\r\nvalue2\r\n"
     tree = MarkerLexer.parse(input_string, custom_tags={"FIELD"})
 
@@ -617,8 +622,9 @@ SPDX-Text: This
 
 def count_built_parsers(monkeypatch: pytest.MonkeyPatch) -> List[Lark]:
     """
-    Start each test with an empty parser cache and record each parser that
-    MarkerLexer builds.
+    Record each parser that MarkerLexer builds.
+
+    Each test starts with an empty parser cache.
     """
     built_parsers: List[Lark] = []
 

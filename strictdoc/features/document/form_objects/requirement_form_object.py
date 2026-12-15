@@ -5,7 +5,16 @@
 import re
 from collections import defaultdict
 from enum import Enum
-from typing import Dict, Iterator, List, Optional, Set, Tuple, Union
+from typing import (
+    TYPE_CHECKING,
+    Dict,
+    Iterator,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    Union,
+)
 
 from starlette.datastructures import FormData
 
@@ -36,7 +45,6 @@ from strictdoc.formats.sdoc.models.grammar_element import (
     GrammarElementFieldSingleChoice,
     RequirementFieldType,
 )
-from strictdoc.formats.sdoc.models.inline_link import InlineLink
 from strictdoc.formats.sdoc.models.node import SDocNode, SDocNodeField
 from strictdoc.formats.sdoc.models.reference import (
     ChildReqReference,
@@ -51,6 +59,9 @@ from strictdoc.helpers.form_data import ParsedFormData, parse_form_data
 from strictdoc.helpers.mid import MID
 from strictdoc.helpers.string import sanitize_html_form_field
 
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc.models.inline_link import InlineLink
+
 
 class RequirementFormFieldType(str, Enum):
     SINGLELINE = "SINGLELINE"
@@ -59,6 +70,8 @@ class RequirementFormFieldType(str, Enum):
 
 def deduplicate_comma_separated_value(value: str) -> str:
     """
+    Remove the duplicates from a comma-separated field value.
+
     MultipleChoice/Tag field values are a comma-separated set. Existing
     documents can already contain duplicate entries (hand-edited, or
     created before the autocomplete duplicate-prevention fix). Remove the
@@ -193,6 +206,10 @@ class RequirementFormField:
 @auto_described
 class RequirementReferenceFormField:
     class FieldType(str, Enum):
+        """
+        Relation type of a reference field: Parent, Child or File.
+        """
+
         PARENT = "Parent"
         CHILD = "Child"
         FILE = "File"
@@ -361,7 +378,8 @@ class RequirementFormObject(ErrorObject):
                 relation_type = relation_typerole_parts[0]
                 relation_role = None
             else:
-                raise AssertionError("Must not reach here")  # pragma: no cover
+                msg = "Must not reach here"  # pragma: no cover
+                raise AssertionError(msg)  # pragma: no cover
 
             field_type = {
                 "Parent": RequirementReferenceFormField.FieldType.PARENT,
@@ -439,7 +457,7 @@ class RequirementFormObject(ErrorObject):
                 )
                 form_fields.append(form_field)
 
-        form_object = RequirementFormObject(
+        return RequirementFormObject(
             is_new=is_new,
             element_type=element_type,
             revision=int(revision),
@@ -453,7 +471,6 @@ class RequirementFormObject(ErrorObject):
             relation_types=element.get_relation_types(),
             document_markup=document.config.markup or SDocMarkup.RST,
         )
-        return form_object
 
     @staticmethod
     def create_new(
@@ -796,9 +813,8 @@ class RequirementFormObject(ErrorObject):
             try:
                 requirement_field: RequirementFormField = field[0]
             except IndexError as index_error_:
-                raise AssertionError(
-                    f"Expected field name to correspond to an existing field: {field_name_}."
-                ) from index_error_
+                msg = f"Expected field name to correspond to an existing field: {field_name_}."
+                raise AssertionError(msg) from index_error_
 
             if multiline:
                 if not requirement_field.is_multiline():
@@ -917,30 +933,29 @@ class RequirementFormObject(ErrorObject):
         # Ensure that UID doesn't have any incoming links if it is going to be
         # renamed or removed.
         #
-        if self.existing_requirement_uid is not None:
-            if (
-                new_node_uid_or_none is None
-                or self.existing_requirement_uid != new_node_uid_or_none
-            ):
-                existing_node: SDocNode = traceability_index.get_node_by_mid(
-                    MID(self.requirement_mid)
-                )
+        if self.existing_requirement_uid is not None and (
+            new_node_uid_or_none is None
+            or self.existing_requirement_uid != new_node_uid_or_none
+        ):
+            existing_node: SDocNode = traceability_index.get_node_by_mid(
+                MID(self.requirement_mid)
+            )
 
-                existing_incoming_links: Optional[List[InlineLink]] = (
-                    traceability_index.get_incoming_links(existing_node)
+            existing_incoming_links: Optional[List[InlineLink]] = (
+                traceability_index.get_incoming_links(existing_node)
+            )
+            if (
+                existing_incoming_links is not None
+                and len(existing_incoming_links) > 0
+            ):
+                self.add_error(
+                    "UID",
+                    (
+                        "Renaming a node UID when the node has "
+                        "incoming links is not supported yet. "
+                        "Please delete all incoming links first."
+                    ),
                 )
-                if (
-                    existing_incoming_links is not None
-                    and len(existing_incoming_links) > 0
-                ):
-                    self.add_error(
-                        "UID",
-                        (
-                            "Renaming a node UID when the node has "
-                            "incoming links is not supported yet. "
-                            "Please delete all incoming links first."
-                        ),
-                    )
 
         requirement_element = self.grammar.elements_by_type[self.element_type]
 
@@ -1023,9 +1038,8 @@ class RequirementFormObject(ErrorObject):
         ):
             self.add_error(
                 "UID",
-                "Requirement with parent relations must have an UID. "
-                "Either provide a parent UID, or "
-                "delete the parent requirement relations.",
+                "Node with parent or child relations must have a UID. "
+                "Either provide its UID, or delete the relations.",
             )
 
         if (
@@ -1036,9 +1050,9 @@ class RequirementFormObject(ErrorObject):
                 self.add_error(
                     "UID",
                     "Not supported yet: "
-                    "Renaming a requirement UID when the requirement has "
-                    "parent requirement relations. For now, manually delete the "
-                    "relations, rename the UID, recreate the relations.",
+                    "Renaming a node UID when the node has parent or child "
+                    "relations. For now, manually delete the relations, "
+                    "rename the UID, recreate the relations.",
                 )
                 self.uid_rename_blocked_by_relations = True
 
@@ -1053,9 +1067,9 @@ class RequirementFormObject(ErrorObject):
                 self.add_error(
                     "UID",
                     "Not supported yet: "
-                    "Renaming a requirement UID when the requirement has "
-                    "child requirement relations. For now, manually delete the "
-                    "relations, rename the UID, recreate the relations.",
+                    "Renaming a node UID when the node has child relations. "
+                    "For now, manually delete the relations, rename the UID, "
+                    "recreate the relations.",
                 )
                 self.uid_rename_blocked_by_relations = True
                 return
@@ -1079,22 +1093,22 @@ class RequirementFormObject(ErrorObject):
                     link_uid = reference_field.field_value
                     if len(link_uid) == 0:
                         reference_field.validation_messages.append(
-                            "Requirement relation UID must not be empty."
+                            "Relation UID must not be empty."
                         )
                         continue
                     if not traceability_index.has_node_connections(link_uid):
                         reference_field.validation_messages.append(
-                            f'Parent requirement with an UID "{link_uid}" '
-                            f"does not exist."
+                            f"{reference_field.field_type.value} node with a "
+                            f'UID "{link_uid}" does not exist.'
                         )
                         continue
 
                     # Validate that every UID can be only referenced once.
                     if link_uid in relation_target_uids_so_far:
                         reference_field.validation_messages.append(
-                            f'A target requirement with a UID "{link_uid}" '
+                            f'A target node with a UID "{link_uid}" '
                             "is referenced more than once. Multiple relations "
-                            "to the same target requirement are not allowed."
+                            "to the same target node are not allowed."
                         )
                         continue
                     relation_target_uids_so_far.add(link_uid)

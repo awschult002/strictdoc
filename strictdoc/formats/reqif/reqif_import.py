@@ -2,12 +2,11 @@
 @relation(SDOC-SRS-72, scope=file)
 """
 
-import os.path
 from dataclasses import dataclass
-from typing import List, Optional
+from pathlib import Path
+from typing import TYPE_CHECKING, List, Optional
 
 from reqif.parser import ReqIFParser, ReqIFZParser
-from reqif.reqif_bundle import ReqIFBundle, ReqIFZBundle
 
 from strictdoc.core.project_config import ProjectConfig
 from strictdoc.formats.reqif.p01_sdoc.reqif_to_sdoc_converter import (
@@ -15,6 +14,9 @@ from strictdoc.formats.reqif.p01_sdoc.reqif_to_sdoc_converter import (
 )
 from strictdoc.formats.reqif.sdoc_reqif_fields import ReqIFProfile
 from strictdoc.formats.sdoc.models.document import SDocDocument
+
+if TYPE_CHECKING:
+    from reqif.reqif_bundle import ReqIFBundle, ReqIFZBundle
 
 
 @dataclass
@@ -32,7 +34,7 @@ class ReqIFImport:
     ) -> List[SDocDocument]:
         converter = ReqIFImport.select_reqif_profile(import_config)
 
-        assert os.path.isfile(import_config.input_path), (
+        assert Path(import_config.input_path).is_file(), (
             import_config.input_path
         )
 
@@ -73,6 +75,5 @@ class ReqIFImport:
             or import_config.reqif_profile == ReqIFProfile.P01_SDOC
         ):
             return P01_ReqIFToSDocConverter()
-        raise NotImplementedError(
-            f"Unsupported profile: {import_config.reqif_profile}"
-        )
+        msg = f"Unsupported profile: {import_config.reqif_profile}"
+        raise NotImplementedError(msg)

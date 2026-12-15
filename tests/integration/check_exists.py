@@ -1,8 +1,8 @@
 import argparse
-import os.path
 
 # https://stackoverflow.com/a/19476216/598057
 import sys
+from pathlib import Path
 
 main_parser = argparse.ArgumentParser()
 
@@ -35,41 +35,41 @@ args = main_parser.parse_args()
 
 invert: bool = args.invert
 if not invert:
-    if not os.path.exists(args.input_path):
+    if not Path(args.input_path).exists():
         print(  # noqa: T201
             f"error: path does not exist: {args.input_path}",
             file=sys.stderr,
         )
-        exit(1)
-    if args.file and not os.path.isfile(args.input_path):
+        sys.exit(1)
+    if args.file and not Path(args.input_path).is_file():
         print(  # noqa: T201
             f"error: path is not a file: {args.input_path}",
             file=sys.stderr,
         )
-        exit(1)
-    if args.dir and not os.path.isdir(args.input_path):
+        sys.exit(1)
+    if args.dir and not Path(args.input_path).is_dir():
         print(  # noqa: T201
             f"error: path is not a directory: {args.input_path}",
             file=sys.stderr,
         )
-        exit(1)
+        sys.exit(1)
 else:
-    if os.path.exists(args.input_path):
+    if Path(args.input_path).exists():
         print(  # noqa: T201
             f"error: expected path to not exist, but it does: {args.input_path}",
             file=sys.stderr,
         )
-        exit(1)
-    if args.file and os.path.isfile(args.input_path):
+        sys.exit(1)
+    if args.file and Path(args.input_path).is_file():
         print(  # noqa: T201
             f"error: expected path to not exist, but is a file: {args.input_path}",
             file=sys.stderr,
         )
-        exit(1)
-    if args.dir and os.path.isdir(args.input_path):
+        sys.exit(1)
+    if args.dir and Path(args.input_path).is_dir():
         print(  # noqa: T201
             f"error: expected path to not exist, but is a directory: {args.input_path}",
             file=sys.stderr,
         )
-        exit(1)
-exit(0)
+        sys.exit(1)
+sys.exit(0)

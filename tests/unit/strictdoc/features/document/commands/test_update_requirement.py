@@ -2,9 +2,10 @@
 @relation(SDOC-SRS-55, scope=file)
 """
 
+from typing import TYPE_CHECKING
+
 from strictdoc.core.document_tree import DocumentTree
 from strictdoc.core.project_config import ProjectConfig
-from strictdoc.core.traceability_index import TraceabilityIndex
 from strictdoc.core.traceability_index_builder import TraceabilityIndexBuilder
 from strictdoc.features.document.commands.update_requirement import (
     CreateOrUpdateNodeCommand,
@@ -23,6 +24,9 @@ from strictdoc.formats.sdoc.models.grammar_element import (
 from strictdoc.helpers.mid import MID
 from tests.unit.helpers.document_builder import DocumentBuilder
 
+if TYPE_CHECKING:
+    from strictdoc.core.traceability_index import TraceabilityIndex
+
 MARKDOWN_TABLE = (
     "|   | Action | Verify |\n"
     "|---|--------|--------|\n"
@@ -31,7 +35,7 @@ MARKDOWN_TABLE = (
 )
 
 
-def test_01_single_document_add_first_parent_relation_with_no_role():
+def test_01_single_document_add_first_parent_relation_with_no_role() -> None:
     document_builder = DocumentBuilder()
     requirement1 = document_builder.add_requirement("REQ-001")
     requirement2 = document_builder.add_requirement("REQ-002")
@@ -94,7 +98,7 @@ def test_01_single_document_add_first_parent_relation_with_no_role():
     ]
 
 
-def test_02_single_document_add_second_parent_relation_with_role():
+def test_02_single_document_add_second_parent_relation_with_role() -> None:
     document_builder = DocumentBuilder()
     requirement1 = document_builder.add_requirement("REQ-001")
     requirement2 = document_builder.add_requirement("REQ-002")
@@ -174,7 +178,7 @@ def test_02_single_document_add_second_parent_relation_with_role():
     ]
 
 
-def test_20_single_document_add_second_child_relation_with_role():
+def test_20_single_document_add_second_child_relation_with_role() -> None:
     document_builder = DocumentBuilder()
     requirement1 = document_builder.add_requirement("REQ-001")
     requirement2 = document_builder.add_requirement("REQ-002")
@@ -262,7 +266,7 @@ def test_20_single_document_add_second_child_relation_with_role():
     ]
 
 
-def test_25_single_document_remove_child_relation():
+def test_25_single_document_remove_child_relation() -> None:
     document_builder = DocumentBuilder()
     requirement1 = document_builder.add_requirement("REQ-001")
     requirement2 = document_builder.add_requirement("REQ-002")
@@ -341,13 +345,13 @@ def test_25_single_document_remove_child_relation():
     assert requirement2_children == []
 
 
-def test_26_two_documents_remove_child_relation():
-    # Document 1
+def test_26_two_documents_remove_child_relation() -> None:
+    # Document 1.
     document_builder = DocumentBuilder("DOC-1")
     requirement1 = document_builder.add_requirement("REQ-001")
     document_1 = document_builder.build()
 
-    # Document 2
+    # Document 2.
     document_builder = DocumentBuilder("DOC-2")
     requirement2 = document_builder.add_requirement("REQ-002")
     document_builder.add_requirement_relation(
@@ -422,7 +426,7 @@ def test_26_two_documents_remove_child_relation():
     assert requirement2_children == []
 
 
-def test_30_markdown_document_updates_field_with_markdown_table():
+def test_30_markdown_document_updates_field_with_markdown_table() -> None:
     document_builder = DocumentBuilder()
     requirement = document_builder.add_requirement("REQ-001")
 
@@ -466,7 +470,9 @@ def test_30_markdown_document_updates_field_with_markdown_table():
     assert requirement.reserved_statement == MARKDOWN_TABLE
 
 
-def test_31_included_markdown_document_uses_own_markup_when_updated_from_parent():
+def test_31_included_markdown_document_uses_own_markup_when_updated_from_parent() -> (
+    None
+):
     parent_document_builder = DocumentBuilder(uid="PARENT")
     parent_document = parent_document_builder.build()
     parent_document.config.markup = SDocMarkup.RST

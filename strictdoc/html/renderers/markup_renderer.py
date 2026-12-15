@@ -37,7 +37,7 @@ FragmentWriterType = Union[
 
 def flatten_html_block_for_markdown(html: str) -> str:
     """
-    Prepares the HTML of an anchor for a Markdown field.
+    Prepare the HTML of an anchor for a Markdown field.
 
     The anchor HTML goes into the Markdown text of the field before
     markdown-it parses that text. markdown-it reads the anchor HTML as a raw
@@ -166,7 +166,7 @@ class MarkupRenderer:
         doc = node_field.parent.get_document()
         if doc is None or doc.config is None:
             return self.fragment_writer
-        markup = doc.config.markup  # raw value; None means RST
+        markup = doc.config.markup  # Raw value; None means RST
         key = markup or SDocMarkup.RST
         if key not in self._writers_by_markup:
             if not markup or markup == SDocMarkup.RST:
@@ -276,7 +276,10 @@ class MarkupRenderer:
         if link_placeholders is not None:
             # Markup.replace() would escape the link HTML, so the
             # placeholders are replaced in a plain string.
-            output = Markup(link_placeholders.replace_placeholders(str(output)))
+            # Field HTML. write_anchor_link() escapes the link titles.
+            output = Markup(  # noqa: S704
+                link_placeholders.replace_placeholders(str(output))
+            )
         self.cache[(document_type, node_field)] = output
 
         return output

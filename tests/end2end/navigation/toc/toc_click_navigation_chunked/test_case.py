@@ -1,15 +1,21 @@
+from typing import TYPE_CHECKING
+
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.end2end_test_setup import End2EndTestSetup
-from tests.end2end.helpers.components.toc import TOC
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.components.toc import TOC
+
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         """
+        Check a TOC link click to a loaded chunk of a chunked document.
+
         Regression test: clicking a TOC link in a chunked document, where
         the target is already in the DOM (chunk 0, no lazy chunk needs to
         be force-loaded - see strictdoc_config.py), must produce the same

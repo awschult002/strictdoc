@@ -20,7 +20,7 @@ DOC_PATH = "media_zoom/input/index.sdoc.html"
 
 
 class Test(E2ECase):
-    def test_media_zoom(self):
+    def test_media_zoom(self) -> None:
         with SDocTestHTMLExporter(
             input_path=path_to_this_test_file_folder
         ) as exporter:
@@ -164,7 +164,8 @@ class Test(E2ECase):
             source_rect_fill = self.execute_script(
                 get_node_rect_fill_js, mermaid
             )
-            assert source_rect_fill == "rgb(236, 236, 255)"  # Mermaid's #ECECFF
+            # Mermaid's #ECECFF.
+            assert source_rect_fill == "rgb(236, 236, 255)"
 
             mermaid.click()
             media_zoom.assert_open()

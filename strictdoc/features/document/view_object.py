@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from enum import Enum
 from typing import (
+    TYPE_CHECKING,
     Any,
     Dict,
     Generator,
@@ -38,7 +39,6 @@ from strictdoc.features.document.document_chunks import (
 from strictdoc.formats.sdoc.free_text_reader import SDFreeTextReader
 from strictdoc.formats.sdoc.models.anchor import Anchor
 from strictdoc.formats.sdoc.models.document import SDocDocument
-from strictdoc.formats.sdoc.models.document_view import ViewElement
 from strictdoc.formats.sdoc.models.grammar_element import (
     GrammarElement,
     GrammarElementFieldMultipleChoice,
@@ -69,6 +69,9 @@ from strictdoc.html.renderers.html_fragment_writer import (
 from strictdoc.html.renderers.link_renderer import LinkRenderer
 from strictdoc.html.renderers.markup_renderer import MarkupRenderer
 from strictdoc.html.turbo import render_turbo_stream
+
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc.models.document_view import ViewElement
 
 MOVE_NODE_TREE_PREVIEW_LENGTH = 80
 
@@ -142,7 +145,7 @@ class DocumentScreenViewObject:
         markup_renderer: MarkupRenderer,
         jinja_environment: JinjaEnvironment,
         git_client: GitClient,
-    ):
+    ) -> None:
         self.document_type: DocumentType = document_type
         self.link_document_type: DocumentType = DocumentType.DOCUMENT
         self.document: SDocDocument = document
@@ -403,7 +406,7 @@ class DocumentScreenViewObject:
                     if part.title is not None:
                         output_parts.append(
                             HTMLFragmentWriter.write_anchor_link(
-                                str(escape(part.title)), href, with_icon=False
+                                part.title, href, with_icon=False
                             )
                         )
                     else:
@@ -422,7 +425,8 @@ class DocumentScreenViewObject:
                 # plain text there. Render defensively as literal text.
                 assert isinstance(part, Anchor)
                 output_parts.append(str(escape(f"[ANCHOR: {part.value}]")))
-        return Markup("".join(output_parts))
+        # The loop above escapes each part.
+        return Markup("".join(output_parts))  # noqa: S704
 
     def is_empty_tree(self) -> bool:
         return self.document_tree_iterator.is_empty_tree()
@@ -437,7 +441,8 @@ class DocumentScreenViewObject:
         yield from self.document_tree_iterator.iterator_files_first()
 
     def render_url(self, url: str) -> Markup:
-        return Markup(self.link_renderer.render_url(url))
+        # LinkRenderer.render_url() escapes the URL.
+        return Markup(self.link_renderer.render_url(url))  # noqa: S704
 
     def render_node_link(
         self, node: Union[SDocDocument, SDocNode, Anchor]
@@ -471,7 +476,8 @@ class DocumentScreenViewObject:
         )
 
     def render_static_url(self, url: str) -> Markup:
-        return Markup(self.link_renderer.render_static_url(url))
+        # The static file names come from the templates and the project config.
+        return Markup(self.link_renderer.render_static_url(url))  # noqa: S704
 
     def get_double_width_ranges(self) -> List[Tuple[int, int]]:
         return double_width_ranges()
@@ -561,6 +567,8 @@ class DocumentScreenViewObject:
 
     def is_chunked_rendering(self) -> bool:
         """
+        Return True if the DOCUMENT screen renders the document in chunks.
+
         Chunked mode: DOCUMENT screens for large documents only (both the
         FastAPI server and static HTML export - the two differ only in how a
         chunk's HTML reaches the browser, see chunk_frame_id_for() /
@@ -599,7 +607,9 @@ class DocumentScreenViewObject:
         self, chunk_size: Optional[int] = None
     ) -> List[DocumentChunk]:
         """
-        Recomputed per request; chunk cursors are node MIDs — see
+        Return the content chunks of the document.
+
+        Recomputed per request; chunk cursors are node MIDs, see
         DocumentChunk.
 
         When chunk_size is not provided, the effective document chunk size
@@ -622,6 +632,8 @@ class DocumentScreenViewObject:
         self, node: Union[SDocNodeIF, SDocDocumentIF]
     ) -> str:
         """
+        Return the frame id of the lazy chunk that contains a node.
+
         Frame id of the lazy chunk that contains node, e.g.
         "document-chunk-3", or "" when chunked rendering is inactive or the
         node is not part of the chunked content (the screen's own document
@@ -659,8 +671,9 @@ class DocumentScreenViewObject:
         self, from_node_mid: str, count: int
     ) -> Iterator[Tuple[SDocElementIF, DocumentIterationContext]]:
         """
-        Yield up to count (node, context) pairs, starting from the node whose
-        reserved MID equals from_node_mid.
+        Yield up to count (node, context) pairs from a cursor node.
+
+        The cursor node is the node whose reserved MID equals from_node_mid.
 
         The iteration always walks the document from its start because the
         per-node title numbering context must build up during the traversal.
@@ -692,6 +705,8 @@ class DocumentScreenViewObject:
 
     def static_chunk_relative_path(self, chunk: DocumentChunk) -> str:
         """
+        Return the file name of the .js file of a chunk for static export.
+
         Filename of the generated .js file that delivers this chunk's HTML
         for static export, e.g. "document-chunk-3.js". Written by
         DocumentHTMLGenerator.export next to the document's own HTML output,
@@ -703,8 +718,10 @@ class DocumentScreenViewObject:
 
     def static_chunk_key(self, chunk: DocumentChunk) -> str:
         """
-        Key under window.StrictDoc.chunks that the generated .js file for
-        this chunk assigns its rendered HTML to.
+        Return the key of a chunk under window.StrictDoc.chunks.
+
+        The generated .js file for this chunk assigns its rendered HTML to
+        this key.
         """
         assert self.document.meta is not None
         return f"{self.document.meta.document_filename}-chunk-{chunk.index}"
@@ -803,7 +820,7 @@ class DocumentScreenViewObject:
 
     def can_edit_document(self, document: SDocDocument) -> bool:
         """
-        Determines if the document's root configuration (title, metadata) can be edited.
+        Determine if the document's root configuration (title, metadata) can be edited.
         """
         return self.traceability_index.can_edit_document(document)
 
@@ -910,11 +927,12 @@ class DocumentScreenViewObject:
         self, element_type: str, field_name: str
     ) -> TableCellEditMode:
         """
-        Returns the editing mode for a table cell:
-          AUTOCOMPLETE — SingleChoice / MultipleChoice / Tag field
-          SINGLELINE   — single-line STRING field (meta fields)
-          MULTILINE    — multi-line STRING field (STATEMENT, RATIONALE, COMMENT, custom content)
-          READONLY     — field not declared in grammar for this element type
+        Return the editing mode for a table cell.
+
+          AUTOCOMPLETE - SingleChoice / MultipleChoice / Tag field
+          SINGLELINE   - single-line STRING field (meta fields)
+          MULTILINE    - multi-line STRING field (STATEMENT, RATIONALE, COMMENT, custom content)
+          READONLY     - field not declared in grammar for this element type
         """
         grammar = self.document.grammar
         if grammar is None:
@@ -941,7 +959,9 @@ class DocumentScreenViewObject:
     def is_table_cell_editable(
         self, element_type: str, field_name: str
     ) -> bool:
-        """Returns True if the field is declared in grammar and can be edited on TABLE screen."""
+        """
+        Return True if the field is declared in grammar and can be edited on TABLE screen.
+        """
         if field_name == "RELATIONS":
             grammar = self.document.grammar
             if grammar is None:
@@ -955,19 +975,19 @@ class DocumentScreenViewObject:
 
     def enumerate_table_columns(self) -> Generator[str, None, None]:
         """
-        Yields column identifiers for the TABLE screen in display order.
+        Yield column identifiers for the TABLE screen in display order.
 
         Only yields columns that exist in at least one grammar element.
         Column order:
           1. Non-reserved meta fields (before TITLE/STATEMENT)
-          2. RELATIONS  — if any grammar element has relations
-          3. TITLE      — if any grammar element has TITLE
-          4. STATEMENT  — if any grammar element has STATEMENT
-          5. RATIONALE  — if any grammar element has RATIONALE
-          6. COMMENT    — if any grammar element has COMMENT
+          2. RELATIONS  - if any grammar element has relations
+          3. TITLE      - if any grammar element has TITLE
+          4. STATEMENT  - if any grammar element has STATEMENT
+          5. RATIONALE  - if any grammar element has RATIONALE
+          6. COMMENT    - if any grammar element has COMMENT
           7. Non-reserved content fields (after TITLE/STATEMENT)
 
-        TYPE and LEVEL are not yielded — they are always present and
+        TYPE and LEVEL are not yielded: they are always present and
         rendered as fixed first columns in the template.
         """
         assert self.document.grammar is not None

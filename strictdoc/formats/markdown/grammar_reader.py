@@ -1,4 +1,5 @@
 import re
+from pathlib import Path
 from typing import Dict, List, NoReturn, Optional, Set
 
 from strictdoc.core.project_config import ProjectConfig
@@ -210,8 +211,9 @@ class MarkdownGrammarReader:
         file_path: str, project_config: ProjectConfig
     ) -> Optional[DocumentGrammar]:
         """
-        Return the grammar from the cache, or None if the cache has no
-        up-to-date entry for the file.
+        Return the grammar from the cache.
+
+        Return None if the cache has no up-to-date entry for the file.
         """
         cached_content: Optional[DocumentGrammar] = assert_optional_cast(
             PickleCache.read_from_cache(
@@ -230,7 +232,7 @@ class MarkdownGrammarReader:
         if cached_grammar is not None:
             return cached_grammar
 
-        with open(file_path, encoding="utf-8-sig", newline="") as file:
+        with Path(file_path).open(encoding="utf-8-sig", newline="") as file:
             grammar_content = file.read()
 
         grammar = self.read(grammar_content, file_path=file_path)
@@ -284,13 +286,13 @@ class MarkdownGrammarReader:
         # Tags, Prefix) back shared SDocNode accessors (reserved_title,
         # reserved_statement, rationale, comment, reserved_level,
         # reserved_status, reserved_tags, get_prefix) that hardcode the exact
-        # ALL_CAPS key — this holds for the built-in default grammar AND any
+        # ALL_CAPS key. This holds for the built-in default grammar AND any
         # custom grammar, since SDocNode has no per-markup subclass. A
         # grammar author may declare one of these fields using the readable
         # surface name (e.g. "Statement"); it is canonicalized to the
         # required internal key here, with the declared surface name kept as
         # the default human title. Declaring the field under any other name
-        # (e.g. ASIL, DERIVED_RATIONALE) is untouched — those are free-form.
+        # (e.g. ASIL, DERIVED_RATIONALE) is untouched: those are free-form.
         canonical_field_name = (
             SDMarkdownReader.default_grammar_field_aliases.get(
                 field_name, field_name
@@ -352,6 +354,7 @@ class MarkdownGrammarReader:
             heading_node,
             file_path,
         )
+        raise AssertionError
 
     @staticmethod
     def _parse_relation(
@@ -389,6 +392,7 @@ class MarkdownGrammarReader:
             heading_node,
             file_path,
         )
+        raise AssertionError
 
     @staticmethod
     def _parse_properties(

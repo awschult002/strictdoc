@@ -2,19 +2,23 @@
 @relation(SDOC-SRS-158, scope=file)
 """
 
+from typing import TYPE_CHECKING
+
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.end2end_test_setup import End2EndTestSetup
-from tests.end2end.helpers.screens.document.form_edit_requirement import (
-    Form_EditRequirement,
-)
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.document.form_edit_requirement import (
+        Form_EditRequirement,
+    )
+
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(
@@ -42,7 +46,7 @@ class Test(E2ECase):
             requirement2.assert_requirement_uid_contains("REQ-002")
             requirement2.assert_requirement_has_parent_relation("REQ-001")
 
-            # edit the second requirement
+            # Edit the second requirement.
 
             form_edit_requirement: Form_EditRequirement = (
                 requirement2.do_open_form_edit_requirement()

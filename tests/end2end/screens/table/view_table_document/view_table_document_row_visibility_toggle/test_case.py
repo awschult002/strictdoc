@@ -8,7 +8,7 @@ from tests.end2end.server import SDocTestServer
 
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(
@@ -36,7 +36,7 @@ class Test(E2ECase):
             screen_table.assert_rows_toolbar_btn_label("NODES")
             screen_table.assert_rows_toolbar_panel_closed()
 
-            # Open rows panel — Show all disabled, both types present
+            # Open rows panel: Show all disabled, both types present.
             screen_table.do_open_rows_toolbar_panel()
             screen_table.assert_rows_show_all_disabled()
             self.assert_element('[data-testid="row-checkbox-SECTION"]')

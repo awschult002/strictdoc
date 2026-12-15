@@ -34,7 +34,7 @@ class RangeMarkerType(Enum):
 class LanguageItemMarker:
     def __init__(
         self, parent: Any, reqs_objs: List[Req], scope: str, role: Optional[str]
-    ):
+    ) -> None:
         assert isinstance(reqs_objs, list)
         assert isinstance(scope, str), scope
         self.parent = parent
@@ -54,9 +54,9 @@ class LanguageItemMarker:
         # TODO: Improve description.
         # For Begin ranges:
         #   ng_range_line_begin == ng_source_line_begin  # noqa: ERA001
-        #   ng_range_line_end == ng_source_line_begin of the End marker  # noqa: ERA001, E501
+        #   ng_range_line_end == ng_source_line_begin of the End marker  # noqa: E501
         # For End ranges:
-        #   ng_range_line_begin == ng_range_line_begin of the Begin marker  # noqa: ERA001, E501
+        #   ng_range_line_begin == ng_range_line_begin of the Begin marker  # noqa: E501
         #   ng_range_line_end == ng_source_line_begin  # noqa: ERA001
         self.ng_range_line_begin: Optional[int] = None
         self.ng_range_line_end: Optional[int] = None
@@ -108,7 +108,7 @@ class ForwardLanguageItemMarker(LanguageItemMarker):
         reqs_objs: List[Req],
         scope: str,
         role: Optional[str] = None,
-    ):
+    ) -> None:
         super().__init__(parent, reqs_objs, scope, role)
 
     def is_forward(self) -> bool:

@@ -1,10 +1,11 @@
 """
-Example of a user-defined custom Format, registered via a project's own
-`strictdoc_config.py` (see the sibling file in this directory), that lets
-StrictDoc convert between SDoc and a simple flat CSV representation in both
-directions: `strictdoc convert` (CSV -> SDoc) and `strictdoc export
---formats=csv` (SDoc -> CSV, the tree-wide direction, same as any other
-export format).
+Example of a user-defined custom Format for SDoc and CSV.
+
+A project registers the Format via its own `strictdoc_config.py` (see the
+sibling file in this directory). The Format lets StrictDoc convert between
+SDoc and a simple flat CSV representation in both directions: `strictdoc
+convert` (CSV -> SDoc) and `strictdoc export --formats=csv` (SDoc -> CSV,
+the tree-wide direction, same as any other export format).
 
 This is intentionally minimal: it only supports a document made of
 top-level sections directly containing requirements (UID/TITLE/STATEMENT),
@@ -45,7 +46,7 @@ class CSVImportOptions:
 
 
 def _write_csv(document: SDocDocument, path_to_csv: str) -> None:
-    with open(path_to_csv, "w", newline="", encoding="utf8") as csv_file:
+    with Path(path_to_csv).open("w", newline="", encoding="utf8") as csv_file:
         writer = csv.DictWriter(
             csv_file, fieldnames=CSV_FIELDNAMES, lineterminator="\n"
         )
@@ -157,8 +158,8 @@ class CSVFormat(Format):
         import_options: CSVImportOptions,
         project_config: ProjectConfig,  # noqa: ARG002
     ) -> SDocDocument:
-        with open(
-            import_options.input_path, newline="", encoding="utf8"
+        with Path(import_options.input_path).open(
+            newline="", encoding="utf8"
         ) as csv_file:
             rows = list(csv.DictReader(csv_file))
 

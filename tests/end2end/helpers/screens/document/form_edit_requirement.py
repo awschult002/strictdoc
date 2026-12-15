@@ -10,13 +10,17 @@ from tests.end2end.helpers.form.form import Form
 
 class Form_EditRequirement(Form):  # pylint: disable=invalid-name
     class XPATH:
+        """
+        XPath locators of the elements in the requirement form.
+        """
+
         RELATION_ROW = "(//*[@data-testid='requirement-form-relation-row'])"
 
     def __init__(self, test_case: BaseCase) -> None:
         assert isinstance(test_case, BaseCase)
         super().__init__(test_case)
 
-    # comment actions
+    # Comment actions.
 
     def assert_form_has_no_comments(self) -> None:
         self.test_case.assert_element_not_present(
@@ -70,7 +74,7 @@ class Form_EditRequirement(Form):  # pylint: disable=invalid-name
             Form_EditRequirement.XPATH.RELATION_ROW
         )
 
-    def get_node_relation_form_mid(self, order: int):
+    def get_node_relation_form_mid(self, order: int) -> MID:
         assert isinstance(order, int), order
         assert order >= 1, order
         any_relation_xpath = "//*[@data-testid='requirement-form-relation-row']"
@@ -199,7 +203,7 @@ class Form_EditRequirement(Form):  # pylint: disable=invalid-name
         assert isinstance(field_value, str)
         super().do_fill_in("RATIONALE", field_value)
 
-    # Reset UID button
+    # Reset UID button.
 
     def assert_uid_field_contains(self, string: str) -> None:
         self.test_case.assert_element_present(
@@ -247,7 +251,7 @@ class Form_EditRequirement(Form):  # pylint: disable=invalid-name
             staleness_of(field_element_before_reset)
         )
 
-    # Restore UID button
+    # Restore UID button.
 
     def assert_uid_field_has_restore_button(self) -> None:
         self.test_case.assert_element_present(
@@ -270,7 +274,9 @@ class Form_EditRequirement(Form):  # pylint: disable=invalid-name
         )
 
     def assert_field_is_readonly(self, field_name: str) -> None:
-        """Verifies that a specific field has contenteditable set to false."""
+        """
+        Verify that a specific field has contenteditable set to false.
+        """
         selector = (
             f"sdoc-contenteditable[data-testid='form-field-{field_name}']"
         )
@@ -279,7 +285,9 @@ class Form_EditRequirement(Form):  # pylint: disable=invalid-name
         assert is_editable == "false"
 
     def assert_field_is_editable(self, field_name: str) -> None:
-        """Verifies that a specific field has contenteditable set to true."""
+        """
+        Verify that a specific field has contenteditable set to true.
+        """
         selector = (
             f"sdoc-contenteditable[data-testid='form-field-{field_name}']"
         )

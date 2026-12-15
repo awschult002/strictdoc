@@ -1,7 +1,8 @@
 """
-Unit tests for tools/server_check.py: detecting who occupies a port, and
-safely stopping only strictdoc's own server process tree while leaving
-unrelated processes alone.
+Unit tests for tools/server_check.py.
+
+The tests cover detecting who occupies a port, and safely stopping only
+strictdoc's own server process tree while leaving unrelated processes alone.
 
 These fake `lsof`/`ps`/`pgrep`/`kill` instead of touching real OS
 processes, so they run the exact same branching logic that `invoke server`
@@ -11,6 +12,7 @@ uses when its port is already taken.
 from __future__ import annotations
 
 import subprocess
+from typing import Any, Callable
 
 import pytest
 
@@ -19,8 +21,10 @@ from tools import server_check
 
 class FakeProcessTree:
     """
-    Fakes the `lsof`/`ps`/`pgrep` commands server_check.py shells out to,
-    for a small hand-built set of PIDs, parents, and children.
+    Fake the `lsof`/`ps`/`pgrep` commands that server_check.py runs.
+
+    The fake answers for a small hand-built set of PIDs, parents, and
+    children.
     """
 
     def __init__(self) -> None:
@@ -31,7 +35,9 @@ class FakeProcessTree:
         self.killed: list[tuple[int, int]] = []
         self.dead: set = set()
 
-    def run(self, cmd: list[str], **_kwargs) -> subprocess.CompletedProcess:
+    def run(
+        self, cmd: list[str], **_kwargs: Any
+    ) -> subprocess.CompletedProcess:
         if cmd[0] == "lsof":
             stdout = "\n".join(str(pid) for pid in self.port_pids)
             return subprocess.CompletedProcess(cmd, 0, stdout=stdout, stderr="")
@@ -59,7 +65,8 @@ class FakeProcessTree:
                 stderr="",
             )
 
-        raise AssertionError(f"unexpected command: {cmd}")
+        msg = f"unexpected command: {cmd}"
+        raise AssertionError(msg)
 
     def kill(self, pid: int, sig: int) -> None:
         self.killed.append((pid, sig))
@@ -71,7 +78,7 @@ class FakeProcessTree:
 
 
 @pytest.fixture
-def fake_tree(monkeypatch) -> FakeProcessTree:
+def fake_tree(monkeypatch: pytest.MonkeyPatch) -> FakeProcessTree:
     tree = FakeProcessTree()
     monkeypatch.setattr(server_check.subprocess, "run", tree.run)
     monkeypatch.setattr(server_check.os, "kill", tree.kill)
@@ -79,7 +86,7 @@ def fake_tree(monkeypatch) -> FakeProcessTree:
     return tree
 
 
-def fake_input(answer: str):
+def fake_input(answer: str) -> Callable[[str], str]:
     def _input(prompt: str = "") -> str:
         print(prompt, end="")  # noqa: T201
         return answer
@@ -87,7 +94,9 @@ def fake_input(answer: str):
     return _input
 
 
-def test_is_strictdoc_server_pid_detects_via_ancestor(fake_tree):
+def test_is_strictdoc_server_pid_detects_via_ancestor(
+    fake_tree: FakeProcessTree,
+) -> None:
     fake_tree.commands[300] = (
         "/path/python -m strictdoc.cli.main --debug server . --reload"
     )
@@ -101,24 +110,30 @@ def test_is_strictdoc_server_pid_detects_via_ancestor(fake_tree):
     assert server_check.is_strictdoc_server_pid(301) is True
 
 
-def test_is_strictdoc_server_pid_false_for_unrelated_process(fake_tree):
+def test_is_strictdoc_server_pid_false_for_unrelated_process(
+    fake_tree: FakeProcessTree,
+) -> None:
     fake_tree.commands[400] = "/usr/bin/python3 -m http.server 5111"
 
     assert server_check.is_strictdoc_server_pid(400) is False
 
 
-def test_free_strictdoc_port_when_port_is_free(fake_tree):
+def test_free_strictdoc_port_when_port_is_free(
+    fake_tree: FakeProcessTree,
+) -> None:
     fake_tree.port_pids = []
 
     assert server_check.free_strictdoc_port(5111) is True
     assert fake_tree.killed == []
 
 
-def test_free_strictdoc_port_refuses_foreign_process(fake_tree):
+def test_free_strictdoc_port_refuses_foreign_process(
+    fake_tree: FakeProcessTree,
+) -> None:
     fake_tree.port_pids = [111]
     fake_tree.commands[111] = "/usr/bin/python3 -m http.server 5111"
 
-    with pytest.raises(OSError) as excinfo:
+    with pytest.raises(OSError, match="occupied by another process") as excinfo:
         server_check.free_strictdoc_port(5111)
 
     message = str(excinfo.value)
@@ -127,7 +142,9 @@ def test_free_strictdoc_port_refuses_foreign_process(fake_tree):
     assert fake_tree.killed == []
 
 
-def test_free_strictdoc_port_own_server_keep_existing(fake_tree, monkeypatch):
+def test_free_strictdoc_port_own_server_keep_existing(
+    fake_tree: FakeProcessTree, monkeypatch: pytest.MonkeyPatch
+) -> None:
     fake_tree.port_pids = [200]
     fake_tree.commands[200] = (
         "/path/python -m strictdoc.cli.main --debug server . "
@@ -141,7 +158,9 @@ def test_free_strictdoc_port_own_server_keep_existing(fake_tree, monkeypatch):
     assert fake_tree.killed == []
 
 
-def test_free_strictdoc_port_own_server_replace(fake_tree, monkeypatch):
+def test_free_strictdoc_port_own_server_replace(
+    fake_tree: FakeProcessTree, monkeypatch: pytest.MonkeyPatch
+) -> None:
     fake_tree.port_pids = [200]
     fake_tree.commands[200] = (
         "/path/python -m strictdoc.cli.main --debug server . "

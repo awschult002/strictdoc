@@ -1,4 +1,6 @@
 """
+Check whether a previous StrictDoc server occupies a port.
+
 Checks whether a port is occupied by a previous strictdoc.cli.main server
 process (walking process ancestry, so a --reload supervisor's
 multiprocessing worker/tracker children count too), and offers to stop it.
@@ -65,7 +67,9 @@ def command_is_strictdoc_server(command: str) -> bool:
 
 def is_strictdoc_server_pid(pid: int) -> bool:
     """
-    True if `pid` is a strictdoc.cli.main server process, or a descendant
+    Return True if `pid` belongs to a strictdoc.cli.main server process tree.
+
+    Return True if `pid` is a strictdoc.cli.main server process, or a descendant
     of one (e.g. a --reload supervisor's multiprocessing worker/tracker,
     which doesn't have "strictdoc.cli.main" in its own command line but is
     still part of that server's process tree).
@@ -132,6 +136,8 @@ def stop_pids(pids: list[int]) -> None:
 
 def free_strictdoc_port(port: int) -> bool:
     """
+    Stop a previous StrictDoc server on the port after a confirmation.
+
     If `port` is occupied by a previous strictdoc.cli.main server process,
     ask whether to stop it (and its child processes) and returns whether
     the caller should proceed with starting a new server. If it's occupied
@@ -147,11 +153,12 @@ def free_strictdoc_port(port: int) -> bool:
         details = "\n".join(
             f"  PID {pid}: {describe_pid(pid)}" for pid in foreign_pids
         )
-        raise OSError(
+        msg = (
             f"⚠️  Port {port} is occupied by another process, not a "
             f"strictdoc server:\n{details}\n"
             "Stop it yourself if you want to reuse this port."
         )
+        raise OSError(msg)
 
     details = "\n".join(f"  PID {pid}: {describe_pid(pid)}" for pid in pids)
     print(  # noqa: T201
@@ -164,7 +171,7 @@ def free_strictdoc_port(port: int) -> bool:
     )
     if answer != "y":
         print(  # noqa: T201
-            f"ℹ️  Keeping the existing server on port {port}. Not starting a new one."
+            f"ℹ️  Keeping the existing server on port {port}. Not starting a new one."  # noqa: RUF001
         )
         return False
 

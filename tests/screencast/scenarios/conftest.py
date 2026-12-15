@@ -2,13 +2,14 @@ from __future__ import annotations
 
 import os
 import sys
+from pathlib import Path
 from typing import Iterator
 
 import pytest
 from playwright.sync_api import Browser, Page, sync_playwright
 
 STRICTDOC_ROOT = os.path.abspath(os.path.join(__file__, "../../../.."))
-assert os.path.isdir(STRICTDOC_ROOT), STRICTDOC_ROOT
+assert Path(STRICTDOC_ROOT).is_dir(), STRICTDOC_ROOT
 sys.path.insert(0, STRICTDOC_ROOT)
 
 from tests.screencast.fixture import OUTPUT_DIR  # noqa: E402
@@ -16,7 +17,7 @@ from tests.screencast.fixture import OUTPUT_DIR  # noqa: E402
 VIEWPORT_SIZE = {"width": 1024, "height": 768}
 
 
-def pytest_addoption(parser):
+def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
         "--strictdoc-record-video",
         action="store_true",
@@ -30,7 +31,7 @@ def pytest_addoption(parser):
 
 
 @pytest.fixture
-def page(request) -> Iterator[Page]:
+def page(request: pytest.FixtureRequest) -> Iterator[Page]:
     record_video = request.config.getoption("--strictdoc-record-video")
 
     with sync_playwright() as playwright:

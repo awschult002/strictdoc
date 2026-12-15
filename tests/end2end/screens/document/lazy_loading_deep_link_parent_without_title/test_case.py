@@ -1,14 +1,18 @@
+from typing import TYPE_CHECKING
+
 from selenium.webdriver.common.by import By
 
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.end2end_test_setup import End2EndTestSetup
-from tests.end2end.helpers.screens.document.screen_document import (
-    Screen_Document,
-)
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
+
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.document.screen_document import (
+        Screen_Document,
+    )
 
 # The document has 35 requirements, and the fixture strictdoc_config.py sets
 # lazy_document_loading_threshold = 10, so it is rendered as four chunks:
@@ -20,7 +24,7 @@ LAST_CHUNK_ID = "document-chunk-3"
 
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(

@@ -3,6 +3,7 @@ from typing import List
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.support.wait import WebDriverWait
 
 from tests.end2end.helpers.components.field_widgets import FieldWidgets
@@ -10,8 +11,9 @@ from tests.end2end.helpers.components.field_widgets import FieldWidgets
 
 class LinkWidget(FieldWidgets):  # pylint: disable=invalid-name
     """
-    The link widget of a multiline form field: the popup of link targets at
-    the caret.
+    Drive the link widget of a multiline form field.
+
+    The widget is the popup of link targets at the caret.
     """
 
     POPUP = "//*[@data-testid='field-widgets-link-popup']"
@@ -21,10 +23,12 @@ class LinkWidget(FieldWidgets):  # pylint: disable=invalid-name
 
     def wait_for_options(self, uids: List[str], timeout: float = 5) -> None:
         """
+        Wait until the popup shows the options.
+
         The popup loads the options with a delay after the last keystroke.
         """
 
-        def options(_) -> List[str]:
+        def options(_: WebDriver) -> List[str]:
             return self.test_case.execute_script(
                 """
                 return [...document.querySelectorAll(arguments[0])]
@@ -40,6 +44,8 @@ class LinkWidget(FieldWidgets):  # pylint: disable=invalid-name
 
     def wait_for_popup_closed(self, timeout: float = 5) -> None:
         """
+        Wait until the popup closes.
+
         The popup closes after the response to the last query.
         """
         WebDriverWait(self.test_case.driver, timeout).until(

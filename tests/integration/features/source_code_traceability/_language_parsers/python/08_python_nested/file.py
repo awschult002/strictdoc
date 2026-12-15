@@ -1,7 +1,7 @@
 
 class Foo:
 
-    def hello_world(self):
+    def hello_world(self) -> None:
         """
         @relation(REQ-1, scope=function)
         """
@@ -9,7 +9,7 @@ class Foo:
         print("hello world")  # noqa: T201
         print("hello world")  # noqa: T201
 
-        def nested_function():
+        def nested_function() -> None:
             """
             @relation(REQ-2, scope=function)
             """
@@ -17,7 +17,7 @@ class Foo:
 
         nested_function()
 
-def hello_world_2():
+def hello_world_2() -> None:
         """
         @relation(REQ-3, scope=function)
         """
@@ -25,7 +25,7 @@ def hello_world_2():
         print("hello world")  # noqa: T201
         print("hello world")  # noqa: T201
 
-        def nested_function():
+        def nested_function() -> None:
             """
             @relation(REQ-4, scope=function)
             """
@@ -34,8 +34,8 @@ def hello_world_2():
         nested_function()
 
 class Outer:
-    class Inner:
-        def hello_world(self):
+    class Inner:  # noqa: D106
+        def hello_world(self) -> None:
             """
             @relation(REQ-5, scope=function)
             """

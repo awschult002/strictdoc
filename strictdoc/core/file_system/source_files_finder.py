@@ -23,7 +23,7 @@ class SourceFilesFinder:
         )
         doctree_root_abs_path = (
             os.path.dirname(doctree_root_abs_path)
-            if os.path.isfile(doctree_root_abs_path)
+            if Path(doctree_root_abs_path).is_file()
             else doctree_root_abs_path
         )
 
@@ -82,7 +82,4 @@ class SourceFilesFinder:
             found_source_files.append(source_file)
             map_file_to_source[file] = source_file
 
-        source_tree = SourceTree(
-            file_tree, found_source_files, map_file_to_source
-        )
-        return source_tree
+        return SourceTree(file_tree, found_source_files, map_file_to_source)

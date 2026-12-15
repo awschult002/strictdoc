@@ -2,19 +2,23 @@
 @relation(SDOC-SRS-158, scope=file)
 """
 
+from typing import TYPE_CHECKING
+
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.end2end_test_setup import End2EndTestSetup
-from tests.end2end.helpers.screens.document.form_edit_requirement import (
-    Form_EditRequirement,
-)
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.document.form_edit_requirement import (
+        Form_EditRequirement,
+    )
+
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(
@@ -32,7 +36,7 @@ class Test(E2ECase):
             requirement1 = screen_document1.get_node()
             requirement1.assert_requirement_has_child_relation("REQ-002")
 
-            # Go back to tree
+            # Go back to tree.
             self.open(test_server.get_host_and_port())
 
             # Go to second document and check that the first document's
@@ -41,7 +45,7 @@ class Test(E2ECase):
             requirement2 = screen_document2.get_node()
             requirement2.assert_requirement_has_parent_relation("REQ-001")
 
-            # and remove the parent relation to REQ-001.
+            # And remove the parent relation to REQ-001.
             form_edit_requirement: Form_EditRequirement = (
                 requirement2.do_open_form_edit_requirement()
             )

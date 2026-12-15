@@ -25,12 +25,23 @@ response').
 
 import argparse
 import multiprocessing
-import os
+import multiprocessing.queues
 import re
 import sys
 from enum import Enum
+from pathlib import Path
 from queue import Empty
-from typing import List, Union
+from typing import (
+    Any,
+    Callable,
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    Optional,
+    Tuple,
+    Union,
+)
 
 import requests
 import yaml
@@ -39,7 +50,7 @@ __version__ = "0.0.9"
 
 
 class Parallelizer:
-    def __init__(self):
+    def __init__(self) -> None:
         self.input_queue = multiprocessing.Queue()
         self.output_queue = multiprocessing.Queue()
 
@@ -54,24 +65,26 @@ class Parallelizer:
         for process in self.processes:
             process.start()
 
-    def __del__(self):
+    def __del__(self) -> None:
         self.shutdown()
 
-    def shutdown(self):
+    def shutdown(self) -> None:
         for process in self.processes:
             process.terminate()
 
     @property
-    def parallelization_enabled(self):
+    def parallelization_enabled(self) -> bool:
         return True
 
     @staticmethod
-    def create(parallelize):
+    def create(parallelize: bool) -> Union["Parallelizer", "NullParallelizer"]:
         if parallelize:
             return Parallelizer()
         return NullParallelizer()
 
-    def run_parallel(self, contents, processing_func):
+    def run_parallel(
+        self, contents: Iterable[Any], processing_func: Callable[[Any], Any]
+    ) -> Iterator[Any]:
         size = 0
         for content_idx, content in enumerate(contents):
             self.input_queue.put((content_idx, content, processing_func))
@@ -93,7 +106,10 @@ class Parallelizer:
         return map(lambda r: r[1], sorted(results, key=lambda r: r[0]))
 
     @staticmethod
-    def _run(input_queue, output_queue):
+    def _run(
+        input_queue: "multiprocessing.queues.Queue[Any]",
+        output_queue: "multiprocessing.queues.Queue[Any]",
+    ) -> None:
         while True:
             content_idx, content, processing_func = input_queue.get(block=True)
             result = processing_func(content)
@@ -104,17 +120,16 @@ class Parallelizer:
 
 class NullParallelizer:
     @staticmethod
-    def run_parallel(contents, processing_func):
-        results = []
-        for content in contents:
-            results.append(processing_func(content))
-        return results
+    def run_parallel(
+        contents: Iterable[Any], processing_func: Callable[[Any], Any]
+    ) -> List[Any]:
+        return [processing_func(content) for content in contents]
 
-    def shutdown(self):
+    def shutdown(self) -> None:
         pass
 
     @property
-    def parallelization_enabled(self):
+    def parallelization_enabled(self) -> bool:
         return False
 
 
@@ -140,23 +155,23 @@ class Status(str, Enum):
     READ_TIMEOUT = "READ_TIMEOUT"
 
     @staticmethod
-    def all():  # noqa: A003
+    def all() -> List[str]:
         return list(map(lambda c: c.value, Status))
 
 
 class ResponseData:
     def __init__(
         self, link: str, status: Status, payload: Union[int, str, None]
-    ):
+    ) -> None:
         self.link: str = link
         self.status: Status = status
         self.payload: Union[int, str, None] = payload
         self.expected = False
 
-    def __str__(self):
+    def __str__(self) -> str:
         return str(self.__dict__)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return self.__str__()
 
     @staticmethod
@@ -198,39 +213,39 @@ class ResponseData:
             link, Status.SUCCESS_READ_TIMEOUT_EXPECTED, str(exception)
         )
 
-    def is_success(self):
+    def is_success(self) -> bool:
         return self.status in (
              Status.SUCCESS, Status.SUCCESS_READ_TIMEOUT_EXPECTED
         )
 
-    def is_ssl_error(self):
+    def is_ssl_error(self) -> bool:
         return self.status == Status.SSL_ERROR
 
-    def get_error_message(self):
+    def get_error_message(self) -> str:
         if self.payload is not None:
             return f"{self.status.value} {self.payload!s}"
         return str(self.status.value)
 
-    def get_error_message_with_link(self):
+    def get_error_message_with_link(self) -> str:
         if self.payload is not None:
             return f"{self.status.value} {self.payload} {self.link!s}"
         return f"{self.status.value} {self.link!s}"
 
-    def promote_to_expected(self):
+    def promote_to_expected(self) -> None:
         self.expected = True
 
 
-def head_request(link) -> ResponseData:
+def head_request(link: str) -> ResponseData:
     try:
         response = requests.head(
             link, timeout=(CONNECT_TIMEOUT, CONNECT_TIMEOUT), headers=HEADERS
         )
         return ResponseData.create_from_response(link, response)
-    except Exception as exception:
+    except Exception as exception:  # noqa: BLE001
         return ResponseData.create_from_exception(link, exception)
 
 
-def get_request(*, link, verify: bool) -> ResponseData:
+def get_request(*, link: str, verify: bool) -> ResponseData:
     try:
         response = requests.get(
             link,
@@ -241,11 +256,13 @@ def get_request(*, link, verify: bool) -> ResponseData:
         return ResponseData.create_from_response(link, response)
     except requests.exceptions.ReadTimeout as exception:
         return ResponseData.create_from_read_timeout_expected(link, exception)
-    except Exception as exception:
+    except Exception as exception:  # noqa: BLE001
         return ResponseData.create_from_exception(link, exception)
 
 
-def check_link(link_and_exceptions) -> ResponseData:
+def check_link(
+    link_and_exceptions: Tuple[str, Dict[str, Optional[str]]],
+) -> ResponseData:
     link = link_and_exceptions[0]
     exceptions = link_and_exceptions[1]
 
@@ -275,9 +292,9 @@ def check_link(link_and_exceptions) -> ResponseData:
     if get_response.is_ssl_error():
         print(  # noqa: T201
             f"\nGET {link} [{get_response.get_error_message()}]", end="\n"
-        )  # noqa: T201
+        )
         print(  # noqa: T201
-            f"\nGET {link} – Trying again without SSL verification...", end="\n"
+            f"\nGET {link} - Trying again without SSL verification...", end="\n"
         )
 
         get_response = get_request(link=link, verify=False)
@@ -291,7 +308,7 @@ def check_link(link_and_exceptions) -> ResponseData:
     return get_response
 
 
-def find_links(input_content):
+def find_links(input_content: str) -> List[str]:
     # This regex is extremely simple, but it does the job for the links
     # encountered and put under test so far.
     part_regex = r"[A-Za-z0-9_\-%+]+"
@@ -311,23 +328,23 @@ def find_links(input_content):
     return links
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser(description="Description of your program")
     parser.add_argument("input_path")
 
     args = parser.parse_args()
 
     input_path = args.input_path
-    assert os.path.exists(input_path)
+    assert Path(input_path).exists()
 
-    with open(input_path) as input_file:
+    with Path(input_path).open() as input_file:
         input_content = input_file.read()
 
     exceptions = {}
 
     config_file_name = ".link_health.yml"
-    if os.path.isfile(config_file_name):
-        with open(config_file_name) as stream:
+    if Path(config_file_name).is_file():
+        with Path(config_file_name).open() as stream:
             try:
                 config_dict = yaml.safe_load(stream)
             except yaml.YAMLError as exc:
@@ -340,10 +357,11 @@ def main():
                 assert "url" in exception_dict
                 exception_code = exception_dict.get("code")
                 if exception_code is not None and exception_code not in all_codes:
-                    raise ValueError(
+                    msg = (
                         f"Unknown expected error code: {exception_code}. "
                         f"Valid codes: {all_codes}"
                     )
+                    raise ValueError(msg)
                 exceptions[exception_dict["url"]] = exception_code
 
     links = find_links(input_content)
@@ -375,7 +393,7 @@ def main():
         f"failed links: {len(failed_responses)}"
     )
     if len(failed_responses) > 0:
-        exit(1)
+        sys.exit(1)
 
 
 if __name__ == "__main__":

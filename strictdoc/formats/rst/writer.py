@@ -19,7 +19,7 @@ class TAG(Enum):
 
 
 class RSTWriter:
-    def __init__(self, index: TraceabilityIndex):
+    def __init__(self, index: TraceabilityIndex) -> None:
         self.index = index
 
     def write(self, document: SDocDocument, single_document: bool) -> str:
@@ -110,13 +110,12 @@ class RSTWriter:
         requirement_template = RSTTemplates.jinja_environment.get_template(
             "requirement.jinja.rst"
         )
-        output = requirement_template.render(
+        return requirement_template.render(
             requirement=section_content,
             index=self.index,
             _print_rst_header=self._print_rst_header_2,
             _print_node_field=self._print_node_field,
         )
-        return output
 
     def _print_node_field(self, object_with_parts: SDocNodeField) -> str:
         output = ""

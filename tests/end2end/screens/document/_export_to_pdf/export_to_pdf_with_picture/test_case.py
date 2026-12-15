@@ -4,6 +4,7 @@
 
 import os
 import shutil
+from pathlib import Path
 
 from tests.end2end.conftest import (
     DOWNLOADED_FILES_PATH,
@@ -24,7 +25,7 @@ path_to_expected_downloaded_file = os.path.join(
 
 @DOWNLOADED_FILES_XDIST_GROUP
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         shutil.rmtree(DOWNLOADED_FILES_PATH, ignore_errors=True)
 
         with SDocTestServer(
@@ -46,11 +47,11 @@ class Test(E2ECase):
                 "Document with Picture"
             )
 
-            # TODO
+            # TODO:
             shutil.rmtree(DOWNLOADED_FILES_PATH, ignore_errors=True)
-            assert not os.path.exists(path_to_expected_downloaded_file)
+            assert not Path(path_to_expected_downloaded_file).exists()
 
             screen_document.do_export_pdf()
 
             self.sleep(test_environment.download_file_timeout_seconds)
-            assert os.path.exists(path_to_expected_downloaded_file)
+            assert Path(path_to_expected_downloaded_file).exists()

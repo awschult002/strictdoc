@@ -224,8 +224,7 @@ class SourceFileTraceabilityReader_Ada:
     def read_from_file(self, file_path: str) -> SourceFileTraceabilityInfo:
         with file_open_read_bytes(file_path) as file:
             sdoc_content = file.read()
-            sdoc = self.read(sdoc_content, file_path=file_path)
-            return sdoc
+            return self.read(sdoc_content, file_path=file_path)
 
     def _parse_comment_block(
         self,
@@ -277,8 +276,10 @@ class SourceFileTraceabilityReader_Ada:
     @staticmethod
     def _get_parent_names(node: Node) -> List[str]:
         """
-        Collect the names of the enclosing packages and subprograms, outermost
-        first, to build the Ada expanded name, e.g. "Pkg.Inner.Proc".
+        Collect the names of the enclosing packages and subprograms.
+
+        The names are ordered outermost first, to build the Ada expanded name,
+        e.g. "Pkg.Inner.Proc".
         """
         parent_names = []
         cursor = node.parent

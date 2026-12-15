@@ -17,14 +17,14 @@ from strictdoc.helpers.file_system import UTF8_BOM_BYTES, file_open_read_bytes
         (b"Hello", b"Hello"),
     ],
 )
-def test_file_open_read_bytes(initial_bytes, expected_bytes):
-    tmp_file = tempfile.NamedTemporaryFile(mode="wb", delete=False)
+def test_file_open_read_bytes(
+    initial_bytes: bytes, expected_bytes: bytes
+) -> None:
+    with tempfile.NamedTemporaryFile(mode="wb", delete=False) as tmp_file:
+        tmp_file.write(initial_bytes)
     tmp_path = tmp_file.name
 
     try:
-        tmp_file.write(initial_bytes)
-        tmp_file.close()
-
         with file_open_read_bytes(tmp_path) as f:
             assert isinstance(f, BufferedReader)
             content = f.read()

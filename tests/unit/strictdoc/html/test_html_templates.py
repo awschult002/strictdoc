@@ -4,7 +4,7 @@ from jinja2 import DictLoader, Environment, TemplateRuntimeError
 from strictdoc.html.jinja.assert_extension import AssertExtension
 
 
-def test_assert():
+def test_assert() -> None:
     template_string = """\
 {% assert 0, "TEST ASSERT" %}
     """
@@ -16,11 +16,12 @@ def test_assert():
             }
         ),
         extensions=[AssertExtension],
+        autoescape=True,
     )
 
     template = env.get_template("my_template")
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(TemplateRuntimeError) as exc_info:
         template.render(name="World")
 
     assert exc_info.type is TemplateRuntimeError

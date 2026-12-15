@@ -83,8 +83,9 @@ class FileListingCache:
         key: CacheKey,
     ) -> "FileListingCache":
         """
-        Create the cache of one search. Without a cache folder, the cache
-        stores nothing.
+        Create the cache of one search.
+
+        Without a cache folder, the cache stores nothing.
         """
         if path_to_cache_dir is None:
             return FileListingCache(None, key)
@@ -92,7 +93,7 @@ class FileListingCache:
         # document search and the source file search do not overwrite each
         # other's cache.
         file_name = hashlib.md5(
-            repr((root_path, extensions)).encode("utf-8")
+            repr((root_path, extensions)).encode("utf-8"), usedforsecurity=False
         ).hexdigest()
         return FileListingCache(
             os.path.join(path_to_cache_dir, "file_listing", file_name), key
@@ -100,14 +101,15 @@ class FileListingCache:
 
     def get(self, folder_path: str) -> Optional[CachedFolder]:
         """
-        Return the stored scan of a folder, or None if the folder must be
-        scanned.
+        Return the stored scan of a folder.
+
+        Return None if the folder must be scanned.
         """
         cached_folder = self.folders.get(folder_path)
         if cached_folder is None:
             return None
         try:
-            folder_mtime_ns = os.stat(folder_path).st_mtime_ns
+            folder_mtime_ns = Path(folder_path).stat().st_mtime_ns
         except OSError:
             return None
         if folder_mtime_ns != cached_folder.mtime_ns:
@@ -123,6 +125,7 @@ class FileListingCache:
     def save(self) -> None:
         """
         Write the folders of this run if they differ from the stored ones.
+
         The folders that this run did not walk are dropped.
         """
         if self.path_to_cache is None:
@@ -152,8 +155,9 @@ class FileListingCache:
     def _load(self) -> None:
         assert self.path_to_cache is not None
         try:
-            with open(self.path_to_cache, "rb") as cache_file:
-                content = pickle.load(cache_file)
+            with Path(self.path_to_cache).open("rb") as cache_file:
+                # StrictDoc wrote the cache file itself, see save().
+                content = pickle.load(cache_file)  # noqa: S301
         except (OSError, pickle.UnpicklingError, EOFError, AttributeError):
             return
         if not isinstance(content, dict) or content.get("key") != self.key:
@@ -166,15 +170,16 @@ class FileListingCache:
         folder_path: str, cached_folder: CachedFolder
     ) -> Optional[CachedFolder]:
         """
-        Check the stored files of an unchanged folder. Return the folder with
-        a new binary check for each changed file, or None if a file is not a
-        regular file anymore.
+        Check the stored files of an unchanged folder.
+
+        Return the folder with a new binary check for each changed file, or
+        None if a file is not a regular file anymore.
         """
         updated_files: Optional[List[CachedFile]] = None
         for index_, file_ in enumerate(cached_folder.files):
             full_file_path = os.path.join(folder_path, file_.name)
             try:
-                file_stat = os.stat(full_file_path)
+                file_stat = Path(full_file_path).stat()
             except OSError:
                 return None
             if not stat.S_ISREG(file_stat.st_mode):

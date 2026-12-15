@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import difflib
 from pathlib import Path
+from typing import TYPE_CHECKING
 
-from playwright.sync_api import Page
 from pygments import highlight
 from pygments.formatters import HtmlFormatter
 
 from strictdoc.formats.rst.strictdoc_lexer import StrictDocLexer
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Page
 
 # Reuses StrictDoc's own .sdoc syntax highlighter (the same Pygments lexer
 # used to highlight `.. code:: strictdoc` blocks in the docs) and the
@@ -68,6 +71,8 @@ _INSERT_LINE_JS = """
 
 def _highlight_lines(text: str) -> list[str]:
     """
+    Return one highlighted HTML fragment per source line.
+
     One highlighted HTML fragment per source line (StrictDocLexer's rules
     each match exactly one line, so this lines up 1:1 with `text`'s lines).
     """
@@ -79,7 +84,9 @@ def _highlight_lines(text: str) -> list[str]:
 
 
 def render_original(page: Page, filename: str, text: str) -> None:
-    """Renders the file's pre-existing content instantly, highlighted."""
+    """
+    Render the file's pre-existing content instantly, highlighted.
+    """
     css = _PYGMENTS_CSS_PATH.read_text(encoding="utf-8")
     page.evaluate(_RENDER_ORIGINAL_JS, [filename, _highlight_lines(text), css])
 
@@ -88,9 +95,11 @@ def reveal_change(
     page: Page, original_text: str, final_text: str, *, line_delay_ms: int = 350
 ) -> None:
     """
+    Reveal the changes between the original and the final text.
+
     Reveals whatever changed between `original_text` (already rendered by
     `render_original`) and `final_text`, one new line at a time, inserted
-    at its real position (not just appended) — so an edit in the middle
+    at its real position (not just appended), so an edit in the middle
     of the file (e.g. a field added to an existing node) reveals in
     place, not as a trailing block.
 

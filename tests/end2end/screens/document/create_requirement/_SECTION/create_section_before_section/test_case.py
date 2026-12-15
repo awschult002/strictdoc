@@ -2,19 +2,23 @@
 @relation(SDOC-SRS-106, scope=file)
 """
 
+from typing import TYPE_CHECKING
+
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.end2end_test_setup import End2EndTestSetup
-from tests.end2end.helpers.screens.document.form_edit_requirement import (
-    Form_EditRequirement,
-)
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.document.form_edit_requirement import (
+        Form_EditRequirement,
+    )
+
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(
@@ -32,7 +36,7 @@ class Test(E2ECase):
             screen_document.assert_on_screen_document()
             screen_document.assert_header_document_title("Document 1")
 
-            # In the first place now is the single section section_old
+            # In the first place now is the single section section_old.
             existing_node_number = 1
 
             section_old = screen_document.get_node(existing_node_number)
@@ -46,11 +50,11 @@ class Test(E2ECase):
             form_edit_section.do_fill_in("TITLE", "Section A")
             form_edit_section.do_form_submit()
 
-            # In the first place now is the new section
+            # In the first place now is the new section.
             section_new = screen_document.get_node(existing_node_number)
             section_new.assert_requirement_title("Section A", "1")
 
-            # The old section shifted to second place
+            # The old section shifted to second place.
             section_old = screen_document.get_node(existing_node_number + 1)
             section_old.assert_requirement_title("Section B", "2")
 

@@ -1,5 +1,7 @@
 """
-The Feature abstraction: facade for cross-cutting export/server
+Define the Feature abstraction.
+
+The Feature abstraction is a facade for cross-cutting export/server
 capabilities that are not document-content conversion (see Format for
 that).
 
@@ -19,6 +21,8 @@ if TYPE_CHECKING:
 @dataclass
 class FeatureContext:
     """
+    Hold the shared state of one Feature.export()/render_screen() call.
+
     Shared, per-call state that Feature.export()/render_screen()
     implementations pull from. Deliberately separate from Format's
     ExportContext: it carries only what a Feature actually needs
@@ -35,6 +39,8 @@ class FeatureContext:
 class Feature(ABC):
     HANDLE: str
     """
+    Provide an export or server capability of StrictDoc.
+
     Reuses the existing ProjectFeature enum value string verbatim (e.g.
     "PROJECT_STATISTICS_SCREEN"), so string-based project_features=[...]
     entries keep resolving to this Feature unchanged.
@@ -46,10 +52,11 @@ class Feature(ABC):
         raise NotImplementedError
 
     def export(self, context: FeatureContext) -> None:
-        """Only called if supports_export() is True."""
-        raise NotImplementedError(
-            f"{self.__class__.__name__} does not support export."
-        )
+        """
+        Only called if supports_export() is True.
+        """
+        msg = f"{self.__class__.__name__} does not support export."
+        raise NotImplementedError(msg)
 
     @staticmethod
     @abstractmethod
@@ -58,6 +65,8 @@ class Feature(ABC):
 
     def screen_filename(self) -> str:
         """
+        Return the file name of the screen of this Feature.
+
         Only called if supports_server() is True. The
         document_relative_path.relative_path value (e.g.
         "project_statistics.html") this Feature's screen owns, used as the
@@ -66,22 +75,24 @@ class Feature(ABC):
         cached, lock-protected route, and this filename is only the
         dispatch key into that shared machinery.
         """
-        raise NotImplementedError(
-            f"{self.__class__.__name__} does not support a server screen."
-        )
+        msg = f"{self.__class__.__name__} does not support a server screen."
+        raise NotImplementedError(msg)
 
     def render_screen(self, context: FeatureContext) -> None:
         """
+        Write the HTML file of the screen of this Feature.
+
         Only called if supports_server() is True. Must write the screen's
         HTML file to context.project_config.export_output_html_root, the
         same contract every generate_document() branch already follows.
         """
-        raise NotImplementedError(
-            f"{self.__class__.__name__} does not support a server screen."
-        )
+        msg = f"{self.__class__.__name__} does not support a server screen."
+        raise NotImplementedError(msg)
 
     def screen_icon(self) -> str:
         """
+        Return the Jinja template path of the navigation icon.
+
         Jinja template path for the left-sidebar nav icon, rendered via
         `{% include feature.screen_icon() %}`, e.g.
         "features/project_statistics/ico16_stat.svg".
@@ -101,6 +112,5 @@ class Feature(ABC):
         Feature defined outside strictdoc's own package) is a likely
         future addition, not implemented yet.
         """
-        raise NotImplementedError(
-            f"{self.__class__.__name__} does not provide a nav icon."
-        )
+        msg = f"{self.__class__.__name__} does not provide a nav icon."
+        raise NotImplementedError(msg)

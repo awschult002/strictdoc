@@ -1,4 +1,4 @@
-from typing import List, Union
+from typing import TYPE_CHECKING, List, Union
 
 from strictdoc.core.document_iterator import SDocDocumentIterator
 from strictdoc.core.traceability_index import TraceabilityIndex
@@ -6,14 +6,16 @@ from strictdoc.core.validation_error import (
     MultipleValidationErrorAsList,
     SingleValidationError,
 )
-from strictdoc.formats.sdoc.models.anchor import Anchor
 from strictdoc.formats.sdoc.models.document import SDocDocument
-from strictdoc.formats.sdoc.models.model import (
-    SDocDocumentIF,
-    SDocNodeIF,
-)
 from strictdoc.formats.sdoc.models.node import SDocNode
 from strictdoc.helpers.cast import assert_cast
+
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc.models.anchor import Anchor
+    from strictdoc.formats.sdoc.models.model import (
+        SDocDocumentIF,
+        SDocNodeIF,
+    )
 
 
 class DeleteRequirementCommand:
@@ -21,7 +23,7 @@ class DeleteRequirementCommand:
         self,
         requirement: SDocNode,
         traceability_index: TraceabilityIndex,
-    ):
+    ) -> None:
         self.requirement: SDocNode = requirement
         self.traceability_index: TraceabilityIndex = traceability_index
 
@@ -49,7 +51,8 @@ class DeleteRequirementCommand:
                 except SingleValidationError as exception_:
                     errors.append(exception_.args[0])
         if len(errors) > 0:
-            raise MultipleValidationErrorAsList("NOT_RELEVANT", errors)
+            msg = "NOT_RELEVANT"
+            raise MultipleValidationErrorAsList(msg, errors)
 
     def perform(self) -> None:
         self.validate()

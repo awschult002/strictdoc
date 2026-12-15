@@ -4,6 +4,7 @@ Tk-based desktop launcher.
 @relation(SDOC-SRS-215, SDOC-LLR-235, SDOC-LLR-236, scope=file)
 """
 
+import contextlib
 import gc
 import json
 import os
@@ -19,11 +20,12 @@ from collections.abc import Callable
 from importlib.resources import files
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
-from typing import Any, Dict
+from typing import Any, ClassVar, Dict
 
 import toml
 
 from strictdoc import __version__
+from strictdoc.cli.commands.export import EXPORT_FORMATS
 from strictdoc.features.launcher import git_action
 from strictdoc.features.launcher.launcher_session import (
     DEFAULT_SERVER_HOST,
@@ -43,6 +45,7 @@ from strictdoc.features.launcher.start_dialog import (
     NewProjectDialog,
     StartDialog,
 )
+from strictdoc.helpers.module import import_from_path
 
 STRICTDOC_RES = files("strictdoc")
 
@@ -51,9 +54,6 @@ ICON = STRICTDOC_RES / "html" / "_static" / "favicon.ico"
 
 LOGO_PATH = str(LOGO)
 ICON_PATH = str(ICON)
-
-from strictdoc.cli.commands.export import EXPORT_FORMATS
-from strictdoc.helpers.module import import_from_path
 
 if sys.platform == "win32":
     try:
@@ -67,7 +67,7 @@ else:
 
 
 class StrictDocLauncher(tk.Tk):
-    help_links = {
+    help_links: ClassVar[Dict[str, str]] = {
         "User Guide StrictDoc": "https://strictdoc.readthedocs.io/en/stable/stable/docs/strictdoc_01_user_guide.html",
         "User Guide RST docutils": "https://docutils.sourceforge.io/docs/ref/rst/directives.html",
         "User Guide RST sphinx": "https://sphinx-tutorial.readthedocs.io/step-1/",
@@ -93,29 +93,26 @@ class StrictDocLauncher(tk.Tk):
         # Try to set a window icon. On Windows, use the .ico file via
         # iconbitmap(); on other platforms fall back to PhotoImage if
         # the format is supported. This is best-effort only.
-        try:
+        with contextlib.suppress(Exception):
             if ICON_PATH.lower().endswith(".ico") and sys.platform == "win32":
                 self.iconbitmap(ICON_PATH)
             else:
-                self.iconphoto(False, tk.PhotoImage(file=ICON_PATH))
-        except Exception:  # noqa: BLE001
-            pass
+                self.iconphoto(False, tk.PhotoImage(file=ICON_PATH))  # noqa: FBT003
 
         # Allow resizing; layout will use grid weights so that
         # text fields and the log grow, while buttons keep
         # their natural size.
-        self.resizable(True, True)
+        self.resizable(width=True, height=True)
         self.minsize(self.min_width, self.min_height)
 
-        try:
+        with contextlib.suppress(Exception):
             style = ttk.Style()
             style.configure("green.TButton", foreground="green")
             style.configure("red.TButton", foreground="red")
-        except Exception:  # noqa: BLE001
-            pass
 
         # Center the main window on the primary screen.
-        try:
+        # Best-effort only; do not fail the launcher if positioning fails.
+        with contextlib.suppress(Exception):
             screen_w = self.winfo_screenwidth()
             screen_h = self.winfo_screenheight()
             width = self._collapsed_min_width
@@ -123,11 +120,8 @@ class StrictDocLauncher(tk.Tk):
             x = max(0, (screen_w - width) // 2)
             y = max(0, (screen_h - height) // 2)
             self.geometry(f"{width}x{height}+{x}+{y}")
-        except Exception:
-            # Best-effort only; do not fail the launcher if positioning fails.
-            pass
 
-        # State
+        # State.
         self.workspace_dir: str | None = None
         self._workspace_project_config = None
         self._recent_workspaces: list[str] = self._load_recent_workspaces()
@@ -145,7 +139,7 @@ class StrictDocLauncher(tk.Tk):
         # into this queue, and the Tk main loop runs them.
         self._ui_callbacks: queue.Queue[Callable[[], None]] = queue.Queue()
 
-        # Export state
+        # Export state.
         self._export_in_progress = False
 
         # Server connection settings used both for starting the server
@@ -188,7 +182,7 @@ class StrictDocLauncher(tk.Tk):
         # Apply an initial/remembered workspace path, if available.
         if preferred_workspace is not None and str(preferred_workspace).strip():
             workspace_path = os.path.abspath(preferred_workspace)
-            if os.path.isdir(workspace_path):
+            if Path(workspace_path).is_dir():
                 self.workspace_dir = workspace_path
                 if hasattr(self, "workspace_var"):
                     self.workspace_var.set(workspace_path)
@@ -219,15 +213,15 @@ class StrictDocLauncher(tk.Tk):
     def _build_ui(self) -> None:
         padding: dict[str, Any] = {"padx": 5, "pady": 5}
 
-        # Configuration of the main grid
+        # Configuration of the main grid.
         self.columnconfigure(0, weight=0)  # Label Spalte (fest)
         self.columnconfigure(1, weight=1)  # Entry Spalte (flexibel)
-        self.columnconfigure(2, weight=0)  # Button Spalte (fest)
+        self.columnconfigure(2, weight=0)  # Button Spalte (fest).
 
         main = ttk.Frame(self)
         main.grid(row=0, column=0, sticky="nsew", **padding)
 
-        # Title / header
+        # Title / header.
         header_frame = ttk.Frame(self)
         header_frame.grid(row=0, column=0, columnspan=3, sticky="we", **padding)
         header_frame.columnconfigure(0, weight=1)
@@ -239,7 +233,7 @@ class StrictDocLauncher(tk.Tk):
         )
         header.grid(row=0, column=0, sticky="w")
 
-        # Logo right
+        # Logo right.
         self._logo_image: tk.PhotoImage | None = None
         self.logo_label = ttk.Label(self)
         self.logo_label.grid(
@@ -247,7 +241,7 @@ class StrictDocLauncher(tk.Tk):
         )
         self._update_logo()
 
-        # Workspace selection
+        # Workspace selection.
         ttk.Label(self, text="Workspace:").grid(
             row=1, column=0, sticky="w", **padding
         )
@@ -284,7 +278,7 @@ class StrictDocLauncher(tk.Tk):
         )
         self.new_project_btn.grid(row=0, column=1, sticky="we", padx=(5, 0))
 
-        # Maintenance controls
+        # Maintenance controls.
         maintenance_frame = ttk.LabelFrame(self, text="Maintenance")
         maintenance_frame.grid(
             row=2, column=0, columnspan=3, sticky="we", **padding
@@ -313,7 +307,7 @@ class StrictDocLauncher(tk.Tk):
         )
         self.open_folder_btn.grid(row=0, column=2, sticky="e", **padding)
 
-        # Repair ID button
+        # Repair ID button.
         self.repair_id_btn = ttk.Button(
             maintenance_frame,
             text="Repair IDs",
@@ -373,7 +367,7 @@ class StrictDocLauncher(tk.Tk):
         self.git_actions_dropdown["menu"] = git_menu
         self.git_actions_dropdown.grid(row=0, column=5, sticky="e", **padding)
 
-        # Server controls
+        # Server controls.
         work_frame = ttk.LabelFrame(self, text="Work")
         work_frame.grid(row=3, column=0, columnspan=3, sticky="nsew", **padding)
 
@@ -394,7 +388,7 @@ class StrictDocLauncher(tk.Tk):
         self.open_browser_btn.grid(row=0, column=1, sticky="w", **padding)
 
         # Auto-open browser option. Use a BooleanVar so checking the box
-        # only sets the preference — it must not immediately open the browser.
+        # only sets the preference: it must not immediately open the browser.
         self.auto_open_browser_var = tk.BooleanVar(value=False)
         self.auto_open_browser = ttk.Checkbutton(
             work_frame,
@@ -433,7 +427,7 @@ class StrictDocLauncher(tk.Tk):
         self.helper_docs_dropdown["menu"] = menu
         self.helper_docs_dropdown.grid(row=0, column=3, sticky="e", **padding)
 
-        # Log header row
+        # Log header row.
         log_header_frame = ttk.Frame(self)
         log_header_frame.grid(
             row=4, column=0, columnspan=3, sticky="we", **padding
@@ -458,7 +452,7 @@ class StrictDocLauncher(tk.Tk):
         self.clear_log_btn.grid(row=0, column=1, sticky="w", **padding)
         self.clear_log_btn.grid_remove()
 
-        # Collapsible log area
+        # Collapsible log area.
         self.log_frame = ttk.Frame(self)
         self.log_text = tk.Text(
             self.log_frame,
@@ -472,17 +466,15 @@ class StrictDocLauncher(tk.Tk):
         self.log_text.configure(yscrollcommand=scrollbar.set)
         self.log_text.grid(row=0, column=0, sticky="nsew")
         scrollbar.grid(row=0, column=1, sticky="ns")
-        # Configure tags for colored log output
-        try:
+        # Configure tags for colored log output.
+        with contextlib.suppress(Exception):
             self.log_text.tag_configure("error", foreground="#c00000")
             self.log_text.tag_configure("warning", foreground="#b06a00")
             self.log_text.tag_configure("success", foreground="#007a00")
             self.log_text.tag_configure("info", foreground="#000000")
-        except Exception:
-            pass
         self.log_frame.columnconfigure(0, weight=1)
         self.log_frame.rowconfigure(0, weight=1)
-        # Layout weights
+        # Layout weights.
         work_frame.columnconfigure(0, weight=0)
         work_frame.columnconfigure(1, weight=0)
         work_frame.columnconfigure(2, weight=1)
@@ -491,7 +483,7 @@ class StrictDocLauncher(tk.Tk):
         # expanded so the header and controls remain visible.
         self.rowconfigure(5, weight=1)
 
-        # Status bar
+        # Status bar.
         ttk.Separator(self, orient="horizontal").grid(
             row=6, column=0, columnspan=3, sticky="we"
         )
@@ -510,7 +502,7 @@ class StrictDocLauncher(tk.Tk):
         version_label = ttk.Label(self, text=version_text, anchor="e")
         version_label.grid(row=7, column=2, sticky="e", **padding)
 
-        # Clean up on close
+        # Clean up on close.
         self.protocol("WM_DELETE_WINDOW", self.on_close)
 
     # Helpers ------------------------------------------------------------
@@ -537,11 +529,11 @@ class StrictDocLauncher(tk.Tk):
                 candidate = cfg_path
                 if not os.path.isabs(candidate) and self.workspace_dir:
                     candidate = os.path.join(self.workspace_dir, candidate)
-                if os.path.isfile(candidate):
+                if Path(candidate).is_file():
                     logo_path = candidate
 
         # 2) Fallback to bundled logo.
-        if logo_path is None and os.path.isfile(LOGO_PATH):
+        if logo_path is None and Path(LOGO_PATH).is_file():
             logo_path = LOGO_PATH
 
         # Apply to UI.
@@ -558,16 +550,16 @@ class StrictDocLauncher(tk.Tk):
                 # Remove image if none available.
                 self._logo_image = None
                 self.logo_label.configure(image="")
-        except Exception:
+        except Exception:  # noqa: BLE001
             # Best-effort only; ignore failures to load the image.
             self._logo_image = None
-            try:
+            with contextlib.suppress(Exception):
                 self.logo_label.configure(image="")
-            except Exception:
-                pass
 
     def _open_help_link(self, selection: str | None = None) -> None:
-        """Open the selected help/documentation link in the default browser."""
+        """
+        Open the selected help/documentation link in the default browser.
+        """
         sel = (
             selection or getattr(self, "helper_docs_var", tk.StringVar()).get()
         )
@@ -588,7 +580,7 @@ class StrictDocLauncher(tk.Tk):
     def _get_strictdoc_version(self) -> str:
         try:
             return __version__
-        except Exception:
+        except Exception:  # noqa: BLE001
             return "unknown"
 
     def _launcher_settings_path(self) -> str:
@@ -618,10 +610,10 @@ class StrictDocLauncher(tk.Tk):
             return {}
 
         settings_path = self._launcher_settings_path()
-        if not os.path.isfile(settings_path):
+        if not Path(settings_path).is_file():
             return {}
         try:
-            with open(settings_path, encoding="utf8") as settings_file:
+            with Path(settings_path).open(encoding="utf8") as settings_file:
                 loaded = json.load(settings_file)
             if isinstance(loaded, dict):
                 return loaded
@@ -631,7 +623,7 @@ class StrictDocLauncher(tk.Tk):
 
     def _save_launcher_settings(self, settings: dict[str, object]) -> None:
         if sys.platform == "win32" and winreg is not None:
-            try:
+            with contextlib.suppress(Exception):
                 payload = json.dumps(settings)
                 with winreg.CreateKey(
                     winreg.HKEY_CURRENT_USER,
@@ -644,16 +636,14 @@ class StrictDocLauncher(tk.Tk):
                         winreg.REG_SZ,
                         payload,
                     )
-            except Exception:  # noqa: BLE001
-                pass
             return
 
-        try:
+        with contextlib.suppress(Exception):
             settings_path = self._launcher_settings_path()
-            with open(settings_path, "w", encoding="utf8") as settings_file:
+            with Path(settings_path).open(
+                "w", encoding="utf8"
+            ) as settings_file:
                 json.dump(settings, settings_file, ensure_ascii=False, indent=2)
-        except Exception:  # noqa: BLE001
-            pass
 
     def _load_last_workspace(self) -> str | None:
         settings = self._load_launcher_settings()
@@ -768,7 +758,9 @@ class StrictDocLauncher(tk.Tk):
             self._set_server_stopped_ui()
 
     def choose_workspace(self) -> None:
-        """Open a directory selection dialog to choose the StrictDoc workspace."""
+        """
+        Open a directory selection dialog to choose the StrictDoc workspace.
+        """
         directory = filedialog.askdirectory(title="Select StrictDoc workspace")
         if not directory:
             return
@@ -784,7 +776,9 @@ class StrictDocLauncher(tk.Tk):
         self.set_status(f"Workspace set: {directory}")
 
     def _on_workspace_enter(self) -> None:
-        """Handle Enter key in the workspace field."""
+        """
+        Handle Enter key in the workspace field.
+        """
         if not self._ensure_workspace():
             return
 
@@ -797,7 +791,9 @@ class StrictDocLauncher(tk.Tk):
         self.set_status(f"Workspace set: {directory}")
 
     def _ensure_workspace(self) -> bool:
-        """Validate and synchronize the workspace path from the entry field."""
+        """
+        Validate and synchronize the workspace path from the entry field.
+        """
         workspace_from_entry = getattr(self, "workspace_var", None)
         if workspace_from_entry is not None:
             value = workspace_from_entry.get().strip()
@@ -809,7 +805,7 @@ class StrictDocLauncher(tk.Tk):
                 "Workspace missing", "Please select a workspace first."
             )
             return False
-        if not os.path.isdir(self.workspace_dir):
+        if not Path(self.workspace_dir).is_dir():
             messagebox.showerror(
                 "Invalid Workspace",
                 f"Directory does not exist: {self.workspace_dir}",
@@ -832,7 +828,8 @@ class StrictDocLauncher(tk.Tk):
         path = os.path.abspath(self.workspace_dir)
         try:
             if sys.platform == "win32":
-                os.startfile(path)
+                # Open the folder in the file manager of Windows.
+                os.startfile(path)  # noqa: S606
             elif sys.platform == "darwin":
                 subprocess.run(["open", path], check=True)
             else:
@@ -860,9 +857,9 @@ class StrictDocLauncher(tk.Tk):
         config_py_path = os.path.join(workspace_dir, "strictdoc_config.py")
         config_toml_path = os.path.join(workspace_dir, "strictdoc.toml")
 
-        # 1) Prefer Python config
-        if os.path.isfile(config_py_path):
-            try:
+        # 1) Prefer Python config.
+        if Path(config_py_path).is_file():
+            with contextlib.suppress(Exception):
                 module = import_from_path(config_py_path)
                 create_config = getattr(module, "create_config", None)
                 if callable(create_config):
@@ -873,12 +870,11 @@ class StrictDocLauncher(tk.Tk):
                         self._workspace_project_config = project_config
                         self._update_logo()
                         return
-            except Exception:  # noqa: BLE001
-                pass
 
-        # 2) TOML config (legacy)
-        if os.path.isfile(config_toml_path):
-            try:
+        # 2) TOML config (legacy).
+        if Path(config_toml_path).is_file():
+            # On any error, leave the field empty.
+            with contextlib.suppress(Exception):
                 config_dict = toml.load(config_toml_path)
                 project_section = config_dict.get("project", {})
                 title_value = project_section.get("title")
@@ -887,15 +883,13 @@ class StrictDocLauncher(tk.Tk):
                     self._workspace_project_config = None
                     self._update_logo()
                     return
-            except Exception:  # noqa: BLE001
-                # On any error, leave the field empty.
-                pass
 
         # 3) No config file: use folder name as initial value.
-        if not os.path.isfile(config_py_path) and not os.path.isfile(
-            config_toml_path
+        if (
+            not Path(config_py_path).is_file()
+            and not Path(config_toml_path).is_file()
         ):
-            folder_name = os.path.basename(workspace_dir.rstrip("/\\"))
+            folder_name = Path(workspace_dir.rstrip("/\\")).name
             if folder_name:
                 self.project_title_var.set(folder_name)
         self._workspace_project_config = None
@@ -945,7 +939,7 @@ class StrictDocLauncher(tk.Tk):
 
                     self.after(0, _call_on_error_with_msg)
 
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
 
                 def _call_on_error_with_exc(error: Exception = exc) -> None:
                     on_error(str(error))
@@ -955,7 +949,9 @@ class StrictDocLauncher(tk.Tk):
         threading.Thread(target=worker, daemon=True).start()
 
     def _open_export_dialog(self) -> None:
-        """Open a dialog to select export format and target directory."""
+        """
+        Open a dialog to select export format and target directory.
+        """
 
         if not self._ensure_workspace():
             return
@@ -969,7 +965,7 @@ class StrictDocLauncher(tk.Tk):
         dialog.title("Export")
         dialog.transient(self)
         dialog.grab_set()
-        dialog.resizable(False, False)
+        dialog.resizable(width=False, height=False)
         dialog.columnconfigure(0, weight=1)
 
         padding: dict[str, Any] = {"padx": 6, "pady": 3}
@@ -987,7 +983,7 @@ class StrictDocLauncher(tk.Tk):
         progress_area.grid(
             row=2, column=0, columnspan=3, sticky="we", pady=(6, 0)
         )
-        progress_area.grid_propagate(False)
+        progress_area.grid_propagate(flag=False)
         progress_area.columnconfigure(0, weight=1)
 
         # Export format -------------------------------------------------
@@ -996,9 +992,11 @@ class StrictDocLauncher(tk.Tk):
         )
 
         # Make sure a valid format is selected.
-        if self.export_format_var.get() not in self._export_formats:
-            if self._export_formats:
-                self.export_format_var.set(self._export_formats[0])
+        if (
+            self.export_format_var.get() not in self._export_formats
+            and self._export_formats
+        ):
+            self.export_format_var.set(self._export_formats[0])
 
         format_combo = ttk.Combobox(
             content,
@@ -1080,7 +1078,7 @@ class StrictDocLauncher(tk.Tk):
         dialog_y = parent_y + max(0, (parent_height - dialog_height) // 2)
         dialog.geometry(f"{dialog_width}x{dialog_height}+{dialog_x}+{dialog_y}")
 
-        # Export logic in the dialogue box
+        # Export logic in the dialogue box.
         def start_export() -> None:
             if self._export_in_progress:
                 return
@@ -1114,12 +1112,13 @@ class StrictDocLauncher(tk.Tk):
 
                 try:
                     if sys.platform.startswith("win"):
-                        os.startfile(output_dir)
+                        # Open the folder in the file manager of Windows.
+                        os.startfile(output_dir)  # noqa: S606
                     elif sys.platform.startswith("darwin"):
                         subprocess.run(["open", output_dir], check=True)
                     else:
                         subprocess.run(["xdg-open", output_dir], check=True)
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     messagebox.showerror(
                         "Error opening folder",
                         f"The export folder could not be opened:\n{exc}",
@@ -1239,9 +1238,9 @@ class StrictDocLauncher(tk.Tk):
         config_toml_path = os.path.join(workspace_dir, "strictdoc.toml")
 
         # 1) strictdoc_config.py exists -> try to update project_title there.
-        if os.path.isfile(config_py_path):
+        if Path(config_py_path).is_file():
             try:
-                with open(config_py_path, encoding="utf8") as config_file:
+                with Path(config_py_path).open(encoding="utf8") as config_file:
                     config_text = config_file.read()
 
                 # Simple, conservative replacement of the project_title= argument.
@@ -1272,11 +1271,12 @@ class StrictDocLauncher(tk.Tk):
                     )
                     return
 
-                with open(config_py_path, "w", encoding="utf8") as config_file:
+                with Path(config_py_path).open(
+                    "w", encoding="utf8"
+                ) as config_file:
                     config_file.write(new_text)
 
                 self.set_status(f"Config gespeichert: {config_py_path}")
-                return
             except Exception as exc:  # noqa: BLE001
                 messagebox.showerror(
                     "Configuration error",
@@ -1286,22 +1286,23 @@ class StrictDocLauncher(tk.Tk):
                     ),
                 )
                 return
+            else:
+                return
 
         # 2) Only strictdoc.toml exists -> keep legacy path.
-        if os.path.isfile(config_toml_path):
+        if Path(config_toml_path).is_file():
             try:
                 config_dict = toml.load(config_toml_path)
                 project_section = config_dict.get("project", {})
                 project_section["title"] = title
                 config_dict["project"] = project_section
 
-                with open(
-                    config_toml_path, "w", encoding="utf8"
+                with Path(config_toml_path).open(
+                    "w", encoding="utf8"
                 ) as config_file:
                     toml.dump(config_dict, config_file)
 
                 self.set_status(f"Config gespeichert: {config_toml_path}")
-                return
             except Exception as exc:  # noqa: BLE001
                 messagebox.showerror(
                     "Configuration error",
@@ -1310,6 +1311,8 @@ class StrictDocLauncher(tk.Tk):
                         f"Details: {exc}"
                     ),
                 )
+                return
+            else:
                 return
 
         # 3) No config file -> create new strictdoc_config.py with minimal content.
@@ -1328,7 +1331,7 @@ class StrictDocLauncher(tk.Tk):
                 '        # launcher_logo_path="assets/my_logo.png",\n'
                 "    )\n"
             )
-            with open(config_py_path, "w", encoding="utf8") as config_file:
+            with Path(config_py_path).open("w", encoding="utf8") as config_file:
                 config_file.write(config_py_template)
 
             self.set_status(f"Config created: {config_py_path}")
@@ -1362,10 +1365,10 @@ class StrictDocLauncher(tk.Tk):
         # Decide which file should be edited.
         target_path: str
         mode: str  # "py" or "toml"
-        if os.path.isfile(config_py_path):
+        if Path(config_py_path).is_file():
             target_path = config_py_path
             mode = "py"
-        elif os.path.isfile(config_toml_path):
+        elif Path(config_toml_path).is_file():
             target_path = config_toml_path
             mode = "toml"
         else:
@@ -1374,15 +1377,15 @@ class StrictDocLauncher(tk.Tk):
             mode = "py"
 
         initial_text = ""
-        if os.path.isfile(target_path):
+        if Path(target_path).is_file():
             try:
-                with open(target_path, encoding="utf8") as config_file:
+                with Path(target_path).open(encoding="utf8") as config_file:
                     initial_text = config_file.read()
             except Exception as exc:  # noqa: BLE001
                 messagebox.showerror(
                     "Configuration error",
                     (
-                        f"The existing configuration ({os.path.basename(target_path)}) could not be read.\n\n"
+                        f"The existing configuration ({Path(target_path).name}) could not be read.\n\n"
                         f"Details: {exc}"
                     ),
                 )
@@ -1391,7 +1394,7 @@ class StrictDocLauncher(tk.Tk):
             # No file yet: create a reasonable default content.
             title = self.project_title_var.get().strip()
             if not title:
-                folder_name = os.path.basename(workspace_dir.rstrip("/\\"))
+                folder_name = Path(workspace_dir.rstrip("/\\")).name
                 title = folder_name
 
             if mode == "py":
@@ -1414,9 +1417,11 @@ class StrictDocLauncher(tk.Tk):
 
         editor = tk.Toplevel(self)
         if mode == "py":
-            editor.title("strictdoc_config.py – Advanced")
+            # lint-ignore: StrictDoc_NoLongDashes
+            editor.title("strictdoc_config.py – Advanced")  # noqa: RUF001
         else:
-            editor.title("strictdoc.toml – Advanced")
+            # lint-ignore: StrictDoc_NoLongDashes
+            editor.title("strictdoc.toml – Advanced")  # noqa: RUF001
         editor.transient(self)
         editor.grab_set()
         editor.geometry("800x500")
@@ -1470,7 +1475,9 @@ class StrictDocLauncher(tk.Tk):
                     return
 
             try:
-                with open(target_path, "w", encoding="utf8") as config_file:
+                with Path(target_path).open(
+                    "w", encoding="utf8"
+                ) as config_file:
                     config_file.write(new_text)
                 self.set_status(f"Config saved: {target_path}")
                 editor.destroy()
@@ -1478,7 +1485,7 @@ class StrictDocLauncher(tk.Tk):
                 messagebox.showerror(
                     "Configuration error",
                     (
-                        f"{os.path.basename(target_path)} could not be written.\n\n"
+                        f"{Path(target_path).name} could not be written.\n\n"
                         f"Details: {exc}"
                     ),
                 )
@@ -1502,7 +1509,9 @@ class StrictDocLauncher(tk.Tk):
         )
 
     def _set_server_running_ui(self) -> None:
-        """Disable config/workspace changes while the server is running."""
+        """
+        Disable config/workspace changes while the server is running.
+        """
 
         self.server_btn.configure(text="Stop server", style="red.TButton")
         self.open_browser_btn.configure(state="disabled", style="green.TButton")
@@ -1520,7 +1529,9 @@ class StrictDocLauncher(tk.Tk):
         self.repair_id_btn.configure(state="disabled")
 
     def _set_server_stopped_ui(self) -> None:
-        """Re-enable config/workspace controls when server is stopped."""
+        """
+        Re-enable config/workspace controls when server is stopped.
+        """
 
         self.server_btn.configure(text="Start server", style="green.TButton")
         self.open_browser_btn.configure(state="disabled", style="red.TButton")
@@ -1536,7 +1547,9 @@ class StrictDocLauncher(tk.Tk):
         self.repair_id_btn.configure(state="normal")
 
     def _toggle_server(self) -> None:
-        """Toggle between starting and stopping the server based on state."""
+        """
+        Toggle between starting and stopping the server based on state.
+        """
 
         if self._is_server_running():
             # Server is running -> stop it.
@@ -1837,7 +1850,8 @@ class StrictDocLauncher(tk.Tk):
 
         # If the server outputs an error/exception/traceback, auto-expand
         # the log area so the user can inspect the failure immediately.
-        try:
+        # Never let log-handling failures crash the launcher.
+        with contextlib.suppress(Exception):
             normalized = text.strip().lower()
             # Detect common error indicators. Use word-boundary for 'error'
             # to reduce false positives.
@@ -1847,34 +1861,25 @@ class StrictDocLauncher(tk.Tk):
                 or "failed" in normalized
                 or re.search(r"\berror\b", normalized)
             ):
-                try:
+                with contextlib.suppress(Exception):
                     if not self._log_expanded:
                         self._toggle_log()
                     # Try to bring the window to the front to draw attention.
-                    try:
+                    with contextlib.suppress(Exception):
                         self.lift()
                         self.focus_force()
-                        try:
+                        with contextlib.suppress(Exception):
                             # Temporarily set topmost to ensure visibility on some platforms.
-                            self.attributes("-topmost", True)
+                            self.attributes("-topmost", True)  # noqa: FBT003
 
                             def _disable_topmost() -> None:
-                                self.attributes("-topmost", False)
+                                self.attributes("-topmost", False)  # noqa: FBT003
 
                             self.after(200, _disable_topmost)
-                        except Exception:
-                            pass
-                    except Exception:
-                        pass
                     self.set_status("Server error detected. See log.")
-                except Exception:
-                    pass
-        except Exception:
-            # Never let log-handling failures crash the launcher.
-            pass
 
     def _append_log(self, text: str) -> None:
-        # keep log text widget editable only internally
+        # Keep log text widget editable only internally.
         try:
             self.log_text.configure(state="normal")
 
@@ -1901,7 +1906,7 @@ class StrictDocLauncher(tk.Tk):
             if tag:
                 try:
                     self.log_text.insert("end", text, (tag,))
-                except Exception:
+                except Exception:  # noqa: BLE001
                     # Fall back to plain insert if tag insertion fails.
                     self.log_text.insert("end", text)
             else:
@@ -1909,20 +1914,20 @@ class StrictDocLauncher(tk.Tk):
 
             self.log_text.see("end")
         finally:
-            try:
+            with contextlib.suppress(Exception):
                 self.log_text.configure(state="disabled")
-            except Exception:
-                pass
 
     def _clear_log(self) -> None:
-        # Clear all text from the log widget
+        # Clear all text from the log widget.
         self.log_text.configure(state="normal")
         self.log_text.delete("1.0", "end")
         self.log_text.configure(state="disabled")
 
     # Process monitoring -------------------------------------------------
     def _schedule_server_poll(self) -> None:
-        """Schedule periodic checks to detect if the server exited on its own."""
+        """
+        Schedule periodic checks to detect if the server exited on its own.
+        """
 
         # Keep polling as long as we have a process object.
         if self.server_process is None:
@@ -1951,7 +1956,9 @@ class StrictDocLauncher(tk.Tk):
             self._toggle_log()
 
     def open_browser(self) -> None:
-        """Open the default web browser pointing to the running server."""
+        """
+        Open the default web browser pointing to the running server.
+        """
 
         # Only meaningful if the server is actually running.
         if not self._server_ready:

@@ -1,3 +1,5 @@
+from typing import List
+
 from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.document_grammar import (
     DocumentGrammar,
@@ -6,7 +8,7 @@ from strictdoc.formats.sdoc.models.document_grammar import (
 )
 
 
-def _make_field(title):
+def _make_field(title: str) -> GrammarElementFieldString:
     return GrammarElementFieldString(
         parent=None,
         title=title,
@@ -15,7 +17,7 @@ def _make_field(title):
     )
 
 
-def _make_element(tag, field_titles):
+def _make_element(tag: str, field_titles: List[str]) -> GrammarElement:
     return GrammarElement(
         parent=None,
         tag=tag,
@@ -27,7 +29,9 @@ def _make_element(tag, field_titles):
     )
 
 
-def _make_document_with_elements(elements):
+def _make_document_with_elements(
+    elements: List[GrammarElement],
+) -> SDocDocument:
     document = SDocDocument(
         mid=None,
         title="Test",
@@ -44,7 +48,7 @@ def _make_document_with_elements(elements):
     return document
 
 
-def test_enumerate_table_meta_field_titles_single_element():
+def test_enumerate_table_meta_field_titles_single_element() -> None:
     element = _make_element(
         "REQUIREMENT",
         ["UID", "SEVERITY", "TITLE", "STATEMENT"],
@@ -56,7 +60,9 @@ def test_enumerate_table_meta_field_titles_single_element():
     assert result == ["UID", "SEVERITY"]
 
 
-def test_enumerate_table_meta_field_titles_multiple_elements_no_duplicates():
+def test_enumerate_table_meta_field_titles_multiple_elements_no_duplicates() -> (
+    None
+):
     element_a = _make_element(
         "REQUIREMENT",
         ["UID", "SEVERITY", "TITLE", "STATEMENT"],
@@ -72,7 +78,9 @@ def test_enumerate_table_meta_field_titles_multiple_elements_no_duplicates():
     assert result == ["UID", "SEVERITY", "PRIORITY"]
 
 
-def test_enumerate_table_meta_field_titles_multiple_elements_with_common_fields():
+def test_enumerate_table_meta_field_titles_multiple_elements_with_common_fields() -> (
+    None
+):
     element_a = _make_element(
         "REQUIREMENT",
         ["UID", "SEVERITY", "TITLE", "STATEMENT"],
@@ -88,7 +96,9 @@ def test_enumerate_table_meta_field_titles_multiple_elements_with_common_fields(
     assert result == ["UID", "SEVERITY", "PRIORITY"]
 
 
-def test_enumerate_table_non_reserved_content_field_titles_single_element():
+def test_enumerate_table_non_reserved_content_field_titles_single_element() -> (
+    None
+):
     element = _make_element(
         "REQUIREMENT",
         ["UID", "TITLE", "STATEMENT", "NOTE"],
@@ -100,7 +110,9 @@ def test_enumerate_table_non_reserved_content_field_titles_single_element():
     assert result == ["NOTE"]
 
 
-def test_enumerate_table_non_reserved_content_field_titles_multiple_elements_no_duplicates():
+def test_enumerate_table_non_reserved_content_field_titles_multiple_elements_no_duplicates() -> (
+    None
+):
     element_a = _make_element(
         "REQUIREMENT",
         ["UID", "TITLE", "STATEMENT", "NOTE"],
@@ -116,7 +128,9 @@ def test_enumerate_table_non_reserved_content_field_titles_multiple_elements_no_
     assert result == ["NOTE", "IMPACT"]
 
 
-def test_enumerate_table_non_reserved_content_field_titles_multiple_elements_with_common_fields():
+def test_enumerate_table_non_reserved_content_field_titles_multiple_elements_with_common_fields() -> (
+    None
+):
     element_a = _make_element(
         "REQUIREMENT",
         ["UID", "TITLE", "STATEMENT", "NOTE"],

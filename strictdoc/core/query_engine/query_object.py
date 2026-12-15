@@ -2,14 +2,13 @@
 @relation(SDOC-SRS-155, scope=file)
 """
 
-from typing import Any, List, Optional
+from typing import TYPE_CHECKING, Any, List, Optional
 
 from strictdoc.core.traceability_index import TraceabilityIndex
 from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.document_grammar import (
     DocumentGrammar,
 )
-from strictdoc.formats.sdoc.models.grammar_element import GrammarElement
 from strictdoc.formats.sdoc.models.model import (
     SDocExtendedElementIF,
 )
@@ -19,36 +18,39 @@ from strictdoc.formats.sdoc_source_code.models.source_file_info import (
 )
 from strictdoc.helpers.cast import assert_cast
 
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc.models.grammar_element import GrammarElement
+
 
 class Expression:
     pass
 
 
 class StringExpression:
-    def __init__(self, parent: Any, string: str):
+    def __init__(self, parent: Any, string: str) -> None:
         self.parent: Any = parent
         self.string: str = string
 
 
 class NoneExpression:
-    def __init__(self, parent: Any, _: str):
+    def __init__(self, parent: Any, _: str) -> None:
         self.parent: Any = parent
 
 
 class StringListExpression:
-    def __init__(self, parent: Any, strings: List[StringExpression]):
+    def __init__(self, parent: Any, strings: List[StringExpression]) -> None:
         self.parent: Any = parent
         self.strings: List[StringExpression] = strings
 
 
 class NodeFieldExpression:
-    def __init__(self, parent: Any, field_name: str):
+    def __init__(self, parent: Any, field_name: str) -> None:
         self.parent: Any = parent
         self.field_name = field_name
 
 
 class NodeContainsExpression:
-    def __init__(self, parent: Any, string: str):
+    def __init__(self, parent: Any, string: str) -> None:
         self.parent: Any = parent
         self.string: str = string
 
@@ -59,91 +61,99 @@ class NodeHasParentRequirementsExpression:
 
 
 class NodeContainsAnyFreeTextExpression:
-    def __init__(self, parent: Any, _: Any):
+    def __init__(self, parent: Any, _: Any) -> None:
         self.parent: Any = parent
 
 
 class NodeHasChildRequirementsExpression:
-    def __init__(self, parent: Any, _: Any):
+    def __init__(self, parent: Any, _: Any) -> None:
         self.parent: Any = parent
 
 
 class NodeIsRequirementExpression:
-    def __init__(self, parent: Any, _: Any):
+    def __init__(self, parent: Any, _: Any) -> None:
         self.parent: Any = parent
 
 
 class NodeIsSourceFileExpression:
-    def __init__(self, parent: Any, _: Any):
+    def __init__(self, parent: Any, _: Any) -> None:
         self.parent: Any = parent
 
 
 class NodeIsSourceFileWithCompleteCoverageExpression:
-    def __init__(self, parent: Any, _: Any):
+    def __init__(self, parent: Any, _: Any) -> None:
         self.parent: Any = parent
 
 
 class NodeIsSourceFileWithPartialCoverageExpression:
-    def __init__(self, parent: Any, _: Any):
+    def __init__(self, parent: Any, _: Any) -> None:
         self.parent: Any = parent
 
 
 class NodeIsSourceFileWithNoCoverageExpression:
-    def __init__(self, parent: Any, _: Any):
+    def __init__(self, parent: Any, _: Any) -> None:
         self.parent: Any = parent
 
 
 class NodeIsSectionExpression:
-    def __init__(self, parent: Any, _: Any):
+    def __init__(self, parent: Any, _: Any) -> None:
         self.parent: Any = parent
 
 
 class NodeIsRootExpression:
-    def __init__(self, parent: Any, _: Any):
+    def __init__(self, parent: Any, _: Any) -> None:
         self.parent: Any = parent
 
 
 class EqualExpression:
-    def __init__(self, parent: Any, lhs_expr: Expression, rhs_expr: Expression):
+    def __init__(
+        self, parent: Any, lhs_expr: Expression, rhs_expr: Expression
+    ) -> None:
         self.parent: Any = parent
         self.lhs_expr: Expression = lhs_expr
         self.rhs_expr: Expression = rhs_expr
 
 
 class AndExpression:
-    def __init__(self, parent: Any, expressions: List[Expression]):
+    def __init__(self, parent: Any, expressions: List[Expression]) -> None:
         self.parent: Any = parent
         self.expressions: List[Expression] = expressions
 
 
 class OrExpression:
-    def __init__(self, parent: Any, expressions: List[Expression]):
+    def __init__(self, parent: Any, expressions: List[Expression]) -> None:
         self.parent: Any = parent
         self.expressions: List[Expression] = expressions
 
 
 class NotExpression:
-    def __init__(self, parent: Any, expression: Expression):
+    def __init__(self, parent: Any, expression: Expression) -> None:
         self.parent: Any = parent
         self.expression: Expression = expression
 
 
 class NotEqualExpression:
-    def __init__(self, parent: Any, lhs_expr: Expression, rhs_expr: Expression):
+    def __init__(
+        self, parent: Any, lhs_expr: Expression, rhs_expr: Expression
+    ) -> None:
         self.parent: Any = parent
         self.lhs_expr: Expression = lhs_expr
         self.rhs_expr: Expression = rhs_expr
 
 
 class InExpression:
-    def __init__(self, parent: Any, lhs_expr: Expression, rhs_expr: Expression):
+    def __init__(
+        self, parent: Any, lhs_expr: Expression, rhs_expr: Expression
+    ) -> None:
         self.parent: Any = parent
         self.lhs_expr: Expression = lhs_expr
         self.rhs_expr: Expression = rhs_expr
 
 
 class NotInExpression:
-    def __init__(self, parent: Any, lhs_expr: Expression, rhs_expr: Expression):
+    def __init__(
+        self, parent: Any, lhs_expr: Expression, rhs_expr: Expression
+    ) -> None:
         self.parent: Any = parent
         self.lhs_expr: Expression = lhs_expr
         self.rhs_expr: Expression = rhs_expr
@@ -155,7 +165,7 @@ class AnyInExpression:
         parent: Any,
         lhs_expr: StringListExpression,
         rhs_expr: Expression,
-    ):
+    ) -> None:
         self.parent: Any = parent
         self.lhs_expr: StringListExpression = lhs_expr
         self.rhs_expr: Expression = rhs_expr
@@ -167,7 +177,7 @@ class AllInExpression:
         parent: Any,
         lhs_expr: StringListExpression,
         rhs_expr: Expression,
-    ):
+    ) -> None:
         self.parent: Any = parent
         self.lhs_expr: StringListExpression = lhs_expr
         self.rhs_expr: Expression = rhs_expr
@@ -179,14 +189,14 @@ class NoneInExpression:
         parent: Any,
         lhs_expr: StringListExpression,
         rhs_expr: Expression,
-    ):
+    ) -> None:
         self.parent: Any = parent
         self.lhs_expr: StringListExpression = lhs_expr
         self.rhs_expr: Expression = rhs_expr
 
 
 class Query:
-    def __init__(self, root_expression: Any):
+    def __init__(self, root_expression: Any) -> None:
         self.root_expression: Any = root_expression
 
 
@@ -247,9 +257,8 @@ class QueryObject:
         if isinstance(expression, NodeIsRootExpression):
             if isinstance(node, SDocNode):
                 return node.is_root
-            raise RuntimeError(
-                "The node.is_root expression can be only called on nodes."
-            )
+            msg = "The node.is_root expression can be only called on nodes."
+            raise RuntimeError(msg)
         if isinstance(expression, NotExpression):
             return not self._evaluate(node, expression.expression)
         if isinstance(expression, AndExpression):
@@ -293,7 +302,7 @@ class QueryObject:
                 self._evaluate_list_in(node, lhs_expr_, expression.rhs_expr)
                 for lhs_expr_ in expression.lhs_expr.strings
             )
-        assert 0, expression
+        raise AssertionError(expression)
 
     def _evaluate_list_in(
         self,
@@ -339,7 +348,7 @@ class QueryObject:
             return expression.string
         if isinstance(expression, NoneExpression):
             return None
-        assert 0, expression
+        raise AssertionError(expression)
 
     def _evaluate_node_field_expression(
         self,
@@ -361,7 +370,9 @@ class QueryObject:
             grammar_field_titles = list(map(lambda f: f.title, element.fields))
             if field_name not in grammar_field_titles:
                 return None
-            field_value = requirement._get_cached_field(field_name, False)
+            field_value = requirement._get_cached_field(
+                field_name, singleline_only=False
+            )
             if field_value is not None:
                 return field_value
             return None
@@ -371,22 +382,24 @@ class QueryObject:
         self, node: SDocExtendedElementIF
     ) -> bool:
         if not isinstance(node, SDocNode):
-            raise TypeError(
+            msg = (
                 f"node.has_parent_requirements can be only called on "
                 f"Requirement objects, got: {node.__class__.__name__}. To fix "
                 f"the error, prepend your query with node.is_requirement."
             )
+            raise TypeError(msg)
         return self.traceability_index.has_parent_requirements(node)
 
     def _evaluate_node_has_child_requirements(
         self, node: SDocExtendedElementIF
     ) -> bool:
         if not isinstance(node, SDocNode):
-            raise TypeError(
+            msg = (
                 f"node.has_child_requirements can be only called on "
                 f"Requirement objects, got: {node.__class__.__name__}. To fix "
                 f"the error, prepend your query with node.is_requirement."
             )
+            raise TypeError(msg)
         return self.traceability_index.has_children_requirements(node)
 
     def _evaluate_node_contains(
@@ -407,9 +420,10 @@ class QueryObject:
         self, node: SDocExtendedElementIF
     ) -> bool:
         if not (isinstance(node, SDocNode) and node.node_type == "SECTION"):
-            raise TypeError(
+            msg = (
                 f"node.contains_any_text can be only called on "
                 f"SECTION objects, got: {node.__class__.__name__}. To fix "
                 f"the error, prepend your query with node.is_section."
             )
+            raise TypeError(msg)
         return node.has_any_text_nodes()

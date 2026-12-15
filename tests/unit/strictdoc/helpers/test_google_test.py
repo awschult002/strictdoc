@@ -3,7 +3,7 @@ import pytest
 from strictdoc.helpers.google_test import convert_function_name_to_gtest_macro
 
 
-def test_convert_function_name_to_gtest_macro():
+def test_convert_function_name_to_gtest_macro() -> None:
     assert convert_function_name_to_gtest_macro(
         "TestPrtMath.TransitionDistance"
     ) == [
@@ -27,7 +27,7 @@ def test_convert_function_name_to_gtest_macro():
         convert_function_name_to_gtest_macro("Too.Many.Dots")
 
     with pytest.raises(AssertionError):
-        convert_function_name_to_gtest_macro(123)  # Non-string input
+        convert_function_name_to_gtest_macro(123)  # Non-string input.
 
     with pytest.raises(AssertionError):
-        convert_function_name_to_gtest_macro("")  # Empty string
+        convert_function_name_to_gtest_macro("")  # Empty string.

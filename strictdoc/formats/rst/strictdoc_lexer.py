@@ -1,3 +1,5 @@
+from typing import Any, ClassVar, Dict, List
+
 from pygments.lexer import RegexLexer, bygroups
 from pygments.lexers import _mapping
 from pygments.token import (
@@ -24,10 +26,10 @@ class StrictDocLexer(RegexLexer):  # type: ignore[misc]
     """
 
     name = "StrictDoc"
-    aliases = ["strictdoc"]
-    filenames = ["*.sdoc"]
+    aliases: ClassVar[List[str]] = ["strictdoc"]
+    filenames: ClassVar[List[str]] = ["*.sdoc"]
 
-    tokens = {
+    tokens: ClassVar[Dict[str, List[Any]]] = {
         "root": [
             (r"^\[DOCUMENT\]\n", SDocPygmentsToken.TAG, "document"),
             (r"^\[GRAMMAR\]\n", SDocPygmentsToken.TAG, "grammar"),
@@ -100,20 +102,20 @@ class StrictDocLexer(RegexLexer):  # type: ignore[misc]
                 bygroups(SDocPygmentsToken.FIELD_NAME),
                 "requirement_relations",
             ),
-            # Multiline attribute start
+            # Multiline attribute start.
             (
                 rf"({REGEX_FIELD_NAME})(:)(\s*>>>\n)",
                 bygroups(SDocPygmentsToken.FIELD_NAME, Punctuation, String),
                 "multiline_value",
             ),
-            # Single-line attribute
+            # Single-line attribute.
             (
                 rf"({REGEX_FIELD_NAME})(:)([^\n]*\n)",
                 bygroups(SDocPygmentsToken.FIELD_NAME, Punctuation, Text),
             ),
-            # End of requirement block
+            # End of requirement block.
             (r"^\n", Text, "#pop"),
-            # Anything else is an error
+            # Anything else is an error.
             (r".+\n", Error),
         ],
         "requirement_relations": [
@@ -130,21 +132,21 @@ class StrictDocLexer(RegexLexer):  # type: ignore[misc]
             (r".+\n", Error),
         ],
         "multiline_value": [
-            # End marker
+            # End marker.
             (r"^<<<\n", String, "#pop"),
-            # Multiline content
+            # Multiline content.
             (r".*\n", Text),
         ],
     }
 
 
-# Register the lexer
+# Register the lexer.
 _mapping.LEXERS["StrictDocLexer"] = (
-    "strictdoc.formats.rst.strictdoc_lexer",  # module path
+    "strictdoc.formats.rst.strictdoc_lexer",  # Module path.
     "StrictDoc",
-    ("strictdoc",),  # aliases
-    ("*.sdoc",),  # filename patterns
-    (),  # mimetypes
+    ("strictdoc",),  # Aliases.
+    ("*.sdoc",),  # Filename patterns.
+    (),  # Mimetypes.
 )
 
 __all__ = ["StrictDocLexer"]

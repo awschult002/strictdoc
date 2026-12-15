@@ -1,13 +1,13 @@
 from strictdoc.helpers.auto_described import auto_described
 
 
-def test_auto_described():
+def test_auto_described() -> None:
     class Example_OtherClass:
         pass
 
     @auto_described
     class Example:
-        def __init__(self):
+        def __init__(self) -> None:
             self.dict_var: dict = {}
             self.set_var: set = set()
             self.bytes_var: bytes = b""

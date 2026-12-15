@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 
-def rm_dir(directory):
+def rm_dir(directory: str) -> None:
     for root, dirs, files in os.walk(directory, topdown=False):
         for name in files:
             Path(root, name).unlink()
@@ -18,11 +18,11 @@ if len(sys.argv) == 1 or len(sys.argv) != 2:
     sys.exit(1)
 
 input_dir_or_file = sys.argv[1]
-if os.path.isdir(input_dir_or_file):
+if Path(input_dir_or_file).is_dir():
     rm_dir(input_dir_or_file)
     sys.exit(0)
 
-if os.path.isfile(input_dir_or_file):
+if Path(input_dir_or_file).is_file():
     Path(input_dir_or_file).unlink()
     sys.exit(0)
 

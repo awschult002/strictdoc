@@ -16,14 +16,15 @@ without quotes.
 """
 
 import math
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import yaml
 from markdown_it import MarkdownIt
 from markdown_it.rules_block.state_block import StateBlock
 from markdown_it.token import Token
 
-FRONT_MATTER_TOKEN_TYPE = "front_matter"
+# The name is a markdown-it token type, not a password.
+FRONT_MATTER_TOKEN_TYPE = "front_matter"  # noqa: S105
 FRONT_MATTER_DELIMITER = "---"
 
 
@@ -36,7 +37,9 @@ class FrontMatterError(Exception):
 
 
 def add_front_matter_rule(markdown_parser: MarkdownIt) -> MarkdownIt:
-    """Register the front matter rule before all other block rules."""
+    """
+    Register the front matter rule before all other block rules.
+    """
     first_rule_name = markdown_parser.block.ruler.get_all_rules()[0]
     markdown_parser.block.ruler.before(
         first_rule_name, FRONT_MATTER_TOKEN_TYPE, front_matter_rule
@@ -46,18 +49,20 @@ def add_front_matter_rule(markdown_parser: MarkdownIt) -> MarkdownIt:
 
 def front_matter_rule(
     state: StateBlock,
-    startLine: int,
-    endLine: int,
+    start_line: int,
+    end_line: int,
     silent: bool,
 ) -> bool:
-    """Recognize a YAML front matter block at the start of a document."""
-    if startLine != 0 or state.blkIndent != 0:
+    """
+    Recognize a YAML front matter block at the start of a document.
+    """
+    if start_line != 0 or state.blkIndent != 0:
         return False
-    if _get_line(state, startLine) != FRONT_MATTER_DELIMITER:
+    if _get_line(state, start_line) != FRONT_MATTER_DELIMITER:
         return False
 
     closing_line: Optional[int] = None
-    for line_index_ in range(startLine + 1, endLine):
+    for line_index_ in range(start_line + 1, end_line):
         if _get_line(state, line_index_) == FRONT_MATTER_DELIMITER:
             closing_line = line_index_
             break
@@ -71,8 +76,10 @@ def front_matter_rule(
     token.hidden = True
     token.markup = FRONT_MATTER_DELIMITER
     token.block = True
-    token.content = state.getLines(startLine + 1, closing_line, 0, False)
-    token.map = [startLine, closing_line + 1]
+    token.content = state.getLines(
+        start_line + 1, closing_line, 0, keepLastLF=False
+    )
+    token.map = [start_line, closing_line + 1]
 
     state.line = closing_line + 1
     return True
@@ -111,15 +118,15 @@ def parse_front_matter(
         line = first_yaml_line
         if exception_.problem_mark is not None:
             line += exception_.problem_mark.line
-        raise FrontMatterError(
-            f"invalid YAML: {exception_.problem}", line
-        ) from exception_
+        msg = f"invalid YAML: {exception_.problem}"
+        raise FrontMatterError(msg, line) from exception_
 
     if root_node is None:
         return []
     if not isinstance(root_node, yaml.MappingNode):
+        msg = "the YAML must be a mapping of keys to values."
         raise FrontMatterError(
-            "the YAML must be a mapping of keys to values.",
+            msg,
             first_yaml_line + root_node.start_mark.line,
         )
 
@@ -128,18 +135,22 @@ def parse_front_matter(
     for key_node_, value_node_ in root_node.value:
         key_line_ = first_yaml_line + key_node_.start_mark.line
         if not isinstance(key_node_, yaml.ScalarNode):
-            raise FrontMatterError("a key must be a string.", key_line_)
+            msg = "a key must be a string."
+            raise FrontMatterError(msg, key_line_)
         key_ = str(key_node_.value)
         if len(key_) == 0:
-            raise FrontMatterError("a key must not be empty.", key_line_)
+            msg = "a key must not be empty."
+            raise FrontMatterError(msg, key_line_)
         if key_ in seen_keys:
-            raise FrontMatterError(
-                f"duplicate key '{key_}' is not allowed.", key_line_
-            )
+            msg = f"duplicate key '{key_}' is not allowed."
+            raise FrontMatterError(msg, key_line_)
         if not isinstance(value_node_, yaml.ScalarNode):
-            raise FrontMatterError(
+            msg = (
                 f"the value of key '{key_}' must be a single value, "
-                "not a list or a mapping.",
+                "not a list or a mapping."
+            )
+            raise FrontMatterError(
+                msg,
                 key_line_,
             )
         seen_keys.add(key_)
@@ -148,7 +159,9 @@ def parse_front_matter(
 
 
 def serialize_front_matter(entries: Sequence[Tuple[str, str]]) -> str:
-    """Serialize key-value pairs into a front matter block."""
+    """
+    Serialize key-value pairs into a front matter block.
+    """
     front_matter_mapping: Dict[str, str] = dict(entries)
     yaml_text = yaml.dump(
         front_matter_mapping,
@@ -170,7 +183,11 @@ class _FrontMatterDumper(yaml.SafeDumper):
     emits the string without quotes, the same way the user wrote it.
     """
 
-    yaml_implicit_resolvers: Dict[Any, Any] = {}
+
+# An empty dict removes the implicit resolvers that the dumper inherits from
+# SafeDumper. The PyYAML stubs declare yaml_implicit_resolvers as an instance
+# variable, so mypy rejects a ClassVar annotation in the class body.
+_FrontMatterDumper.yaml_implicit_resolvers = {}
 
 
 def _represent_string(dumper: yaml.SafeDumper, value: str) -> yaml.Node:

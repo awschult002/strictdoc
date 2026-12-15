@@ -3,9 +3,8 @@
 """
 
 import re
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
-from reqif.models.reqif_data_type import ReqIFDataTypeDefinitionEnumeration
 from reqif.models.reqif_spec_object import ReqIFSpecObject
 from reqif.models.reqif_spec_object_type import (
     ReqIFSpecObjectType,
@@ -51,9 +50,14 @@ from strictdoc.helpers.string import (
     unescape,
 )
 
+if TYPE_CHECKING:
+    from reqif.models.reqif_data_type import ReqIFDataTypeDefinitionEnumeration
+
 
 class P01_ReqIFToSDocBuildContext:
-    def __init__(self, *, enable_mid: bool, import_markup: Optional[str]):
+    def __init__(
+        self, *, enable_mid: bool, import_markup: Optional[str]
+    ) -> None:
         self.enable_mid: bool = enable_mid
         self.import_markup: Optional[str] = import_markup
         self.map_spec_object_type_identifier_to_grammar_node_tags: Dict[
@@ -337,7 +341,7 @@ class P01_ReqIFToSDocConverter:
                     attribute.attribute_type, attribute
                 ) from None
 
-        requirement_element = GrammarElement(
+        return GrammarElement(
             parent=None,
             tag=create_safe_requirement_tag_string(spec_object_type.long_name),
             property_is_composite="True" if is_composite else "",
@@ -346,7 +350,6 @@ class P01_ReqIFToSDocConverter:
             fields=fields,
             relations=[],
         )
-        return requirement_element
 
     @staticmethod
     def create_document(

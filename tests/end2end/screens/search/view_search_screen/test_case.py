@@ -4,22 +4,25 @@
 
 import os
 import re
+from typing import TYPE_CHECKING
 
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
-from tests.end2end.helpers.screens.search.search import (
-    Screen_Search,
-    Screen_SearchResults,
-)
 from tests.end2end.server import SDocTestServer
+
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.search.search import (
+        Screen_Search,
+        Screen_SearchResults,
+    )
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
 
 class Test(E2ECase):
-    def test_01_search_links(self):
+    def test_01_search_links(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder
         ) as test_server:
@@ -52,7 +55,7 @@ class Test(E2ECase):
             screen_search_results.assert_nr_results(0)
             self.go_back()
 
-    def test_02_empty_search(self):
+    def test_02_empty_search(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder
         ) as test_server:
@@ -70,7 +73,7 @@ class Test(E2ECase):
 
             screen_search_results.assert_nr_results(0)
 
-    def test_03_invalid_query_search(self):
+    def test_03_invalid_query_search(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder
         ) as test_server:
@@ -92,7 +95,7 @@ class Test(E2ECase):
                 screen_search_results.get_search_error_msg(),
             )
 
-    def test_04_text_search_empty_result(self):
+    def test_04_text_search_empty_result(self) -> None:
         query = """I definitely won't find anything that way"""
         answer = """Nothing matching the query was found."""
         with SDocTestServer(
@@ -110,7 +113,7 @@ class Test(E2ECase):
             screen_search_results.assert_nr_results(0)
             screen_search_results.assert_text(answer)
 
-    def test_05_text_search_wildcard_ordered_words(self):
+    def test_05_text_search_wildcard_ordered_words(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder
         ) as test_server:
@@ -134,7 +137,7 @@ class Test(E2ECase):
             )
             screen_search_results.assert_nr_results(0)
 
-    def test_06_text_search_exact_phrase(self):
+    def test_06_text_search_exact_phrase(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder
         ) as test_server:

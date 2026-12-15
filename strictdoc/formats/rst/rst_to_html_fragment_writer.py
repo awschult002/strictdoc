@@ -9,7 +9,7 @@ import re
 import time
 import uuid
 from pathlib import Path
-from typing import Optional, Tuple
+from typing import ClassVar, Dict, Optional, Tuple
 
 from docutils.core import publish_parts
 from docutils.parsers.rst import directives, roles
@@ -46,10 +46,10 @@ class RstToHtmlFragmentWriter:
     # FIXME: It doesn't feel right to load lexers like this.
     _load_lexers("strictdoc.formats.rst.strictdoc_lexer")
 
-    BASE_SETTINGS = {
+    BASE_SETTINGS: ClassVar[Dict[str, object]] = {
         # This is important for code syntax highlighting. The setting of
         # "short" is coupled to the CSS file that we auto-generated using Pygments:
-        # strictdoc/html/_static/pygments.css
+        # strictdoc/html/_static/pygments.css.
         "syntax_highlight": "short",
         "syntax_highlight_opts": {
             "linenos": "inline",  # "table"
@@ -63,10 +63,10 @@ class RstToHtmlFragmentWriter:
         context_document: Optional[SDocDocument],
         flat_assets: bool = False,
         reference_path_override: Optional[str] = None,
-    ):
+    ) -> None:
         self.source_path: str
         path_to_output_dir_md5: str = hashlib.md5(
-            project_config.output_dir.encode("utf-8")
+            project_config.output_dir.encode("utf-8"), usedforsecurity=False
         ).hexdigest()
 
         path_to_tmp_dir = project_config.get_path_to_cache_dir()
@@ -122,24 +122,30 @@ class RstToHtmlFragmentWriter:
 
         # Do not try to cache very small fragments.
         if len(rst_fragment) < 40:
-            return Markup(self._write_no_cache(rst_fragment))
+            # The HTML comes from docutils. RST can contain raw HTML.
+            return Markup(self._write_no_cache(rst_fragment))  # noqa: S704
 
         path_to_rst_fragment_bucket_dir = os.path.join(
             self.path_to_rst_cache_dir, str(len(rst_fragment))
         )
-        fragment_md5 = hashlib.md5(rst_fragment.encode("utf-8")).hexdigest()
+        fragment_md5 = hashlib.md5(
+            rst_fragment.encode("utf-8"), usedforsecurity=False
+        ).hexdigest()
         # flat_assets mode produces different HTML (rebased image paths) for the
         # same RST fragment, so it needs its own cache entry.
         cache_key = fragment_md5 + ("_flat" if self.flat_assets else "")
         path_to_cached_fragment = os.path.join(
             path_to_rst_fragment_bucket_dir, cache_key
         )
-        if use_cache and os.path.isdir(path_to_rst_fragment_bucket_dir):
-            if os.path.isfile(path_to_cached_fragment):
+        if use_cache and Path(path_to_rst_fragment_bucket_dir).is_dir():
+            if Path(path_to_cached_fragment).is_file():
                 with file_open_read_bytes(
                     path_to_cached_fragment
                 ) as cached_fragment_file_:
-                    return Markup(cached_fragment_file_.read().decode("UTF-8"))
+                    # The HTML comes from docutils. RST can contain raw HTML.
+                    return Markup(  # noqa: S704
+                        cached_fragment_file_.read().decode("UTF-8")
+                    )
         else:
             Path(path_to_rst_fragment_bucket_dir).mkdir(
                 parents=True, exist_ok=True
@@ -159,8 +165,8 @@ class RstToHtmlFragmentWriter:
             tmp_path_to_cached_fragment = (
                 f"{path_to_cached_fragment}.{uuid.uuid4().hex}.tmp"
             )
-            with open(
-                tmp_path_to_cached_fragment, "wb"
+            with Path(tmp_path_to_cached_fragment).open(
+                "wb"
             ) as cached_fragment_file_:
                 cached_fragment_file_.write(rendered_html_bytes)
             # On Windows in particular, we might get interference from Windows Defender
@@ -173,13 +179,14 @@ class RstToHtmlFragmentWriter:
                     break  # Success!
                 except PermissionError:
                     if attempt < MAX_RETRIES_FOR_CACHE_FILESYSTEM_LOCKING - 1:
-                        # Wait 100ms, then 200ms, etc., to let Windows Defender release the lock
+                        # Wait 100ms, then 200ms, etc., to let Windows Defender release the lock.
                         time.sleep(0.1 * (attempt + 1))
                     else:
-                        # Surface the original error
+                        # Surface the original error.
                         raise
 
-        return Markup(rendered_html)
+        # The HTML comes from docutils. RST can contain raw HTML.
+        return Markup(rendered_html)  # noqa: S704
 
     def _write_no_cache(self, rst_fragment: str) -> str:
         assert isinstance(rst_fragment, str), rst_fragment

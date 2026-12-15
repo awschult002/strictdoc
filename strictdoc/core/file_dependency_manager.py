@@ -32,12 +32,12 @@ class FileDependencyManager:
         path_to_cache_dir = project_config.get_path_to_cache_dir()
         path_to_cache = os.path.join(path_to_cache_dir, "dependencies")
 
-        if not os.path.isfile(path_to_cache):
+        if not Path(path_to_cache).is_file():
             return FileDependencyManager(
                 path_to_cache_dir, path_to_cache, {}, {}, set()
             )
 
-        with open(path_to_cache, "rb") as cache_file:
+        with Path(path_to_cache).open("rb") as cache_file:
             cache_file_bytes = cache_file.read()
 
         unpickled_content: Optional[FileDependencyManager] = pickle_load(
@@ -51,15 +51,13 @@ class FileDependencyManager:
             unpickled_content.dependencies_now.clear()
             return unpickled_content
 
-        raise AssertionError(  # pragma: no cover
+        msg = (  # pragma: no cover
             f"Problem reading the file dependency cache file: {path_to_cache}"
         )
+        raise AssertionError(msg)  # pragma: no cover
 
     def must_generate(self, path_to_input_file: str) -> bool:
-        must_regenerate = (
-            path_to_input_file in self.dependencies_must_renegerate
-        )
-        return must_regenerate
+        return path_to_input_file in self.dependencies_must_renegerate
 
     def add_dependency(
         self,
@@ -80,7 +78,7 @@ class FileDependencyManager:
         pickled_content = pickle_dump(self)
 
         Path(self.path_to_cache_dir).mkdir(exist_ok=True, parents=True)
-        with open(self.path_to_cache, "wb") as cache_file:
+        with Path(self.path_to_cache).open("wb") as cache_file:
             cache_file.write(pickled_content)
 
     def resolve_modification_dates(
@@ -100,7 +98,7 @@ class FileDependencyManager:
                 # its modification time. os.path.isfile() and
                 # os.path.getmtime() would call stat() twice.
                 try:
-                    path_stat: Optional[os.stat_result] = os.stat(path)
+                    path_stat: Optional[os.stat_result] = Path(path).stat()
                 except OSError:
                     path_stat = None
                 modification_times[path] = (

@@ -2,23 +2,27 @@
 @relation(SDOC-SRS-56, scope=file)
 """
 
-from strictdoc.helpers.mid import MID
+from typing import TYPE_CHECKING
+
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.end2end_test_setup import End2EndTestSetup
-from tests.end2end.helpers.screens.document.form_edit_grammar import (
-    Form_EditGrammar,
-)
-from tests.end2end.helpers.screens.document.form_edit_grammar_elements import (
-    Form_EditGrammarElements,
-)
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from strictdoc.helpers.mid import MID
+    from tests.end2end.helpers.screens.document.form_edit_grammar import (
+        Form_EditGrammar,
+    )
+    from tests.end2end.helpers.screens.document.form_edit_grammar_elements import (
+        Form_EditGrammarElements,
+    )
+
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(

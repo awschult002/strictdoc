@@ -55,8 +55,9 @@ def create_files(root: Path, *paths: str) -> None:
 
 def make_folders_old(root: Path) -> None:
     """
-    Move the mtimes of all folders out of the window in which the cache does
-    not trust a folder.
+    Move the mtimes of all folders out of the distrust window of the cache.
+
+    In this window, the cache does not trust a folder.
     """
     old_time = time.time() - OLD_SECONDS
     for folder_path_, _, _ in os.walk(root / "project"):
@@ -105,6 +106,8 @@ def test_02_added_and_removed_files_are_found(tmp_path: Path) -> None:
 
 def test_03_recent_folder_is_scanned_again(tmp_path: Path) -> None:
     """
+    Check that a recently changed folder is scanned again.
+
     A file system with coarse timestamps can keep the mtime of a folder when
     a file is added right after the scan. A folder with an mtime close to
     the time the cache was written is scanned again.
@@ -127,10 +130,10 @@ def test_04_file_that_turns_binary_is_skipped(tmp_path: Path) -> None:
     assert assert_same_as_without_cache(tmp_path) == ["src/a.py", "src/b.py"]
 
     folder = tmp_path / "project" / "src"
-    folder_stat = os.stat(folder)
+    folder_stat = folder.stat()
     (folder / "b.py").write_bytes(b"binary\x00content")
     # Writing a file keeps the mtime of its folder.
-    assert os.stat(folder).st_mtime_ns == folder_stat.st_mtime_ns
+    assert folder.stat().st_mtime_ns == folder_stat.st_mtime_ns
 
     assert assert_same_as_without_cache(tmp_path) == ["src/a.py"]
 
@@ -147,15 +150,15 @@ def test_05_folder_with_symlink_is_never_reused(tmp_path: Path) -> None:
     assert "src/link.py" in assert_same_as_without_cache(tmp_path)
 
     (path_to_cache,) = (tmp_path / "cache" / "file_listing").glob("*")
-    with open(path_to_cache, "rb") as cache_file:
-        cached_folders = pickle.load(cache_file)["folders"]
+    with Path(path_to_cache).open("rb") as cache_file:
+        cached_folders = pickle.load(cache_file)["folders"]  # noqa: S301
     assert str(tmp_path / "project" / "src") not in cached_folders
     assert str(tmp_path / "project" / "targets") in cached_folders
 
     # The link now points to a folder, and the folder of the link keeps its
     # mtime.
     folder = tmp_path / "project" / "src"
-    folder_stat = os.stat(folder)
+    folder_stat = folder.stat()
     link.unlink()
     link.symlink_to(tmp_path / "project" / "targets" / "folder")
     os.utime(folder, ns=(folder_stat.st_atime_ns, folder_stat.st_mtime_ns))

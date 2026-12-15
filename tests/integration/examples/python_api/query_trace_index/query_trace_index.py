@@ -1,6 +1,8 @@
 """
-This script is a Python API example for StrictDoc that demonstrates a typical
-user task of querying the contents of the SDoc trace index.
+The script is a Python API example for StrictDoc.
+
+The script demonstrates a typical user task of querying the contents of the
+SDoc trace index.
 
 The task is as follows:
 
@@ -23,6 +25,7 @@ Collect all hardware modules for all requirements linked to a single SG.
 import re
 import sys
 from pathlib import Path
+from typing import List, Union
 
 from strictdoc.api import (
     DocumentTreeError,
@@ -35,7 +38,7 @@ from strictdoc.api import (
 )
 
 
-def alphanumeric_sort_key(s: str):
+def alphanumeric_sort_key(s: str) -> List[Union[int, str]]:
     """
     Sorting key for alphanumeric sorting of elements.
     """
@@ -44,7 +47,7 @@ def alphanumeric_sort_key(s: str):
             for part in re.split(r"(\d+)", s)]
 
 
-def main():
+def main() -> None:
     cwd = str(Path.cwd())
 
     project_config = ProjectConfig(input_paths=[cwd])
@@ -60,7 +63,7 @@ def main():
             )
         )
     except DocumentTreeError as exc:
-        print(exc.to_print_message())  # noqa: T201
+        print(exc.to_print_message())
         sys.exit(1)
 
     safety_goals_document = traceability_index.get_document_by_title(

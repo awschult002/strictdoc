@@ -1,9 +1,10 @@
 import os
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 from threading import Thread
 from types import TracebackType
-from typing import Optional, Type
+from typing import Any, Optional, Type
 
 from typing_extensions import Self
 
@@ -16,16 +17,18 @@ def write_drawio_strictdoc_config(
     path_to_project: str, option_name: str, option_value: str
 ) -> str:
     """
-    Writes a strictdoc_config.py with the default features, the DRAWIO
-    feature, and the option that names the editor, drawio_url or
-    drawio_path. Returns the path of the file.
+    Write a strictdoc_config.py with the DRAWIO feature.
+
+    The file has the default features, the DRAWIO feature, and the option
+    that names the editor, drawio_url or drawio_path. Return the path of the
+    file.
 
     The value is written with repr(), which escapes the backslashes of a
     Windows path. Without it, Python reads them as escape sequences when it
     loads the config.
     """
     path_to_config = os.path.join(path_to_project, "strictdoc_config.py")
-    with open(path_to_config, "w", encoding="utf8") as config_file:
+    with Path(path_to_config).open("w", encoding="utf8") as config_file:
         config_file.write(
             "from strictdoc.core.project_config import (\n"
             "    ProjectConfig,\n"
@@ -46,15 +49,16 @@ def write_drawio_strictdoc_config(
 
 
 class _QuietHandler(SimpleHTTPRequestHandler):
-    def log_message(self, format, *args) -> None:  # noqa: A002, ARG002
+    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         pass
 
 
 class FakeDrawioServer:
     """
-    Serves a test double of the draw.io editor (fake_drawio/index.html) on
-    a free port of its own. The editor has another origin than the
-    StrictDoc server, the same as the real draw.io editor.
+    Serve a test double of the draw.io editor on a free port of its own.
+
+    The test double is fake_drawio/index.html. The editor has another origin
+    than the StrictDoc server, the same as the real draw.io editor.
     """
 
     def __init__(self) -> None:
@@ -69,8 +73,9 @@ class FakeDrawioServer:
 
     def write_strictdoc_config(self, path_to_project: str) -> str:
         """
-        Writes a strictdoc_config.py with the address of this editor (see
-        write_drawio_strictdoc_config()).
+        Write a strictdoc_config.py with the address of this editor.
+
+        See write_drawio_strictdoc_config().
         """
         return write_drawio_strictdoc_config(
             path_to_project, "drawio_url", self.get_url()

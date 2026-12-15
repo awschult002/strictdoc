@@ -3,6 +3,7 @@
 """
 
 import os
+from pathlib import Path
 
 from selenium.webdriver.common.by import By
 
@@ -27,7 +28,7 @@ from tests.end2end.server import SDocTestServer
 
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
         sandbox = test_setup.path_to_sandbox
 
@@ -78,9 +79,9 @@ class Test(E2ECase):
                 "\n"
                 "More text.\n"
             )
-            assert os.path.isfile(
+            assert Path(
                 os.path.join(sandbox, "_assets/diagram-1.drawio.svg")
-            )
+            ).is_file()
 
             screen_table.do_save_inline_cell_by_outside_click()
             screen_table.wait_for_cell_save_applied(node_mid, "STATEMENT")

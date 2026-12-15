@@ -15,7 +15,6 @@ from typing import (
 )
 
 from strictdoc.core.document_meta import DocumentMeta
-from strictdoc.formats.sdoc.document_reference import DocumentReference
 from strictdoc.formats.sdoc.models.document_config import DocumentConfig
 from strictdoc.formats.sdoc.models.document_grammar import (
     DocumentGrammar,
@@ -49,6 +48,7 @@ if TYPE_CHECKING:
     from strictdoc.formats.markdown.metadata_layout import (
         MarkdownMetadataLayout,
     )
+    from strictdoc.formats.sdoc.document_reference import DocumentReference
 
 
 SearchIndexData = Tuple[Dict[str, Tuple[str, ...]], Dict[str, Dict[str, str]]]
@@ -99,7 +99,8 @@ class SDocDocumentSearchIndex:
     def _get_data(self) -> SearchIndexData:
         if self._data is None:
             assert self._pickled_data is not None
-            self._data = pickle.loads(self._pickled_data)
+            # The data comes from pickle.dumps() of this class.
+            self._data = pickle.loads(self._pickled_data)  # noqa: S301
         return self._data
 
     def __getstate__(self) -> Dict[str, bytes]:
@@ -117,7 +118,8 @@ class SDocDocumentSearchIndex:
         # earlier search index class instead. pickle_load() treats an
         # AttributeError as a cache miss, so the document is parsed again.
         if "pickled_data" not in state:
-            raise AttributeError("pickled_data")
+            msg = "pickled_data"
+            raise AttributeError(msg)
         self._data = None
         self._pickled_data = state["pickled_data"]
 
@@ -218,10 +220,12 @@ class SDocDocument(SDocDocumentIF):
             if isinstance(node, SDocDocumentFromFileIF):
                 yield from node.iterate_nodes(element_type)
 
-            if isinstance(node, SDocNodeIF):
-                if node.node_type != "TEXT":
-                    if element_type is None or node.node_type == element_type:
-                        yield node
+            if (
+                isinstance(node, SDocNodeIF)
+                and node.node_type != "TEXT"
+                and (element_type is None or node.node_type == element_type)
+            ):
+                yield node
 
             task_list.extend(node.section_contents)
 
@@ -232,7 +236,7 @@ class SDocDocument(SDocDocumentIF):
         self, element_type: str, field_name: str
     ) -> List[str]:
         """
-        Returns the list of existing options for a tag field in this document.
+        Return the list of existing options for a tag field in this document.
         """
         option_set: OrderedSet[str] = OrderedSet()
 
@@ -269,15 +273,17 @@ class SDocDocument(SDocDocumentIF):
     @property
     def node_type(self) -> str:
         """
-        This is used in UI only for included documents that are rendered as
-        SECTIONS.
+        Return the node type of an included document.
+
+        The UI uses this property only for included documents that are
+        rendered as SECTIONS.
         """
         assert self.document_is_included()
         return "SECTION"
 
     def get_display_node_type(self) -> str:
         """
-        This is only used for validation messages.
+        Return the node type for validation messages only.
         """
         return "Document"
 
@@ -381,7 +387,7 @@ class SDocDocument(SDocDocumentIF):
         self, element_type: str, field_name: str
     ) -> GrammarElementField:
         """
-        Returns the GrammarElementField for a field of a [element_type] in this document.
+        Return the GrammarElementField for a field of a [element_type] in this document.
         """
         grammar: DocumentGrammar = assert_cast(self.grammar, DocumentGrammar)
         element: GrammarElement = grammar.elements_by_type[element_type]
@@ -392,7 +398,7 @@ class SDocDocument(SDocDocumentIF):
         self, element_type: str, field_name: str
     ) -> List[str]:
         """
-        Returns the list of valid options for a Single/MultiChoice field in this document.
+        Return the list of valid options for a Single/MultiChoice field in this document.
         """
         field: GrammarElementField = self.get_grammar_element_field_for(
             element_type, field_name
@@ -410,7 +416,8 @@ class SDocDocument(SDocDocumentIF):
         if isinstance(field, GrammarElementFieldTag):
             return self.collect_options_for_tag(element_type, field_name)
 
-        raise AssertionError(f"Must not reach here: {field}")
+        msg = f"Must not reach here: {field}"
+        raise AssertionError(msg)
 
     def build_search_index(self) -> None:
         """
@@ -436,8 +443,9 @@ class SDocDocument(SDocDocumentIF):
 
             node_dict = {}
 
-            node_dict["MID"] = node.reserved_mid.get_string_value()
-            map_nodes_by_mid[node.reserved_mid.get_string_value()] = node_dict
+            mid = node.reserved_mid.get_string_value()
+            node_dict["MID"] = mid
+            map_nodes_by_mid[mid] = node_dict
 
             for (
                 field_name_,
@@ -451,19 +459,11 @@ class SDocDocument(SDocDocumentIF):
                 tokens = set(tokenize(requirement_field_value))
                 for token in tokens:
                     if len(token) > 1:
-                        document_index[token].add(
-                            node.reserved_mid.get_string_value()
-                        )
-
+                        # The prefixes and suffixes include the whole token,
+                        # so every set holds the plain string MID only.
                         for i in range(len(token)):
-                            token_incremental = token[: i + 1]
-                            document_index[token_incremental].add(
-                                node.reserved_mid
-                            )
-                            token_deincremental = token[i:]
-                            document_index[token_deincremental].add(
-                                node.reserved_mid
-                            )
+                            document_index[token[: i + 1]].add(mid)
+                            document_index[token[i:]].add(mid)
 
         self.search_index = SDocDocumentSearchIndex(
             {token_: tuple(mids_) for token_, mids_ in document_index.items()},

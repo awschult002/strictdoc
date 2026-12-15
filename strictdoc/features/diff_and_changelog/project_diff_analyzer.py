@@ -3,9 +3,7 @@
 import hashlib
 import statistics
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
-
-from markupsafe import Markup
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Set, Tuple, Union
 
 from strictdoc.core.document_iterator import SDocDocumentIterator
 from strictdoc.core.traceability_index import TraceabilityIndex
@@ -28,6 +26,9 @@ from strictdoc.formats.sdoc.models.reference import (
 from strictdoc.helpers.cast import assert_cast, assert_optional_cast
 from strictdoc.helpers.diff import get_colored_html_diff_string, similar
 from strictdoc.helpers.mid import MID
+
+if TYPE_CHECKING:
+    from markupsafe import Markup
 
 
 def calculate_similarity(lhs: SDocNode, rhs: SDocNode) -> float:
@@ -109,12 +110,13 @@ class ProjectTreeDiffStats:
         if other_requirement is None:
             return False
         for reference_ in other_requirement.relations:
-            if isinstance(reference_, (ParentReqReference, ChildReqReference)):
-                if (
-                    reference_.ref_uid == relation_uid
-                    and reference_.role == relation_role
-                ):
-                    return True
+            if isinstance(
+                reference_, (ParentReqReference, ChildReqReference)
+            ) and (
+                reference_.ref_uid == relation_uid
+                and reference_.role == relation_role
+            ):
+                return True
         return False
 
     def find_requirement(self, requirement: SDocNode) -> Optional[SDocNode]:
@@ -201,13 +203,12 @@ class ChangeStats:
         all_node_changes_bucket = self._node_counter.get(node_type)
         if all_node_changes_bucket is None:
             return None
-        this_node_type_changes_bucket = all_node_changes_bucket.get(
-            ChangeType.REQUIREMENT
-        )
-        return this_node_type_changes_bucket
+        return all_node_changes_bucket.get(ChangeType.REQUIREMENT)
 
     def get_changes_requirements_stats_string(self, node_type: str) -> str:
         """
+        Return the change counts of the nodes of a type.
+
         Example: 2 removed, 1 modified, 2 added.
         """
         change_components = []
@@ -691,7 +692,7 @@ class ChangeStats:
         assert isinstance(requirement, SDocNode)
         assert isinstance(other_requirement, SDocNode)
 
-        changes = []
+        changes: List[RequirementFieldChange] = []
 
         changed_fields: Dict[SDocNodeField, None] = dict.fromkeys(
             requirement.ordered_fields_lookup.get("COMMENT", []), None
@@ -701,26 +702,26 @@ class ChangeStats:
         )
 
         if len(changed_fields) == 0 or len(changed_other_fields) == 0:
-            for changed_field_ in changed_fields:
-                changes.append(
-                    RequirementFieldChange(
-                        field_name="COMMENT",
-                        lhs_field=changed_field_,
-                        rhs_field=None,
-                        left_diff=None,
-                        right_diff=None,
-                    )
+            changes.extend(
+                RequirementFieldChange(
+                    field_name="COMMENT",
+                    lhs_field=changed_field_,
+                    rhs_field=None,
+                    left_diff=None,
+                    right_diff=None,
                 )
-            for changed_other_field_ in changed_other_fields:
-                changes.append(
-                    RequirementFieldChange(
-                        field_name="COMMENT",
-                        lhs_field=None,
-                        rhs_field=changed_other_field_,
-                        left_diff=None,
-                        right_diff=None,
-                    )
+                for changed_field_ in changed_fields
+            )
+            changes.extend(
+                RequirementFieldChange(
+                    field_name="COMMENT",
+                    lhs_field=None,
+                    rhs_field=changed_other_field_,
+                    left_diff=None,
+                    right_diff=None,
                 )
+                for changed_other_field_ in changed_other_fields
+            )
             return changes
 
         similarities: List[Tuple[float, SDocNodeField, SDocNodeField]] = []
@@ -778,26 +779,26 @@ class ChangeStats:
             del changed_other_fields[changed_other_field_]
 
         # Iterate over remaining fields.
-        for changed_field_ in changed_fields:
-            changes.append(
-                RequirementFieldChange(
-                    field_name="COMMENT",
-                    lhs_field=changed_field_,
-                    rhs_field=None,
-                    left_diff=None,
-                    right_diff=None,
-                )
+        changes.extend(
+            RequirementFieldChange(
+                field_name="COMMENT",
+                lhs_field=changed_field_,
+                rhs_field=None,
+                left_diff=None,
+                right_diff=None,
             )
-        for changed_other_field_ in changed_other_fields:
-            changes.append(
-                RequirementFieldChange(
-                    field_name="COMMENT",
-                    lhs_field=None,
-                    rhs_field=changed_other_field_,
-                    left_diff=None,
-                    right_diff=None,
-                )
+            for changed_field_ in changed_fields
+        )
+        changes.extend(
+            RequirementFieldChange(
+                field_name="COMMENT",
+                lhs_field=None,
+                rhs_field=changed_other_field_,
+                left_diff=None,
+                right_diff=None,
             )
+            for changed_other_field_ in changed_other_fields
+        )
 
         return changes
 
@@ -825,7 +826,9 @@ class ProjectDiffAnalyzer:
 
         document_iterator = SDocDocumentIterator(document)
 
-        map_nodes_to_hashers: Dict[Any, Any] = {document: hashlib.md5()}
+        map_nodes_to_hashers: Dict[Any, Any] = {
+            document: hashlib.md5(usedforsecurity=False)
+        }
 
         if document.mid_permanent:
             document_tree_stats.map_mid_to_nodes[document.reserved_mid] = (
@@ -847,7 +850,7 @@ class ProjectDiffAnalyzer:
                     document_tree_stats.map_uid_to_nodes[node.reserved_uid] = (
                         node
                     )
-                hasher = hashlib.md5()
+                hasher = hashlib.md5(usedforsecurity=False)
                 hasher.update(node.title.encode("utf-8"))
                 map_nodes_to_hashers[node] = hasher
 
@@ -857,7 +860,7 @@ class ProjectDiffAnalyzer:
                         node
                     )
 
-                hasher = hashlib.md5()
+                hasher = hashlib.md5(usedforsecurity=False)
                 for (
                     field_name_,
                     field_values_,
@@ -899,7 +902,7 @@ class ProjectDiffAnalyzer:
 
                 map_nodes_to_hashers[node] = hasher
             else:
-                raise AssertionError(node)
+                raise TypeError(node)
 
         for node_, _ in document_iterator.all_content(print_fragments=True):
             node_md5 = map_nodes_to_hashers[node_].hexdigest().encode("utf-8")

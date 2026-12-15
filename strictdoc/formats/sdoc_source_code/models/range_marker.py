@@ -37,9 +37,9 @@ class RangeMarker:
         # TODO: Improve description.
         # For Begin ranges:
         #   ng_range_line_begin == ng_source_line_begin  # noqa: ERA001
-        #   ng_range_line_end == ng_source_line_begin of the End marker  # noqa: ERA001, E501
+        #   ng_range_line_end == ng_source_line_begin of the End marker  # noqa: E501
         # For End ranges:
-        #   ng_range_line_begin == ng_range_line_begin of the Begin marker  # noqa: ERA001, E501
+        #   ng_range_line_begin == ng_range_line_begin of the Begin marker  # noqa: E501
         #   ng_range_line_end == ng_source_line_begin  # noqa: ERA001
         self.ng_range_line_begin: Optional[int] = None
         self.ng_range_line_end: Optional[int] = None
@@ -118,7 +118,7 @@ class ForwardFileMarker(ForwardRangeMarker):
     def __init__(
         self, reqs_objs: List[Req], role: Optional[str] = None
     ) -> None:
-        super().__init__(True, reqs_objs, role)
+        super().__init__(start_or_end=True, reqs_objs=reqs_objs, role=role)
 
     def get_description(self) -> Optional[str]:
         return "entire file"

@@ -7,7 +7,9 @@ from tests.end2end.helpers.screens.document.form_edit_requirement import (
 
 
 class AddNode_Menu:  # pylint: disable=invalid-name
-    """Drop-down list of links to add nodes."""
+    """
+    Drop-down list of links to add nodes.
+    """
 
     def __init__(self, test_case: BaseCase, node_xpath: str) -> None:
         assert isinstance(test_case, BaseCase)
@@ -15,7 +17,7 @@ class AddNode_Menu:  # pylint: disable=invalid-name
         self.test_case: BaseCase = test_case
         self.node_xpath: str = node_xpath
 
-    # base actions
+    # Base actions.
 
     def assert_node_menu(self) -> None:
         self.test_case.assert_element_visible(  # ?????????
@@ -23,7 +25,7 @@ class AddNode_Menu:  # pylint: disable=invalid-name
             by=By.XPATH,
         )
 
-    # asserts
+    # Asserts.
 
     def assert_node_has_action_add_requirement_above(self) -> None:
         self.test_case.assert_element_present(
@@ -49,9 +51,9 @@ class AddNode_Menu:  # pylint: disable=invalid-name
             '//*[@data-testid="node-add-section-child-action"]'
         )
 
-    # Add requirement
+    # Add requirement.
 
-    # From ROOT
+    # From ROOT.
     def do_node_add_requirement_first(self) -> Form_EditRequirement:
         self.test_case.click(
             selector=(
@@ -84,7 +86,7 @@ class AddNode_Menu:  # pylint: disable=invalid-name
         )
         return Form_EditRequirement(self.test_case)
 
-    # From Node
+    # From Node.
     def do_node_add_requirement_above(self) -> Form_EditRequirement:
         self.test_case.click(
             selector=(

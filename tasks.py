@@ -12,6 +12,7 @@ import invoke
 from invoke import task
 
 from developer.git.commit_validator import (
+    is_github_ci,
     validate_commits_locally_or_ci,
 )
 from strictdoc import __version__
@@ -32,7 +33,8 @@ from tools.server_check import free_strictdoc_port
 # seems to work.
 # FIXME: If you are a Windows user and expert, please advise on how to do this
 # properly.
-sys.stdout = open(1, "w", encoding="utf-8", closefd=False, buffering=1)
+# The file stays open as stdout, so it cannot use a with statement.
+sys.stdout = open(1, "w", encoding="utf-8", closefd=False, buffering=1)  # noqa: SIM115
 
 STRICTDOC_TMP_DIR = os.path.join(tempfile.gettempdir(), "strictdoc_tmp_dir")
 TEST_REPORTS_DIR = "build/test_reports"
@@ -84,13 +86,13 @@ class UvEnvironment(str, Enum):
 
 
 def run_invoke(
-    context,
-    cmd,
+    context: invoke.Context,
+    cmd: str,
     environment: Optional[dict] = None,
     pty: bool = False,
     warn: bool = False,
 ) -> invoke.runners.Result:
-    def one_line_command(string):
+    def one_line_command(string: str) -> str:
         return re.sub("\\s+", " ", string).strip()
 
     return context.run(
@@ -133,7 +135,7 @@ def uv_venv_python(environment_type: UvEnvironment) -> str:
 
 
 def run_invoke_with_uv(
-    context,
+    context: invoke.Context,
     environment_type: UvEnvironment,
     command: str,
     environment: Optional[Dict] = None,
@@ -177,7 +179,7 @@ def run_invoke_with_uv(
 
 
 @task(default=True)
-def list_tasks(context):
+def list_tasks(context: invoke.Context) -> None:
     list_command = """
         invoke --list
     """
@@ -185,7 +187,7 @@ def list_tasks(context):
 
 
 @task
-def clean(context):
+def clean(context: invoke.Context) -> None:
     # https://unix.stackexchange.com/a/689930/77389
     clean_command = r"""
         rm -rf output/ &&
@@ -195,10 +197,15 @@ def clean(context):
 
 
 @task(aliases=["s"])
-def server(context, input_path=".", config=None, port=None):
-    assert os.path.isdir(input_path), input_path
+def server(
+    context: invoke.Context,
+    input_path: str = ".",
+    config: Optional[str] = None,
+    port: Optional[str] = None,
+) -> None:
+    assert Path(input_path).is_dir(), input_path
     if config is not None:
-        assert os.path.isfile(config), config
+        assert Path(config).is_file(), config
     config_argument = f"--config {config}" if config is not None else ""
     port_argument = f"--port {port}" if port is not None else ""
 
@@ -233,8 +240,12 @@ def server(context, input_path=".", config=None, port=None):
 
 
 @task(aliases=["scs"])
-def screencast_server(context, focus=None, edit=False):
+def screencast_server(
+    context: invoke.Context, focus: Optional[str] = None, edit: bool = False
+) -> None:
     """
+    Start a manual dev server for the tests/screencast scenarios.
+
     Manual dev server for tests/screencast scenarios: starts StrictDoc on a
     scenario's project (the shared demo fixture by default, or another
     scenario's project via --focus), for inspecting it in the browser.
@@ -256,7 +267,7 @@ def screencast_server(context, focus=None, edit=False):
 
 
 @task(aliases=["d"])
-def docs(context):
+def docs(context: invoke.Context) -> None:
     run_invoke_with_uv(
         context,
         UvEnvironment.DOCUMENTATION,
@@ -271,7 +282,9 @@ def docs(context):
 
 
 @task(clean, aliases=["tus"])
-def test_unit_server(context, focus=None):
+def test_unit_server(
+    context: invoke.Context, focus: Optional[str] = None
+) -> None:
     focus_argument = f"-k {focus}" if focus is not None else ""
 
     Path(TEST_REPORTS_DIR).mkdir(parents=True, exist_ok=True)
@@ -298,7 +311,7 @@ def test_unit_server(context, focus=None):
 
 
 @task(test_unit_server, aliases=["tusc"])
-def test_unit_server_report(context):
+def test_unit_server_report(context: invoke.Context) -> None:
     cwd = str(Path.cwd())
 
     path_to_coverage_file = f"{cwd}/build/coverage/unit_server/.coverage"
@@ -316,19 +329,19 @@ def test_unit_server_report(context):
 
 @task(aliases=["te"])
 def test_end2end(
-    context,
+    context: invoke.Context,
     *,
-    focus=None,
-    exit_first=False,
-    parallelize=False,
+    focus: Optional[str] = None,
+    exit_first: bool = False,
+    parallelize: bool = False,
     workers: int = 4,
-    long_timeouts=False,
-    headless=False,
-    headed=False,
-    shard=None,
-    test_path=None,
+    long_timeouts: bool = False,
+    headless: bool = False,
+    headed: bool = False,
+    shard: Optional[str] = None,
+    test_path: Optional[str] = None,
     coverage: bool = False,
-):
+) -> None:
     """
     @relation(SDOC-SRS-46, scope=function)
 
@@ -424,8 +437,15 @@ def test_end2end(
 
 
 @task(aliases=["tsc"])
-def test_screencast(context, *, focus=None, record_video=False):
+def test_screencast(
+    context: invoke.Context,
+    *,
+    focus: Optional[str] = None,
+    record_video: bool = False,
+) -> None:
     """
+    Run the tests/screencast scenarios.
+
     Runs the tests/screencast scenarios: fast pass/fail checks by default,
     or (re)recording of the corresponding .webm videos with --record-video.
     """
@@ -450,9 +470,13 @@ def test_screencast(context, *, focus=None, record_video=False):
 
 
 @task(aliases=["scov"])
-def screencast_optimize_video(context, focus=None):
+def screencast_optimize_video(
+    context: invoke.Context, focus: Optional[str] = None
+) -> None:
     """
-    Converts recorded tests/screencast/output/*.webm into muted,
+    Convert the recorded screencast videos for the product website.
+
+    Convert recorded tests/screencast/output/*.webm into muted,
     web-optimized .webm (VP9) and .mp4 (H.264) pairs under
     tests/screencast/output/web/, ready to hand off to the product website.
 
@@ -468,7 +492,13 @@ def screencast_optimize_video(context, focus=None):
 
 
 @task(aliases=["tu"])
-def test_unit(context, coverage=False, focus=None, path=None, output=False):
+def test_unit(
+    context: invoke.Context,
+    coverage: bool = False,
+    focus: Optional[str] = None,
+    path: Optional[str] = None,
+    output: bool = False,
+) -> None:
     """
     @relation(SDOC-SRS-44, scope=function)
     """
@@ -526,7 +556,7 @@ def test_unit(context, coverage=False, focus=None, path=None, output=False):
 
 
 @task(test_unit, aliases=["tuc"])
-def test_unit_report(context):
+def test_unit_report(context: invoke.Context) -> None:
     cwd = str(Path.cwd())
 
     path_to_coverage_file = f"{cwd}/build/coverage/unit/.coverage"
@@ -543,7 +573,7 @@ def test_unit_report(context):
 
 
 def get_path_to_test_chromedriver(
-    context, environment_type: UvEnvironment
+    context: invoke.Context, environment_type: UvEnvironment
 ) -> str:
     """
     Return the ChromeDriver for the HTML2PDF integration tests.
@@ -559,9 +589,7 @@ def get_path_to_test_chromedriver(
     if path_to_chromedriver_dir is not None:
         # NOTE: isfile() check does not work on GitHub Actions / Linux,
         #       the exists() check works.
-        assert os.path.exists(path_to_chromedriver_dir), (
-            path_to_chromedriver_dir
-        )
+        assert Path(path_to_chromedriver_dir).exists(), path_to_chromedriver_dir
         return os.path.join(
             path_to_chromedriver_dir,
             "chromedriver.exe" if os.name == "nt" else "chromedriver",
@@ -579,24 +607,24 @@ def get_path_to_test_chromedriver(
     match = re.search(r"ChromeDriver available at path: (.+)", result.stdout)
     assert match is not None, result.stdout
     path_to_chromedriver = match.group(1).strip()
-    assert os.path.isfile(path_to_chromedriver), path_to_chromedriver
+    assert Path(path_to_chromedriver).is_file(), path_to_chromedriver
     return path_to_chromedriver
 
 
 @task(clean, aliases=["ti"])
 def test_integration(
-    context,
+    context: invoke.Context,
     *,
-    focus=None,
-    debug=False,
-    no_parallelization=False,
-    fail_first=False,
-    coverage=False,
-    strictdoc=None,
-    html2pdf=False,
-    shard=None,
-    environment=UvEnvironment.CHECK,
-):
+    focus: Optional[str] = None,
+    debug: bool = False,
+    no_parallelization: bool = False,
+    fail_first: bool = False,
+    coverage: bool = False,
+    strictdoc: Optional[str] = None,
+    html2pdf: bool = False,
+    shard: Optional[str] = None,
+    environment: UvEnvironment = UvEnvironment.CHECK,
+) -> None:
     """
     @relation(SDOC-SRS-45, scope=function)
     """
@@ -634,7 +662,7 @@ def test_integration(
         else "--xunit-xml-output build/test_reports/tests_integration.lit.junit.xml"
     )
 
-    # Allow partitioning of integration and html2pdf tests
+    # Allow partitioning of integration and html2pdf tests.
     partition_opts = ""
     if shard is not None:
         match = re.match(r"([1-9][0-9]*)/([1-9][0-9]*)", shard)
@@ -711,7 +739,7 @@ def test_integration(
 
 
 @task
-def coverage_combine(context):
+def coverage_combine(context: invoke.Context) -> None:
     run_invoke_with_uv(
         context,
         UvEnvironment.CHECK,
@@ -749,7 +777,7 @@ def coverage_combine(context):
 
 
 @task
-def lint_ruff_format(context):
+def lint_ruff_format(context: invoke.Context) -> None:
     """
     @relation(SDOC-SRS-42, scope=function)
     """
@@ -780,7 +808,7 @@ def lint_ruff_format(context):
 
 
 @task(aliases=["lr"])
-def lint_ruff(context):
+def lint_ruff(context: invoke.Context) -> None:
     """
     @relation(SDOC-SRS-42, scope=function)
     """
@@ -795,7 +823,7 @@ def lint_ruff(context):
 
 
 @task(aliases=["lm"])
-def lint_mypy(context):
+def lint_mypy(context: invoke.Context) -> None:
     """
     @relation(SDOC-SRS-41, SDOC-SRS-43, scope=function)
     """
@@ -846,7 +874,7 @@ def lint_mypy(context):
 
 
 @task
-def lint_format_js(context):
+def lint_format_js(context: invoke.Context) -> None:
     # NOTE: Could not find the '--' equivalent for -w80.
     result: invoke.runners.Result = run_invoke_with_uv(
         context,
@@ -887,15 +915,107 @@ def lint_format_js(context):
 
 
 @task(aliases=["lc"])
-def lint_commit(context):  # noqa: ARG001
+def lint_commit(context: invoke.Context) -> None:  # noqa: ARG001
     try:
         validate_commits_locally_or_ci()
     except ValueError as e:
         raise invoke.exceptions.Exit(message=str(e), code=1) from None
 
 
+FIXIT_PATHS = (
+    "strictdoc/",
+    "developer/",
+    "docs/",
+    "tools/",
+    "tasks.py",
+    "strictdoc_config.py",
+    "tests/end2end/",
+    "tests/screencast/",
+    "tests/unit/",
+    "tests/unit_server/",
+)
+
+# A change to these files can change the Fixit result for any file.
+FIXIT_CONFIG_PATHS = ("developer/fixit/", "pyproject.toml")
+
+
+def get_fixit_changed_paths(context: invoke.Context) -> Optional[str]:
+    """
+    Return the Python files that a branch or a pull request changes.
+
+    Locally, the files are compared with origin/main, and uncommitted and
+    untracked files are included. On GitHub Actions, a pull request is
+    checked out as a merge commit. Its first parent is the base branch, so
+    the files are compared with that parent. The function returns None when
+    all files must be checked: when the base is not available, when the CI
+    run is not for a pull request, or when a Fixit rule or the Fixit
+    configuration has changed.
+    """
+
+    if is_github_ci():
+        if os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
+            print("lint-fixit: not a pull request, checking all files.")  # noqa: T201
+            return None
+        # HEAD~1 is the first parent. HEAD^1 is the same commit, but the
+        # Windows shell treats ^ as an escape character.
+        base_command = "git rev-parse HEAD~1"
+    else:
+        base_command = "git merge-base HEAD origin/main"
+
+    merge_base = context.run(base_command, hide=True, warn=True)
+    if merge_base is None or not merge_base.ok:
+        print("lint-fixit: base commit not found, checking all files.")  # noqa: T201
+        return None
+
+    changed = context.run(
+        f"git diff --name-only --diff-filter=d {merge_base.stdout.strip()}",
+        hide=True,
+    )
+    untracked = context.run(
+        "git ls-files --others --exclude-standard", hide=True
+    )
+    assert changed is not None
+    assert untracked is not None
+    changed_files = changed.stdout.splitlines() + untracked.stdout.splitlines()
+
+    if any(file_.startswith(FIXIT_CONFIG_PATHS) for file_ in changed_files):
+        print("lint-fixit: Fixit rules changed, checking all files.")  # noqa: T201
+        return None
+
+    changed_python_files = sorted(
+        {
+            file_
+            for file_ in changed_files
+            if file_.endswith(".py") and file_.startswith(FIXIT_PATHS)
+        }
+    )
+    return " ".join(f'"{file_}"' for file_ in changed_python_files)
+
+
 @task(aliases=["lf"])
-def lint_fixit(context, fix=False, auto=False, path="strictdoc/"):
+def lint_fixit(
+    context: invoke.Context,
+    fix: bool = False,
+    auto: bool = False,
+    everything: bool = False,
+    path: Optional[str] = None,
+) -> None:
+    # Fixit is slow, so by default only the changed files are checked.
+    # Use --everything to check all files, or --path to check given files.
+    # The [tool.fixit] section of pyproject.toml selects the rules.
+    # tests/integration/ is not checked: its Python files are mostly inputs
+    # of the integration tests, and one of them is not valid UTF-8 on
+    # purpose, which Fixit cannot read.
+    if path is None:
+        path = " ".join(FIXIT_PATHS)
+        if not everything:
+            changed_paths = get_fixit_changed_paths(context)
+            if changed_paths is not None:
+                if len(changed_paths) == 0:
+                    print("lint-fixit: no changed Python files to check.")  # noqa: T201
+                    return
+                path = changed_paths
+
     if fix:
         auto_argument = "--automatic" if auto else ""
         run_invoke_with_uv(
@@ -917,22 +1037,25 @@ def lint_fixit(context, fix=False, auto=False, path="strictdoc/"):
 
 
 @task(aliases=["l"])
-def lint(context):
+def lint(context: invoke.Context) -> None:
     lint_commit(context)
     lint_ruff_format(context)
     lint_ruff(context)
     lint_mypy(context)
+    lint_fixit(context)
 
 
 @task(aliases=["t"])
-def test(context, shard=None):
+def test(context: invoke.Context, shard: Optional[str] = None) -> None:
     test_unit(context)
     test_unit_server(context)
     test_integration(context, shard=shard)
 
 
 @task(aliases=["ta"])
-def test_all(context, coverage=False, headless=False):
+def test_all(
+    context: invoke.Context, coverage: bool = False, headless: bool = False
+) -> None:
     test_unit(context, coverage=coverage)
     test_unit_server(context)
     test_integration(context, coverage=coverage)
@@ -941,15 +1064,16 @@ def test_all(context, coverage=False, headless=False):
 
 
 @task(aliases=["c"])
-def check(context):
+def check(context: invoke.Context) -> None:
     lint(context)
     test(context)
 
 
 # https://github.com/github-changelog-generator/github-changelog-generator
-# gem install github_changelog_generator
+# Install with:
+#   gem install github_changelog_generator
 @task
-def changelog(context, github_token):
+def changelog(context: invoke.Context, github_token: str) -> None:
     # The alpha release tags are excluded from the changelog.
     command = f"""
         github_changelog_generator
@@ -962,7 +1086,7 @@ def changelog(context, github_token):
 
 
 @task
-def check_dead_links(context):
+def check_dead_links(context: invoke.Context) -> None:
     run_invoke_with_uv(
         context,
         UvEnvironment.CHECK,
@@ -1064,7 +1188,7 @@ def check_dead_links(context):
 
 
 @task
-def release_local(context):
+def release_local(context: invoke.Context) -> None:
     run_invoke(
         context,
         """
@@ -1104,9 +1228,15 @@ def release_local(context):
 
 
 @task
-def release(context, test_pypi=False, username=None, password=None):
+def release(
+    context: invoke.Context,
+    test_pypi: bool = False,
+    username: Optional[str] = None,
+    password: Optional[str] = None,
+) -> None:
     """
-    A release can be made to PyPI or test package index (TestPyPI):
+    Make a release to PyPI or test package index (TestPyPI):
+
     https://pypi.org/project/strictdoc/
     https://test.pypi.org/project/strictdoc/
     """
@@ -1176,7 +1306,11 @@ def release(context, test_pypi=False, username=None, password=None):
 
 
 @task
-def release_pyinstaller(context, output_dir="/tmp/strictdoc"):
+def release_pyinstaller(
+    # The release task writes the build to a fixed folder on purpose.
+    context: invoke.Context,
+    output_dir: str = "/tmp/strictdoc",  # noqa: S108
+) -> None:
     """
     Build a onedir StrictDoc binary with PyInstaller and zip it.
 
@@ -1250,7 +1384,7 @@ def release_pyinstaller(context, output_dir="/tmp/strictdoc"):
 
 
 @task
-def watch(context, sdocs_path="."):
+def watch(context: invoke.Context, sdocs_path: str = ".") -> None:
     strictdoc_command = f"""
         python -m strictdoc.cli.main
             export
@@ -1283,7 +1417,7 @@ def watch(context, sdocs_path="."):
 
 
 @task
-def run(context, command):
+def run(context: invoke.Context, command: str) -> None:
     run_invoke_with_uv(
         context,
         UvEnvironment.DEVELOPMENT,
@@ -1294,7 +1428,7 @@ def run(context, command):
 
 
 @task
-def nuitka(context):
+def nuitka(context: invoke.Context) -> None:
     html_template_data_options = get_nuitka_html_template_data_options()
     html_static_data_options = get_nuitka_html_static_data_options()
 
@@ -1322,7 +1456,7 @@ def nuitka(context):
 # https://github.com/jrfonseca/gprof2dot
 # pip install gprof2dot
 @task()
-def performance(context):
+def performance(context: invoke.Context) -> None:
     command = """
         python -m cProfile -o output/profile.prof
             -m strictdoc.cli.main export . --no-parallelization &&
@@ -1332,7 +1466,7 @@ def performance(context):
 
 
 @task(performance)
-def performance_snakeviz(context):
+def performance_snakeviz(context: invoke.Context) -> None:
     command = """
         snakeviz output/profile.prof
     """
@@ -1341,11 +1475,11 @@ def performance_snakeviz(context):
 
 @task(aliases=["bd"])
 def build_docker(
-    context,
+    context: invoke.Context,
     image: str = "strictdoc:latest",
     no_cache: bool = False,
-    source="pypi",
-):
+    source: str = "pypi",
+) -> None:
     no_cache_argument = "--no-cache" if no_cache else ""
     run_invoke(
         context,
@@ -1360,8 +1494,10 @@ def build_docker(
 
 @task(aliases=["rd"])
 def run_docker(
-    context, image: str = "strictdoc:latest", command: Optional[str] = None
-):
+    context: invoke.Context,
+    image: str = "strictdoc:latest",
+    command: Optional[str] = None,
+) -> None:
     command_argument = (
         f'/bin/bash -c "{command}"' if command is not None else ""
     )
@@ -1383,7 +1519,9 @@ def run_docker(
 
 
 @task(aliases=["td"])
-def test_docker(context, image: str = "strictdoc:latest"):
+def test_docker(
+    context: invoke.Context, image: str = "strictdoc:latest"
+) -> None:
     run_invoke(
         context,
         """
@@ -1396,10 +1534,10 @@ def test_docker(context, image: str = "strictdoc:latest"):
         command="strictdoc export --formats=html,html2pdf .",
     )
 
-    def check_file_owner(filepath):
+    def check_file_owner(filepath: str) -> bool:
         import pwd  # noqa: PLC0415
 
-        file_owner = pwd.getpwuid(os.stat(filepath).st_uid).pw_name
+        file_owner = pwd.getpwuid(Path(filepath).stat().st_uid).pw_name
         current_user = os.environ.get("USER", "")
         return file_owner == current_user
 
@@ -1409,21 +1547,20 @@ def test_docker(context, image: str = "strictdoc:latest"):
 
 
 @task(aliases=["q"])
-def qualification(context):
+def qualification(context: invoke.Context) -> None:
     test_all(context, coverage=True, headless=True)
     coverage_combine(context)
 
 
 @task()
-def drawio(context):
+def drawio(context: invoke.Context) -> None:
     if sys.platform == "darwin":
         path_to_drawio = "/Applications/draw.io.app/Contents/MacOS/draw.io"
     elif sys.platform.startswith("linux"):
         path_to_drawio = "drawio"
     else:
-        raise NotImplementedError(
-            "drawio task is supported only on macOS and Linux."
-        )
+        msg = "drawio task is supported only on macOS and Linux."
+        raise NotImplementedError(msg)
 
     artifacts = [
         (
@@ -1444,8 +1581,8 @@ def drawio(context):
         print(f"Copying: {path_to_drawio_} -> {path_to_png_}")  # noqa: T201
 
         # Basic safety for now to avoid writing wrong files.
-        assert os.path.isfile(path_to_drawio_), path_to_drawio_
-        assert os.path.isfile(path_to_png_), path_to_png_
+        assert Path(path_to_drawio_).is_file(), path_to_drawio_
+        assert Path(path_to_png_).is_file(), path_to_png_
 
         run_invoke(
             context,

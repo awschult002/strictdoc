@@ -10,7 +10,18 @@ import uuid
 from collections import defaultdict
 from mimetypes import guess_type
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional, Set, Tuple, Union
+from typing import (
+    TYPE_CHECKING,
+    Annotated,
+    Any,
+    Dict,
+    Iterator,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    Union,
+)
 from urllib.parse import quote, urlencode
 
 from fastapi import (
@@ -25,6 +36,7 @@ from fastapi import (
     Query as FastAPIQuery,
 )
 from starlette.background import BackgroundTask
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import FormData
 from starlette.requests import Request
 from starlette.responses import (
@@ -36,7 +48,6 @@ from starlette.responses import (
 )
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
-from strictdoc.core.analyzers.document_stats import DocumentTreeStats
 from strictdoc.core.analyzers.document_uid_analyzer import DocumentUIDAnalyzer
 from strictdoc.core.document_meta import DocumentMeta
 from strictdoc.core.document_tree import DocumentTree
@@ -187,6 +198,9 @@ from strictdoc.server.server_error_view_object import (
     ServerErrorViewObject,
 )
 
+if TYPE_CHECKING:
+    from strictdoc.core.analyzers.document_stats import DocumentTreeStats
+
 HTTP_STATUS_BAD_REQUEST = 400
 HTTP_STATUS_NOT_FOUND = 404
 HTTP_STATUS_PRECONDITION_FAILED = 412
@@ -295,9 +309,10 @@ DRAWIO_NAME_PATTERN = re.compile(r"^[\w-][\w.-]*$")
 
 def get_drawio_diagram_stem(reference_path: str) -> Optional[str]:
     """
-    Returns the reference path without the last extension, for example
-    "_assets/flow.drawio" for "_assets/flow.drawio.*", or None if the path
-    is not a diagram reference.
+    Return the reference path without the last extension.
+
+    For example, return "_assets/flow.drawio" for "_assets/flow.drawio.*".
+    Return None if the path is not a diagram reference.
 
     @relation(SDOC-LLR-227, scope=function)
     """
@@ -308,9 +323,10 @@ def get_drawio_diagram_stem(reference_path: str) -> Optional[str]:
 
 def find_free_drawio_name(folder: str, base: Optional[str] = None) -> str:
     """
-    Returns the first name that no diagram file in the folder uses:
-    "diagram-<number>" for a new diagram, or `base`, then "<base>-<number>",
-    for a diagram drawn on the image named `base`.
+    Return the first name that no diagram file in the folder uses.
+
+    The name is "diagram-<number>" for a new diagram. For a diagram drawn on
+    the image named `base`, the name is `base`, then "<base>-<number>".
     """
     number = 1
     while True:
@@ -319,7 +335,7 @@ def find_free_drawio_name(folder: str, base: Optional[str] = None) -> str:
         else:
             name = base if number == 1 else f"{base}-{number}"
         if not any(
-            os.path.exists(os.path.join(folder, f"{name}.drawio{extension_}"))
+            Path(os.path.join(folder, f"{name}.drawio{extension_}")).exists()
             for extension_ in DRAWIO_DIAGRAM_EXTENSIONS
         ):
             return name
@@ -328,9 +344,10 @@ def find_free_drawio_name(folder: str, base: Optional[str] = None) -> str:
 
 def resolve_path_in_directory(path: str, directory: str) -> Optional[str]:
     """
-    Returns the path with the symbolic links and ".." resolved if it is
-    inside the directory, or None. A path from a request can contain ".." or
-    a link that leads out of the directory.
+    Return the resolved path if it is inside the directory, or None.
+
+    The symbolic links and ".." are resolved first. A path from a request
+    can contain ".." or a link that leads out of the directory.
 
     The check is a prefix check of the resolved path, the form that static
     analysis (CodeQL) recognizes as a check of a path from a request.
@@ -428,7 +445,7 @@ def create_main_router(
         assert isinstance(document, SDocDocument)
 
         # Inhibit before writing so the watcher's debounce always fires into
-        # an already-suppressed state — no race window between write and hash.
+        # an already-suppressed state: no race window between write and hash.
         if document.meta is not None:
             document_watcher = getattr(app.state, "document_watcher", None)
             if document_watcher is not None:
@@ -808,7 +825,7 @@ def create_main_router(
         "/actions/document/create_requirement", response_class=Response
     )
     def create_requirement(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         request_dict: Dict[str, str] = dict(request_form_data)
         requirement_mid: str = request_dict["requirement_mid"]
@@ -1071,7 +1088,7 @@ def create_main_router(
 
     @write_router.post("/actions/document/update_requirement")
     def document__update_requirement(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         """
         @relation(SDOC-SRS-55, scope=function)
@@ -1324,7 +1341,7 @@ def create_main_router(
 
     @write_router.post("/actions/table/add_node")
     def table__add_node(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         request_dict = dict(request_form_data)
         context_document_mid = request_dict["context_document_mid"]
@@ -1540,7 +1557,7 @@ def create_main_router(
 
     @write_router.post("/actions/table/update_node_field")
     def table__update_node_field(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         request_dict = dict(request_form_data)
         node_mid_str: str = request_dict["node_mid"]
@@ -1706,7 +1723,7 @@ def create_main_router(
             export_action.traceability_index.get_parent_requirements(node)
             + export_action.traceability_index.get_children_requirements(node)
         )
-        # Nodes present in traceability but not declared on this node —
+        # Nodes present in traceability but not declared on this node:
         # derived connections (e.g. other nodes that reference this one as parent).
         derived_nodes = [
             req
@@ -1868,7 +1885,7 @@ def create_main_router(
             current_value = document.config.version or ""
         elif field_name == "CLASSIFICATION":
             current_value = document.config.classification or ""
-        else:  # PREFIX
+        else:  # PREFIX.
             current_value = document.config.requirement_prefix or ""
 
         output = env().render_template_as_markup(
@@ -1888,7 +1905,7 @@ def create_main_router(
         response_class=Response,
     )
     def table__update_document_config_field(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         request_dict: Dict[str, str] = dict(request_form_data)
         document_mid: str = request_dict["document_mid"]
@@ -1923,7 +1940,7 @@ def create_main_router(
             form_object.document_version = sanitized_value
         elif field_name == "CLASSIFICATION":
             form_object.document_classification = sanitized_value
-        else:  # PREFIX
+        else:  # PREFIX.
             form_object.document_requirement_prefix = sanitized_value
 
         try:
@@ -1949,7 +1966,7 @@ def create_main_router(
             display_value = document.config.version or ""
         elif field_name == "CLASSIFICATION":
             display_value = document.config.classification or ""
-        else:  # PREFIX
+        else:  # PREFIX.
             display_value = document.config.requirement_prefix or ""
 
         assert document.meta is not None
@@ -2077,7 +2094,7 @@ def create_main_router(
         response_class=Response,
     )
     def table__update_document_custom_meta(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         request_dict: Dict[str, str] = dict(request_form_data)
         document_mid: str = request_dict["document_mid"]
@@ -2318,7 +2335,7 @@ def create_main_router(
         "/actions/table/update_node_field_multiline", response_class=Response
     )
     def table__update_node_field_multiline(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         request_dict = dict(request_form_data)
         node_mid_str: str = request_dict["node_mid"]
@@ -2438,7 +2455,7 @@ def create_main_router(
         "/actions/table/update_node_comments", response_class=Response
     )
     def table__update_node_comments(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         request_dict = dict(request_form_data)
         node_mid_str: str = request_dict["requirement_mid"]
@@ -2501,12 +2518,12 @@ def create_main_router(
 
         rendered_comments: List[str] = []
         if "COMMENT" in node.ordered_fields_lookup:
-            for comment_field_ in node.ordered_fields_lookup["COMMENT"]:
-                rendered_comments.append(
-                    markup_renderer.render_node_field(
-                        DocumentType.DOCUMENT, comment_field_
-                    )
+            rendered_comments.extend(
+                markup_renderer.render_node_field(
+                    DocumentType.DOCUMENT, comment_field_
                 )
+                for comment_field_ in node.ordered_fields_lookup["COMMENT"]
+            )
 
         output = env().render_template_as_markup(
             "features/table/actions/update_node_comments/stream_update.jinja.html",
@@ -2523,7 +2540,7 @@ def create_main_router(
         "/actions/table/update_node_relations", response_class=Response
     )
     def table__update_node_relations(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         request_dict = dict(request_form_data)
         node_mid_str: str = request_dict["requirement_mid"]
@@ -2906,27 +2923,32 @@ def create_main_router(
         assert document.meta is not None
         assert project_config.input_paths is not None
         assert export_action.traceability_index.asset_manager is not None
-        requirement_mid = os.path.normpath(os.path.basename(requirement_mid))
+        # The os.path calls in this function, except for the file system
+        # calls below, only compute paths and do not block.
+        requirement_mid = os.path.normpath(Path(requirement_mid).name)  # noqa: ASYNC240
         if not re.match(r"^[a-fA-F0-9]{32}$", requirement_mid):
             raise HTTPException(
                 status_code=400, detail="Invalid requirement MID format"
             )
-        full_input_path = os.path.abspath(project_config.input_paths[0])
+        full_input_path = os.path.abspath(project_config.input_paths[0])  # noqa: ASYNC240
         path_to_doc_root_base = os.path.dirname(full_input_path)
         doc_assets_rel_path = (
             document.meta.input_doc_assets_dir_rel_path.relative_path
         )
 
-        assets_folder_full_path = os.path.normpath(
+        assets_folder_full_path = os.path.normpath(  # noqa: ASYNC240
             os.path.join(path_to_doc_root_base, doc_assets_rel_path)
         )
         asset_manager = export_action.traceability_index.asset_manager
 
         # @relation(SDOC-LLR-213, scope=range_start)
         mids_enabled = True
-        if hasattr(document, "config") and document.config is not None:
-            if document.config.enable_mid is not True:
-                mids_enabled = False
+        if (
+            hasattr(document, "config")
+            and document.config is not None
+            and document.config.enable_mid is not True
+        ):
+            mids_enabled = False
 
         asset_subfolder_name = resolve_uploaded_asset_subfolder(
             mids_enabled=mids_enabled,
@@ -2960,10 +2982,14 @@ def create_main_router(
             assets_folder_full_path
         ):
             raise HTTPException(status_code=400, detail="not allowed")
-        Path(assets_node_specific_subfolder).mkdir(parents=True, exist_ok=True)
+        await run_in_threadpool(
+            Path(assets_node_specific_subfolder).mkdir,
+            parents=True,
+            exist_ok=True,
+        )
 
         # And make sure that the asset manager tracks it...
-        rel_assets_path = os.path.relpath(
+        rel_assets_path = os.path.relpath(  # noqa: ASYNC240
             assets_folder_full_path, os.path.dirname(full_input_path)
         )
         has_assets_root = any(
@@ -2976,7 +3002,7 @@ def create_main_router(
                 relative_path=SDocRelativePath(rel_assets_path),
             )
 
-        # Process each uploaded file
+        # Process each uploaded file.
         uploaded_files_by_stem: dict[str, list[tuple[str, str]]] = defaultdict(
             list
         )
@@ -2990,7 +3016,7 @@ def create_main_router(
                 assets_node_specific_subfolder, rst_safe_filename
             )
             if not full_file_save_path.startswith(
-                os.path.abspath(assets_node_specific_subfolder)
+                os.path.abspath(assets_node_specific_subfolder)  # noqa: ASYNC240
             ):
                 raise HTTPException(status_code=400, detail="Invalid filename")
 
@@ -2999,8 +3025,9 @@ def create_main_router(
                 raise HTTPException(
                     status_code=400, detail="Image has no content"
                 )
-            with open(full_file_save_path, "wb") as buffer:
-                buffer.write(file_contents)
+            await run_in_threadpool(
+                Path(full_file_save_path).write_bytes, file_contents
+            )
 
             # Group uploaded filenames by stem before resolving wildcard pairs.
             stem, extension = os.path.splitext(rst_safe_filename)
@@ -3011,11 +3038,17 @@ def create_main_router(
         # Resolve Sphinx wildcard (.*) paths for the uploaded files.
         # @relation(SDOC-LLR-216, scope=range_start)
         existing_image_stems_to_ext_set: dict[str, set[str]] = defaultdict(set)
-        for sibling_path in Path(assets_node_specific_subfolder).iterdir():
-            sibling = sibling_path.name
-            full_path = os.path.join(assets_node_specific_subfolder, sibling)
-            if not os.path.isfile(full_path):
-                continue
+
+        def list_sibling_files() -> list[str]:
+            return [
+                sibling_path.name
+                for sibling_path in Path(
+                    assets_node_specific_subfolder
+                ).iterdir()
+                if sibling_path.is_file()
+            ]
+
+        for sibling in await run_in_threadpool(list_sibling_files):
             stem, extension = os.path.splitext(sibling)
             if extension.lower() in SUPPORTED_IMAGE_FORMATS:
                 existing_image_stems_to_ext_set[stem].add(extension.lower())
@@ -3041,7 +3074,7 @@ def create_main_router(
 
         # @relation(SDOC-LLR-216, scope=range_end)
 
-        # We need to re-export the assets to copy the new files to the output folder
+        # We need to re-export the assets to copy the new files to the output folder.
         html_generator.export_project_assets(
             traceability_index=export_action.traceability_index,
             export_output_html_root=project_config.export_output_html_root,
@@ -3105,9 +3138,11 @@ def create_main_router(
         document: SDocDocument, reference_path: str
     ) -> Tuple[str, str]:
         """
-        Returns the full paths of the SVG and PNG files of the diagram that
-        the reference path names. Both paths must be inside an assets folder
-        of the project, so a reference cannot read or write other files.
+        Return the full paths of the SVG and PNG files of a diagram.
+
+        The reference path names the diagram. Both paths must be inside an
+        assets folder of the project, so a reference cannot read or write
+        other files.
         """
         stem = get_drawio_diagram_stem(reference_path)
         if stem is None:
@@ -3124,8 +3159,9 @@ def create_main_router(
         document: SDocDocument, reference_path: str
     ) -> str:
         """
-        Returns the full path of a file that a reference in the document
-        names. The file must be inside an assets folder of the project.
+        Return the full path of a file that a reference in the document names.
+
+        The file must be inside an assets folder of the project.
         """
         assert document.meta is not None
         document_dir = os.path.dirname(document.meta.input_doc_full_path)
@@ -3147,8 +3183,9 @@ def create_main_router(
         document: SDocDocument, reference_path: str
     ) -> str:
         """
-        Returns the full path of an ordinary image to draw on. The image is
-        a file of a supported format in an assets folder.
+        Return the full path of an ordinary image to draw on.
+
+        The image is a file of a supported format in an assets folder.
         """
         if (
             Path(reference_path).suffix.lower() not in SUPPORTED_IMAGE_FORMATS
@@ -3163,7 +3200,9 @@ def create_main_router(
         node: Optional[SDocNode], document: SDocDocument, node_mid: str
     ) -> Tuple[str, str, str]:
         """
-        Returns the _assets folder of the document, the folder of the node's
+        Return the asset folders of a node.
+
+        Return the _assets folder of the document, the folder of the node's
         assets in it (the same folder that the image upload uses), and the
         path of the node folder for a reference in the document.
         """
@@ -3234,7 +3273,8 @@ def create_main_router(
         next_to: Optional[str] = None,
     ) -> JSONResponse:
         """
-        Returns a name for a new diagram that no diagram in its folder uses.
+        Return a name for a new diagram that no diagram in its folder uses.
+
         A new diagram goes into the folder of the node. With `next_to`, the
         diagram is drawn on this ordinary image and goes next to it, under
         the name of the image.
@@ -3265,10 +3305,11 @@ def create_main_router(
         node_mid: str, path: str, document_mid: Optional[str] = None
     ) -> JSONResponse:
         """
-        Returns the file of a diagram as a data URI that the draw.io editor
-        loads. When both files exist, the SVG file is the diagram. For an
-        ordinary image, returns the image, which the widget puts into a new
-        diagram.
+        Return the file of a diagram as a data URI.
+
+        The draw.io editor loads the data URI. When both files exist, the SVG
+        file is the diagram. For an ordinary image, returns the image, which
+        the widget puts into a new diagram.
 
         @relation(SDOC-LLR-231, scope=function)
         """
@@ -3276,14 +3317,14 @@ def create_main_router(
         _, document = find_drawio_node_and_document(node_mid, document_mid)
         if get_drawio_diagram_stem(path) is None:
             image_path = resolve_drawio_image_path(document, path)
-            if not os.path.isfile(image_path):
+            if not Path(image_path).is_file():
                 raise HTTPException(
                     status_code=404, detail="The image is not found."
                 )
             content_type = SUPPORTED_IMAGE_FORMATS[
                 Path(image_path).suffix.lower()
             ]
-            with open(image_path, "rb") as image_file:
+            with Path(image_path).open("rb") as image_file:
                 data = base64.b64encode(image_file.read()).decode("ascii")
             return JSONResponse(
                 content={"data": f"data:{content_type};base64,{data}"}
@@ -3292,8 +3333,8 @@ def create_main_router(
             resolve_drawio_diagram_paths(document, path),
             ("image/svg+xml", "image/png"),
         ):
-            if os.path.isfile(path_):
-                with open(path_, "rb") as diagram_file:
+            if Path(path_).is_file():
+                with Path(path_).open("rb") as diagram_file:
                     data = base64.b64encode(diagram_file.read()).decode("ascii")
                 return JSONResponse(
                     content={"data": f"data:{content_type_};base64,{data}"}
@@ -3304,14 +3345,14 @@ def create_main_router(
     async def drawio_save(
         svg: UploadFile,
         png: UploadFile,
-        node_mid: str = Form(...),
-        document_mid: Optional[str] = Form(None),
-        name: Optional[str] = Form(None),
-        path: Optional[str] = Form(None),
-        next_to: Optional[str] = Form(None),
+        node_mid: Annotated[str, Form()],
+        document_mid: Annotated[Optional[str], Form()] = None,
+        name: Annotated[Optional[str], Form()] = None,
+        path: Annotated[Optional[str], Form()] = None,
+        next_to: Annotated[Optional[str], Form()] = None,
     ) -> JSONResponse:
         """
-        Writes both files of a diagram.
+        Write both files of a diagram.
 
         - With `path`, the diagram exists: the files are written in place,
           and a missing file is added.
@@ -3371,13 +3412,17 @@ def create_main_router(
             if new_svg_path is None or new_png_path is None:
                 raise HTTPException(status_code=400, detail="not allowed")
             svg_path, png_path = new_svg_path, new_png_path
-            if os.path.exists(svg_path) or os.path.exists(png_path):
+            if await run_in_threadpool(
+                Path(svg_path).exists
+            ) or await run_in_threadpool(Path(png_path).exists):
                 raise HTTPException(
                     status_code=409,
                     detail=f"A diagram with the name {name} already exists.",
                 )
             if next_to is None:
-                Path(diagram_folder).mkdir(parents=True, exist_ok=True)
+                await run_in_threadpool(
+                    Path(diagram_folder).mkdir, parents=True, exist_ok=True
+                )
                 track_drawio_assets_folder(assets_folder)
             reference_path = (
                 f"{reference_folder}/{name}.drawio"
@@ -3389,10 +3434,12 @@ def create_main_router(
                 status_code=400, detail="Either a name or a path is required."
             )
 
-        with open(svg_path, "wb") as svg_file:
-            svg_file.write(contents["image/svg+xml"])
-        with open(png_path, "wb") as png_file:
-            png_file.write(contents["image/png"])
+        await run_in_threadpool(
+            Path(svg_path).write_bytes, contents["image/svg+xml"]
+        )
+        await run_in_threadpool(
+            Path(png_path).write_bytes, contents["image/png"]
+        )
 
         # Copy the new files to the output folder, so the server shows them.
         html_generator.export_project_assets(
@@ -3403,7 +3450,7 @@ def create_main_router(
 
     @write_router.post("/actions/document/move_node", response_class=Response)
     def move_node(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         """
         @relation(SDOC-SRS-92, scope=function)
@@ -3742,7 +3789,9 @@ def create_main_router(
     @write_router.post(
         "/actions/project_index/save_project_title", response_class=Response
     )
-    def save_project_title(project_title: str = Form("")) -> Response:
+    def save_project_title(
+        project_title: Annotated[str, Form()] = "",
+    ) -> Response:
         error_object = ErrorObject()
 
         new_title = project_title.strip() if project_title is not None else ""
@@ -3772,13 +3821,13 @@ def create_main_router(
         config_toml_path: Optional[str] = None
         config_py_path: Optional[str] = None
 
-        if os.path.isdir(project_root):
+        if Path(project_root).is_dir():
             # Prefer Python config when both exist.
             candidate_py = os.path.join(project_root, "strictdoc_config.py")
             candidate_toml = os.path.join(project_root, "strictdoc.toml")
-            if os.path.isfile(candidate_py):
+            if Path(candidate_py).is_file():
                 config_py_path = candidate_py
-            elif os.path.isfile(candidate_toml):
+            elif Path(candidate_toml).is_file():
                 config_toml_path = candidate_toml
         else:
             # project_root may point directly to a config file or to an
@@ -3791,9 +3840,9 @@ def create_main_router(
                 config_dir = os.path.dirname(project_root)
                 candidate_py = os.path.join(config_dir, "strictdoc_config.py")
                 candidate_toml = os.path.join(config_dir, "strictdoc.toml")
-                if os.path.isfile(candidate_py):
+                if Path(candidate_py).is_file():
                     config_py_path = candidate_py
-                elif os.path.isfile(candidate_toml):
+                elif Path(candidate_toml).is_file():
                     config_toml_path = candidate_toml
 
         # strictdoc.toml is not supported anymore.
@@ -3823,7 +3872,7 @@ def create_main_router(
         # Update strictdoc_config.py by editing its title using regex.
         # The implementation is pretty hacky but should work for now.
         if config_py_path is not None:
-            with open(config_py_path, encoding="utf8") as config_file:
+            with Path(config_py_path).open(encoding="utf8") as config_file:
                 config_text = config_file.read()
 
             pattern = re.compile(
@@ -3840,7 +3889,9 @@ def create_main_router(
             new_text, count = pattern.subn(_replace_title, config_text, count=1)
 
             if count > 0:
-                with open(config_py_path, "w", encoding="utf8") as config_file:
+                with Path(config_py_path).open(
+                    "w", encoding="utf8"
+                ) as config_file:
                     config_file.write(new_text)
             else:
                 error_object = ErrorObject()
@@ -3894,8 +3945,8 @@ def create_main_router(
         "/actions/project_index/create_document", response_class=Response
     )
     def document_tree__create_document(
-        document_title: str = Form(""),
-        document_path: str = Form(""),
+        document_title: Annotated[str, Form()] = "",
+        document_path: Annotated[str, Form()] = "",
     ) -> Response:
         """
         @relation(SDOC-SRS-107, scope=function)
@@ -3952,16 +4003,19 @@ def create_main_router(
         editable_document_extensions = (
             project_config.get_editable_document_extensions()
         )
-        if document_path is not None and len(document_path) > 0:
-            if not document_path.endswith(tuple(editable_document_extensions)):
-                error_object.add_error(
-                    "document_path",
-                    (
-                        "Document path must end with one of the supported "
-                        "document extensions: "
-                        f"{', '.join(editable_document_extensions)}."
-                    ),
-                )
+        if (
+            document_path is not None
+            and len(document_path) > 0
+            and not document_path.endswith(tuple(editable_document_extensions))
+        ):
+            error_object.add_error(
+                "document_path",
+                (
+                    "Document path must end with one of the supported "
+                    "document extensions: "
+                    f"{', '.join(editable_document_extensions)}."
+                ),
+            )
 
         if error_object.any_errors():
             output = env().render_template_as_markup(
@@ -3986,12 +4040,10 @@ def create_main_router(
 
         assert isinstance(project_config.input_paths, list)
         full_input_path = os.path.abspath(project_config.input_paths[0])
-        file_tree_mount_folder = os.path.basename(
-            os.path.dirname(full_input_path)
-        )
+        file_tree_mount_folder = Path(os.path.dirname(full_input_path)).name
         doc_full_path = os.path.join(full_input_path, document_path)
         doc_full_path_dir = os.path.dirname(doc_full_path)
-        document_file_name = os.path.basename(doc_full_path)
+        document_file_name = Path(doc_full_path).name
         input_doc_dir_rel_path = os.path.dirname(document_path)
         input_doc_assets_dir_rel_path = (
             f"{file_tree_mount_folder}/{input_doc_dir_rel_path}/_assets"
@@ -4112,7 +4164,7 @@ def create_main_router(
         # Remove the underlying SDOC file.
         path_to_document = document.meta.input_doc_full_path
         try:
-            if os.path.exists(path_to_document):
+            if Path(path_to_document).exists():
                 Path(path_to_document).unlink()
         except OSError:
             # If the file cannot be removed, keep the project index intact and
@@ -4131,7 +4183,7 @@ def create_main_router(
         ]
         for html_path in html_paths:
             try:
-                if os.path.exists(html_path):
+                if Path(html_path).exists():
                     Path(html_path).unlink()
             except OSError:
                 # Ignore individual file deletion errors; remaining files can
@@ -4347,7 +4399,7 @@ def create_main_router(
 
     @write_router.post("/actions/document/save_config", response_class=Response)
     def document__save_edit_config(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         """
         @relation(SDOC-SRS-57, scope=function)
@@ -4443,7 +4495,7 @@ def create_main_router(
         "/actions/document/save_included_document", response_class=Response
     )
     def document__save_included_document(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         request_dict: Dict[str, str] = dict(request_form_data)
         document_mid: str = request_dict["document_mid"]
@@ -4640,7 +4692,7 @@ def create_main_router(
         "/actions/document/save_grammar", response_class=Response
     )
     def document__save_grammar(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         """
         @relation(SDOC-SRS-56, scope=function)
@@ -4782,7 +4834,7 @@ def create_main_router(
         "/actions/document/save_grammar_element", response_class=Response
     )
     def document__save_grammar_element(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         """
         @relation(SDOC-SRS-56, scope=function)
@@ -4976,7 +5028,7 @@ def create_main_router(
             )
         # Catch unexpected errors but exclude from code coverage, because it is
         # not clear yet how to write a test that triggers this.
-        except Exception as exception:  # pragma: no cover
+        except Exception as exception:  # noqa: BLE001  # pragma: no cover
             error_object.add_error("reqif_file", str(exception))
 
         if error_object.any_errors():
@@ -5003,9 +5055,7 @@ def create_main_router(
             doc_full_path_dir = os.path.dirname(doc_full_path)
             Path(doc_full_path_dir).mkdir(parents=True, exist_ok=True)
 
-            file_tree_mount_folder = os.path.basename(
-                os.path.dirname(full_input_path)
-            )
+            file_tree_mount_folder = Path(os.path.dirname(full_input_path)).name
 
             input_doc_assets_dir_rel_path = f"{file_tree_mount_folder}/_assets"
 
@@ -5048,7 +5098,7 @@ def create_main_router(
         )
 
     @router.get("/export_html2pdf/{document_mid}", response_class=Response)
-    def get_export_html2pdf(document_mid: str) -> Response:  # noqa: ARG001
+    def get_export_html2pdf(document_mid: str) -> Response:
         if not project_config.is_activated_html2pdf():
             return Response(
                 content="The HTML2PDF feature is not activated in the project config.",
@@ -5116,7 +5166,7 @@ def create_main_router(
 
         def cleanup_html2pdf_artifacts() -> None:
             for path in (path_to_output_html, path_to_output_pdf):
-                if os.path.isfile(path):
+                if Path(path).is_file():
                     Path(path).unlink()
 
         Path(path_to_output_html).parent.mkdir(parents=True, exist_ok=True)
@@ -5130,10 +5180,12 @@ def create_main_router(
         # FIXME: Add this print driver to a service bus object to make it
         #        unit-testable.
         pdf_print_driver = PDFPrintDriver()
-        with open(path_to_output_html, mode="w", encoding="utf8") as temp_file_:
+        with Path(path_to_output_html).open(
+            mode="w", encoding="utf8"
+        ) as temp_file_:
             temp_file_.write(document_content)
 
-        assert os.path.isfile(path_to_output_html), path_to_output_html
+        assert Path(path_to_output_html).is_file(), path_to_output_html
         try:
             pdf_print_driver.get_pdf_from_html(
                 project_config,
@@ -5146,7 +5198,7 @@ def create_main_router(
                 content=e_.get_server_user_message(),
                 status_code=HTTP_STATUS_INTERNAL_SERVER_ERROR,
             )
-        assert os.path.isfile(path_to_output_pdf), path_to_output_pdf
+        assert Path(path_to_output_pdf).is_file(), path_to_output_pdf
 
         # We sanitize the basename, Windows is the most restrictive:
         # - many forbidden chars.
@@ -5254,7 +5306,7 @@ def create_main_router(
                         node_query = QueryObject(
                             query, export_action.traceability_index
                         )
-                    except Exception as e:
+                    except Exception as e:  # noqa: BLE001
                         error = f"error: {e}"
                 else:
                     (
@@ -5344,7 +5396,7 @@ def create_main_router(
         q: Optional[str] = None, exclude_requirement_mid: Optional[str] = None
     ) -> Response:
         """
-        Returns matches of possible node UID values when creating a node relation.
+        Return matches of possible node UID values when creating a node relation.
 
         The UID of the node identified by the optional parameter "exclude_requirement_mid" is excluded,
         so that a node cannot be linked to itself.
@@ -5442,8 +5494,10 @@ def create_main_router(
         q: Optional[str] = None, document_mid: Optional[str] = None
     ) -> Response:
         """
-        Returns the possible targets of a [LINK: <UID>] tag: documents,
-        sections, nodes, and anchors that have a UID.
+        Return the possible targets of a [LINK: <UID>] tag.
+
+        The targets are documents, sections, nodes, and anchors that have a
+        UID.
 
         A target matches if its UID and title together contain every word of
         the query. The target whose UID equals the query comes first, so the
@@ -5557,7 +5611,7 @@ def create_main_router(
         field_name: Optional[str] = None,
     ) -> Response:
         """
-        Returns matches of possible values of a SingleChoice, MultiChoice or Tag field.
+        Return matches of possible values of a SingleChoice, MultiChoice or Tag field.
 
         The field is identified by the document_mid, the element_type, and the field_name.
         """
@@ -5671,7 +5725,7 @@ def create_main_router(
             )
 
         # If found, send a 302 redirect response to guide the user to the
-        # correct URL (page + #anchor)
+        # correct URL (page + #anchor).
         if linkable_node is not None:
             link_renderer = LinkRenderer(
                 root_path="", static_path=project_config.dir_for_sdoc_assets
@@ -5721,8 +5775,8 @@ def create_main_router(
     def get_document_chunk(
         document_mid: str,
         from_node: str,
-        count: int = FastAPIQuery(ge=1, le=CHUNK_SIZE),
-        chunk: int = FastAPIQuery(ge=0),
+        count: Annotated[int, FastAPIQuery(ge=1, le=CHUNK_SIZE)],
+        chunk: Annotated[int, FastAPIQuery(ge=0)],
     ) -> Response:
         """
         Serve a single lazily-loaded chunk of a document's content.
@@ -5796,7 +5850,7 @@ def create_main_router(
         )
 
         def must_generate() -> bool:
-            if not os.path.isfile(static_file):
+            if not Path(static_file).is_file():
                 return True
             output_file_mtime = get_file_modification_time(static_file)
             return (
@@ -5946,7 +6000,7 @@ def create_main_router(
             return _error_response(HTTP_STATUS_NOT_FOUND)
 
         def must_generate() -> bool:
-            if not os.path.isfile(full_path_to_document):
+            if not Path(full_path_to_document).is_file():
                 return True
             output_file_mtime = get_file_modification_time(
                 full_path_to_document
@@ -6140,7 +6194,7 @@ def create_main_router(
                 return response_or_none
             # Nothing was generated, e.g. for a -TABLE/-TRACE/-DEEP-TRACE
             # view of a screen that the project config does not enable.
-            if not os.path.isfile(full_path_to_document):
+            if not Path(full_path_to_document).is_file():
                 return _error_response(HTTP_STATUS_NOT_FOUND)
             return FileResponse(
                 full_path_to_document,
@@ -6165,14 +6219,13 @@ def create_main_router(
             # FIXME: Revisit when asset writes are fully atomic and immutable
             # from the reader's perspective, so this lock can potentially be
             # narrowed or removed.
-            if not os.path.isfile(static_file):
+            if not Path(static_file).is_file():
                 return _error_response(HTTP_STATUS_NOT_FOUND, path_type="asset")
 
             if request_is_for_non_modified_file(request, static_file):
                 return Response(status_code=304)
 
-            response = FileResponse(static_file, media_type=content_type)
-            return response
+            return FileResponse(static_file, media_type=content_type)
 
     def _compute_document_mid_lock_key(document_mid: str) -> str:
         return f"document:{document_mid}"
@@ -6231,11 +6284,12 @@ def create_main_router(
                         parallelizer=parallelizer,
                     )
                 )
-            return None
         except DocumentTreeError as document_tree_error:
             return document_tree_error.to_print_message()
         except Exception as build_error:  # noqa: BLE001
             return str(build_error)
+        else:
+            return None
 
     def notify_clients_after_file_change() -> None:
         build_error = rebuild_index_after_file_change()

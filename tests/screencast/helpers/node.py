@@ -1,13 +1,19 @@
 from __future__ import annotations
 
-from playwright.sync_api import Locator
+from typing import TYPE_CHECKING
 
 from tests.screencast.helpers.form_edit_requirement import Form_EditRequirement
-from tests.screencast.helpers.pointer import Pointer
+
+if TYPE_CHECKING:
+    from playwright.sync_api import Locator
+
+    from tests.screencast.helpers.pointer import Pointer
 
 
 class AddNode_Menu:  # noqa: N801
     """
+    Drive the add node menu in the screencast scenarios.
+
     Playwright counterpart of
     tests/end2end/helpers/components/node/add_node_menu.py, covering only
     what the screencast scenarios currently need.
@@ -36,6 +42,8 @@ class AddNode_Menu:  # noqa: N801
 
 class Node:
     """
+    Drive a node in the screencast scenarios.
+
     Playwright counterpart of
     tests/end2end/helpers/components/node/node.py, covering only what the
     screencast scenarios currently need.
@@ -61,9 +69,11 @@ class Node:
 
     def do_click_parent_relation(self) -> None:
         """
+        Click the node's "parent relations" link.
+
         Follows the node's "parent relations" link. When the parent lives
         in another document, this is a real navigation (no data-testid on
-        these links — StrictDoc renders them as plain
+        these links, StrictDoc renders them as plain
         `a.requirement__link-parent`), so callers should re-locate nodes
         via Requirement.with_node(...) etc. on the new page afterwards.
         """
@@ -75,7 +85,9 @@ class Node:
         )
 
     def do_click_child_relation(self) -> None:
-        """Same as do_click_parent_relation, for a "child relations" link."""
+        """
+        Click a "child relations" link, as do_click_parent_relation does.
+        """
         self.pointer.click(
             self.node_locator.locator(
                 'sdoc-node-field[data-field-label="child relations"] '

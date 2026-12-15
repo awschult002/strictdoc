@@ -1,12 +1,12 @@
 import argparse
 import os
 import sys
-from typing import Optional, Union
+from pathlib import Path
+from typing import TYPE_CHECKING, Optional, Union
 
 from strictdoc.cli.base_command import BaseCLICommand
 from strictdoc.cli.commands._shared import add_config_argument
 from strictdoc.cli.commands.manage_new_config import ManageNewCLICommandConfig
-from strictdoc.core.analyzers.document_stats import DocumentTreeStats
 from strictdoc.core.analyzers.document_uid_analyzer import DocumentUIDAnalyzer
 from strictdoc.core.file_system.document_finder import DocumentFinder
 from strictdoc.core.project_config import ProjectConfigLoader
@@ -15,12 +15,15 @@ from strictdoc.core.traceability_index_builder import TraceabilityIndexBuilder
 from strictdoc.formats.sdoc.document_reference import DocumentReference
 from strictdoc.formats.sdoc.errors.document_tree_error import DocumentTreeError
 from strictdoc.formats.sdoc.models.document import SDocDocument
-from strictdoc.formats.sdoc.models.grammar_element import GrammarElement
 from strictdoc.formats.sdoc.models.node import SDocNode, SDocNodeField
 from strictdoc.formats.sdoc.writer import SDWriter
 from strictdoc.helpers.cast import assert_cast
 from strictdoc.helpers.mid import MID
 from strictdoc.helpers.parallelizer import Parallelizer
+
+if TYPE_CHECKING:
+    from strictdoc.core.analyzers.document_stats import DocumentTreeStats
+    from strictdoc.formats.sdoc.models.grammar_element import GrammarElement
 
 
 class ManageNewCLICommand(BaseCLICommand):
@@ -79,7 +82,7 @@ added to that document's root level.
         self.args = args
         self.config = ManageNewCLICommandConfig(**vars(args))
 
-    def run(self, parallelizer: Parallelizer) -> None:  # noqa: ARG002
+    def run(self, parallelizer: Parallelizer) -> None:
         manage_config: ManageNewCLICommandConfig = self.config
         manage_config.validate()
 
@@ -163,13 +166,12 @@ added to that document's root level.
             parent = traceability_index.document_tree.document_list[0]
 
         # Validate the parent can hold children.
-        if isinstance(parent, SDocNode):
-            if not parent.is_composite:
-                print(  # noqa: T201
-                    f"error: Node '{parent_uid_or_mid}' is not a document or "
-                    "composite (section) node and cannot hold child nodes."
-                )
-                sys.exit(1)
+        if isinstance(parent, SDocNode) and not parent.is_composite:
+            print(  # noqa: T201
+                f"error: Node '{parent_uid_or_mid}' is not a document or "
+                "composite (section) node and cannot hold child nodes."
+            )
+            sys.exit(1)
 
         # Determine the document that will be written to disk.
         if isinstance(parent, SDocDocument):
@@ -261,7 +263,7 @@ added to that document's root level.
         # - MID: auto-generated in SDocNode.__init__; set mid_permanent=True
         #        so the writer persists it when enable_mid is set.
         # - Required non-reserved fields: set to "TBD"
-        # - Non-required fields: omit
+        # - Non-required fields: omit.
         fields = []
 
         for gef in grammar_element.fields:
@@ -308,8 +310,8 @@ added to that document's root level.
         doc_filename: str = document.meta.document_filename
         if doc_filename.endswith(".sdoc"):
             document_content = SDWriter(project_config).write(document)
-            with open(
-                document.meta.input_doc_full_path, "w", encoding="utf8"
+            with Path(document.meta.input_doc_full_path).open(
+                "w", encoding="utf8"
             ) as output_file:
                 output_file.write(document_content)
         elif doc_filename.endswith(".md"):

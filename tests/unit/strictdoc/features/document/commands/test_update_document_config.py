@@ -1,4 +1,6 @@
 from strictdoc.core.document_tree import DocumentTree
+from strictdoc.core.project_config import ProjectConfig
+from strictdoc.core.traceability_index import TraceabilityIndex
 from strictdoc.core.traceability_index_builder import TraceabilityIndexBuilder
 from strictdoc.features.document.commands.update_document_config import (
     UpdateDocumentConfigCommand,
@@ -7,10 +9,13 @@ from strictdoc.features.document.form_objects.document_config_form_object import
     DocumentConfigFormObject,
     DocumentMetadataFormField,
 )
+from strictdoc.formats.sdoc.models.document import SDocDocument
 from tests.unit.helpers.document_builder import DocumentBuilder
 
 
-def _build_traceability_index(document, project_config):
+def _build_traceability_index(
+    document: SDocDocument, project_config: ProjectConfig
+) -> TraceabilityIndex:
     document_tree = DocumentTree(
         file_tree=[],
         document_list=[document],
@@ -23,7 +28,11 @@ def _build_traceability_index(document, project_config):
     )
 
 
-def _perform_metadata_update(document, traceability_index, metadata_value):
+def _perform_metadata_update(
+    document: SDocDocument,
+    traceability_index: TraceabilityIndex,
+    metadata_value: str,
+) -> None:
     form_object = DocumentConfigFormObject(
         document_mid=str(document.reserved_mid),
         document_title=document.title,
@@ -46,8 +55,10 @@ def _perform_metadata_update(document, traceability_index, metadata_value):
     ).perform()
 
 
-def test_metadata_link_resolves_to_owning_document_after_save():
+def test_metadata_link_resolves_to_owning_document_after_save() -> None:
     """
+    Check that a LINK in a METADATA field resolves to its document.
+
     Regression test: saving a document METADATA field containing
     [LINK: UID] through the web-form transform must wire the
     DocumentCustomMetadataKeyValuePair.parent chain correctly, so that
@@ -80,7 +91,7 @@ def test_metadata_link_resolves_to_owning_document_after_save():
     assert inline_link in incoming_links
 
 
-def test_metadata_link_is_replaced_on_subsequent_save():
+def test_metadata_link_is_replaced_on_subsequent_save() -> None:
     document_builder = DocumentBuilder("DOC-1")
     document_builder.add_requirement("REQ-001")
     document_builder.add_requirement("REQ-002")
