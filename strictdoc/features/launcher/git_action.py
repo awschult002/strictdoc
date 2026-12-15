@@ -3,7 +3,8 @@ import subprocess
 import sys
 import threading
 from dataclasses import dataclass
-from tkinter import messagebox, simpledialog
+from pathlib import Path
+from tkinter import filedialog, messagebox, simpledialog
 from typing import Any, List, Optional, Set
 
 ACTION_INIT = "init"
@@ -160,8 +161,41 @@ def _git_commit(self: Any) -> None:
     )
 
 
-def _git_add_all(self: Any) -> None:
-    _run_git_action(self, "Git add all", ["add", "-A"])
+def _git_add(self: Any) -> None:
+    """
+    Ask the user for one file in the workspace and stage it with git add.
+    """
+
+    if not _ensure_git_workspace(self):
+        return
+
+    assert self.workspace_dir is not None
+    workspace_dir = self.workspace_dir
+    selected = filedialog.askopenfilename(
+        parent=self,
+        title="Git Add",
+        initialdir=workspace_dir,
+    )
+    # Cancel returns an empty string. Do nothing then.
+    if not selected or not isinstance(selected, str):
+        return
+
+    repo_root = get_git_work_tree_root(workspace_dir)
+    if repo_root is None:
+        return
+    # Resolve symlinks, so a link inside the repository that points outside
+    # it is rejected too.
+    selected_path = Path(selected).resolve()
+    root_path = Path(repo_root).resolve()
+    if not selected_path.is_relative_to(root_path):
+        messagebox.showwarning(
+            "Git add",
+            "The selected file is outside the Git repository of the "
+            f"workspace:\n{selected}",
+        )
+        return
+
+    _run_git_action(self, "Git add", ["add", "--", str(selected_path)])
 
 
 def _git_push(self: Any) -> None:

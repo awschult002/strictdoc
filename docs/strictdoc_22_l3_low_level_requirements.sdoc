@@ -1143,21 +1143,33 @@ RELATIONS:
 MID: c7377e352ed14b16b1dbca4ddbcbfe1b
 UID: SDOC-LLR-238
 STATUS: Active
-TITLE: Launcher Git Add All action
+TITLE: Launcher Git Add action
 STATEMENT: >>>
 When the selected workspace is a Git repository, the Git menu of the launcher
-shall provide a "Git Add All" action next to the commit actions.
+shall provide a "Git Add..." action next to the commit actions.
 
-The "Git Add All" action shall stage all changes in the repository, including
-new untracked files, modified files, and deleted files.
+The "Git Add..." action shall open a file selection dialog that starts in the
+workspace folder and lets the user select one file. The user shall be able to
+repeat the action to stage more files.
 
-The launcher shall report the result of "Git Add All" in the same way as the
+When the user selects a file inside the Git repository of the workspace, the
+launcher shall stage this file with Git.
+
+When the user cancels the file selection dialog, the launcher shall do
+nothing.
+
+When the user selects a file outside the Git repository of the workspace, the
+launcher shall show a warning and shall not stage the file. The launcher shall
+resolve symbolic links before it checks the location of the file.
+
+The launcher shall report the result of "Git Add..." in the same way as the
 other Git actions: with a status message, a log entry, and a message box.
 <<<
 RATIONALE: >>>
 The commit actions run "git commit -a", which commits only files that Git
-already tracks. Without "Git Add All", a user cannot commit a newly created
-SDoc file from the launcher.
+already tracks. Without "Git Add...", a user cannot commit a newly created
+SDoc file from the launcher. Selecting one file at a time lets the user decide
+which new files become part of the commit.
 <<<
 RELATIONS:
 - TYPE: Parent

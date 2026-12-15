@@ -330,7 +330,7 @@ class StrictDocLauncher(tk.Tk):
 
         repo_actions: list[tuple[str, Callable[[], None]]] = [
             ("Git Pull", lambda: git_action._git_pull(self)),
-            ("Git Add All", lambda: git_action._git_add_all(self)),
+            ("Git Add...", lambda: git_action._git_add(self)),
             ("Git Commit & Push", _git_commit_and_push),
             ("Git Commit", lambda: git_action._git_commit(self)),
             ("Git Push", lambda: git_action._git_push(self)),
