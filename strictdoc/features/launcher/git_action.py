@@ -160,6 +160,10 @@ def _git_commit(self: Any) -> None:
     )
 
 
+def _git_add_all(self: Any) -> None:
+    _run_git_action(self, "Git add all", ["add", "-A"])
+
+
 def _git_push(self: Any) -> None:
     _run_git_action(self, "Git push", ["push"])
 
