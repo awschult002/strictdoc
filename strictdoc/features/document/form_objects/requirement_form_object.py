@@ -258,9 +258,11 @@ class RequirementReferenceFormField:
 @auto_described
 class DerivedRelationRow:
     """
-    A read-only relation shown in the edit form of a node whose link is
-    stored on the other node (e.g., a Parent relation derived from a Child
-    relation stored on the parent). Not part of the submitted form data.
+    A read-only relation shown in the edit form of a node.
+
+    The link is stored on the other node, for example a Parent relation derived
+    from a Child relation stored on the parent. It is not part of the submitted
+    form data.
     """
 
     def __init__(
@@ -642,8 +644,9 @@ class RequirementFormObject(ErrorObject):
         requirement: SDocNode, traceability_index: TraceabilityIndex
     ) -> List[DerivedRelationRow]:
         """
-        Parent/child relations of this node that are stored on the other
-        node, so they cannot be edited in this node's form.
+        Return the parent/child relations that are stored on the other node.
+
+        They cannot be edited in this node's form.
         """
         stored: Set[Tuple[str, str, Optional[str]]] = set()
         for relation_ in requirement.relations:

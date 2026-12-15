@@ -1,5 +1,6 @@
 import json
 from types import SimpleNamespace
+from typing import Any
 
 from markupsafe import Markup
 
@@ -44,12 +45,15 @@ def test_render_relation_previews_js_with_no_previews_is_valid() -> None:
     assert js.endswith("= {};\n")
 
 
-def marker(begin, end):
+def marker(begin: Any, end: Any) -> Any:
     return SimpleNamespace(ng_range_line_begin=begin, ng_range_line_end=end)
 
 
 def test_collect_source_relation_previews() -> None:
-    lines = [Markup(f"<span>line {number_}</span>") for number_ in range(1, 41)]
+    lines = [
+        Markup(f"<span>line {number_}</span>")  # noqa: S704
+        for number_ in range(1, 41)
+    ]
     # The generator replaces a line that starts or ends a range with a tuple
     # that keeps the highlighted line.
     lines[0] = SourceMarkerTuple(

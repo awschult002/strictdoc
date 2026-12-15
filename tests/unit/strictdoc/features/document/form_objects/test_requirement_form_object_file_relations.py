@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from starlette.datastructures import FormData
 
@@ -10,18 +12,18 @@ from tests.unit.helpers.document_builder import DocumentBuilder
 
 
 class _FileIndexStub:
-    def __init__(self, paths) -> None:
+    def __init__(self, paths: Any) -> None:
         self.paths = paths
 
-    def get_coverage_info_weak(self, path):
+    def get_coverage_info_weak(self, path: Any) -> Any:
         return object() if path in self.paths else None
 
 
 class _TraceabilityIndexStub:
-    def __init__(self, paths) -> None:
+    def __init__(self, paths: Any) -> None:
         self.file_index = _FileIndexStub(paths)
 
-    def get_file_traceability_index(self):
+    def get_file_traceability_index(self) -> Any:
         return self.file_index
 
 
@@ -44,7 +46,7 @@ def _field(path: str, line_range: str = "") -> RequirementReferenceFormField:
     )
 
 
-def _validate(field, enabled=True):
+def _validate(field: Any, enabled: Any = True) -> Any:
     RequirementFormObject._validate_file_relation(
         field, _TraceabilityIndexStub({"src/file.c"}), _config(enabled)
     )
@@ -72,14 +74,14 @@ def test_empty_path_is_rejected() -> None:
 
 
 @pytest.mark.parametrize("line_range", ["1", "a, b", "1, 2, 3", "1-2"])
-def test_malformed_line_range_is_rejected(line_range) -> None:
+def test_malformed_line_range_is_rejected(line_range: Any) -> None:
     messages = _validate(_field("src/file.c", line_range))
     assert len(messages) == 1
     assert "format" in messages[0]
 
 
 @pytest.mark.parametrize("line_range", ["5, 4", "0, 4"])
-def test_out_of_order_line_range_is_rejected(line_range) -> None:
+def test_out_of_order_line_range_is_rejected(line_range: Any) -> None:
     messages = _validate(_field("src/file.c", line_range))
     assert len(messages) == 1
     assert "not greater" in messages[0]

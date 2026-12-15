@@ -737,19 +737,15 @@ class StrictDocLauncher(tk.Tk):
         self.server_btn.configure(state="disabled")
         self.open_browser_btn.configure(state="disabled")
 
-        try:
+        with contextlib.suppress(Exception):
             self.configure(cursor=self._busy_cursor_name())
-        except Exception:  # noqa: BLE001
-            pass
 
     def _stop_export_progress(self) -> None:
         """Stop and hide the export progress bar."""
         self._export_in_progress = False
 
-        try:
+        with contextlib.suppress(Exception):
             self.configure(cursor="")
-        except Exception:  # noqa: BLE001
-            pass
 
         # Restore UI depending on server state.
         if self._is_server_running():
@@ -1985,8 +1981,9 @@ class StrictDocLauncher(tk.Tk):
     # Start dialog -------------------------------------------------------
     def _run_startup_flow(self) -> None:
         """
-        Open or create the project from the command line, or show the start
-        dialog.
+        Open or create the project from the command line.
+
+        Without command line options, show the start dialog.
         """
         if self._launcher_options.new_project_path is not None:
             try:

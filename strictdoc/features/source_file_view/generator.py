@@ -158,8 +158,9 @@ class SourceFileViewHTMLGenerator:
                 pygmented_source_file_lines, view_object.trace_info
             )
             if len(previews) > 0:
-                with open(
-                    source_relation_previews_file_path(view_object.source_file),
+                with Path(
+                    source_relation_previews_file_path(view_object.source_file)
+                ).open(
                     "wb",
                 ) as file:
                     file.write(render_relation_previews_js(previews))

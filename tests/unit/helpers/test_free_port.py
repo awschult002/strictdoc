@@ -1,7 +1,10 @@
 import socket
+from typing import Any
+
+import pytest
 
 
-def free_port():
+def free_port() -> Any:
     """
     Return an unused local TCP port StrictDoc's --port will accept.
 
@@ -31,14 +34,16 @@ def test_free_port_stays_inside_strictdoc_cli_range() -> None:
         assert 1024 <= port <= 65000
 
 
-def test_free_port_retries_when_os_gives_port_above_65000(monkeypatch) -> None:
+def test_free_port_retries_when_os_gives_port_above_65000(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     ports = iter([65001, 65535, 4242])
 
     class FakeSocket:
-        def bind(self, _addr) -> None:
+        def bind(self, _addr: Any) -> None:
             return None
 
-        def getsockname(self):
+        def getsockname(self) -> Any:
             return ("127.0.0.1", next(ports))
 
         def close(self) -> None:

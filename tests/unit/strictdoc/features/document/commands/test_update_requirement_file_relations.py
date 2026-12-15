@@ -2,6 +2,8 @@
 @relation(SDOC-SRS-55, scope=file)
 """
 
+from typing import Any
+
 from strictdoc.core.document_tree import DocumentTree
 from strictdoc.core.project_config import ProjectConfig
 from strictdoc.core.traceability_index_builder import TraceabilityIndexBuilder
@@ -22,7 +24,7 @@ from strictdoc.helpers.mid import MID
 from tests.unit.helpers.document_builder import DocumentBuilder
 
 
-def _build(file_entry_kwargs=None):
+def _build(file_entry_kwargs: Any = None) -> Any:
     document_builder = DocumentBuilder()
     requirement = document_builder.add_requirement("REQ-001")
     if file_entry_kwargs is not None:
@@ -51,7 +53,7 @@ def _build(file_entry_kwargs=None):
     return document, requirement, traceability_index
 
 
-def _save(requirement, form_object, traceability_index):
+def _save(requirement: Any, form_object: Any, traceability_index: Any) -> Any:
     return CreateOrUpdateNodeCommand(
         form_object=form_object,
         node_info=UpdateNodeInfo(requirement),

@@ -2,7 +2,7 @@ def short_function() -> str:
     return "<short> & sweet"
 
 
-def long_function():
+def long_function() -> None:
     # @relation(REQ-BACKWARD, scope=function)
     total = 0
     total += 1

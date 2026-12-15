@@ -1,7 +1,8 @@
 """
-Tests for the Git Init and Clone actions of the launcher, written ahead of
-the implementation. The tests use a local bare repository as the remote and
-need no network.
+Tests for the Git Init and Clone actions of the launcher.
+
+The tests were written ahead of the implementation. They use a local bare
+repository as the remote and need no network.
 
 The tests run against the API that git_action.py is expected to provide.
 ASSUMED_API lists the names in one place. Until git_action.py has all of
@@ -103,7 +104,7 @@ def git_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 @pytest.fixture
 def remote(tmp_path: Path) -> Path:
-    """A bare repository with one commit that contains a StrictDoc project."""
+    """Return a bare repository with one commit that contains a StrictDoc project."""
     remote_path = tmp_path / "remote.git"
     _git(tmp_path, "init", "--bare", "--initial-branch=main", str(remote_path))
     seed = tmp_path / "seed"
@@ -133,7 +134,7 @@ def folder(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def credential_server() -> Iterator[str]:
-    """A local HTTP server that asks every request for credentials."""
+    """Serve a local HTTP server that asks every request for credentials."""
 
     class _Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self) -> None:

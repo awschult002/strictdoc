@@ -1,5 +1,6 @@
 import os
 import re
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -12,7 +13,7 @@ PATH_TO_THIS_TEST_FOLDER = os.path.dirname(os.path.abspath(__file__))
 
 
 @pytest.fixture(scope="module")
-def project_config():
+def project_config() -> Any:
     server_config = ServerCLICommandConfig(
         debug=False,
         command="server",

@@ -1,5 +1,6 @@
 import json
 import os
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,7 +16,7 @@ PREVIEWS_PREFIX = (
 
 
 @pytest.fixture(scope="module")
-def project_config():
+def project_config() -> Any:
     server_config = ServerCLICommandConfig(
         debug=False,
         command="server",
@@ -31,7 +32,7 @@ def project_config():
     return project_config
 
 
-def read_previews(response) -> dict:
+def read_previews(response: Any) -> dict:
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/javascript")
     payload = response.text.split(PREVIEWS_PREFIX, 1)[1]

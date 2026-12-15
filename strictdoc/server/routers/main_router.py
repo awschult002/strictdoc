@@ -485,10 +485,12 @@ def create_main_router(
 
     def rebuild_index_after_file_relations_change() -> Response:
         """
-        File relations are resolved against the source files when the
-        traceability index is built, so the index is rebuilt (the caller
-        already holds the global write lock) and the browser reloads the page
-        because the rebuilt nodes have new MIDs.
+        Rebuild the traceability index after a change of File relations.
+
+        File relations are resolved against the source files when the traceability
+        index is built, so the index is rebuilt (the caller already holds the global
+        write lock) and the browser reloads the page because the rebuilt nodes have
+        new MIDs.
         """
         export_action.traceability_index = TraceabilityIndexBuilder.create(
             project_config=project_config,
@@ -5255,7 +5257,7 @@ def create_main_router(
 
     @write_router.post("/actions/search/save_query", response_class=Response)
     def save_search_query(
-        request_form_data: FormData = Depends(parse_form_data),
+        request_form_data: Annotated[FormData, Depends(parse_form_data)],
     ) -> Response:
         if not project_config.is_activated_search():
             return Response(
@@ -5463,8 +5465,9 @@ def create_main_router(
         q: Optional[str] = None,
     ) -> Response:
         """
-        Returns matches of source file paths (relative to the source root)
-        when creating a File relation.
+        Return matches of source file paths when creating a File relation.
+
+        The paths are relative to the source root.
         """
         output = ""
         if (
@@ -5912,8 +5915,9 @@ def create_main_router(
 
     def get_relation_previews(url_to_document: str) -> Response:
         """
-        Serve "<document>-relation-previews.js", the STATEMENT previews that
-        relation_preview.js shows when hovering a link to this document. The
+        Serve "<document>-relation-previews.js", the STATEMENT previews.
+
+        relation_preview.js shows them when hovering a link to this document. The
         static export writes the same file next to the document's HTML.
         """
         document_relative_path: SDocRelativePath = SDocRelativePath.from_url(
@@ -5949,9 +5953,10 @@ def create_main_router(
 
     def get_source_relation_previews(url_to_source_file: str) -> Response:
         """
-        Serve "_source_files/<path>-relation-previews.js", the first lines of
-        each range that relation_preview.js shows when hovering a File
-        relation link. The caller holds the global read lock.
+        Serve "_source_files/<path>-relation-previews.js", the source previews.
+
+        They hold the first lines of each range that relation_preview.js shows when
+        hovering a File relation link. The caller holds the global read lock.
         """
         if not project_config.is_activated_requirements_to_source_traceability():
             return _error_response(HTTP_STATUS_NOT_FOUND)

@@ -1,6 +1,7 @@
 """
-The launcher's Export dialog passes an optional filter query to
-"strictdoc export --filter-nodes".
+The launcher's Export dialog passes an optional filter query.
+
+The query goes to "strictdoc export --filter-nodes".
 """
 
 import subprocess

@@ -141,9 +141,10 @@ def _wait_until_port_is_free(port: int, timeout_seconds: float = 15.0) -> bool:
                 )
             try:
                 test_socket.bind(("127.0.0.1", port))
-                return True
             except OSError:
                 pass
+            else:
+                return True
         time.sleep(0.2)
     return False
 

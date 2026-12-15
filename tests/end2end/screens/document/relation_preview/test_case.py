@@ -1,9 +1,11 @@
 """
-Hovering or focusing a relation link shows a preview card:
+Hovering or focusing a relation link shows a preview card.
+
 - Parent and Child links, with and without a role, on the same page and
   across documents: the linked node's UID, title and STATEMENT.
 - File links: the file path and the first lines of the linked range, cut at
   15 lines with a note when the range is longer.
+
 Covered for the static HTML export (opened from file://) and for the server,
 on the DOCUMENT screen and, for the static export, on the TRACE screen.
 """
@@ -126,7 +128,7 @@ class Test(E2ECase):
         self.show_preview_of(file_link_of("REQ-SOURCE", 5))
         self.assert_text("lines: 5-23", PREVIEW)
         self.assert_text("(Implementation)", PREVIEW)
-        self.assert_text("def long_function():", PREVIEW, timeout=10)
+        self.assert_text("def long_function() -> None:", PREVIEW, timeout=10)
         self.assert_text("total += 12", PREVIEW)
         self.assert_text_not_visible("total += 13", PREVIEW)
         self.assert_text("Showing 15 of 19 lines.", PREVIEW)

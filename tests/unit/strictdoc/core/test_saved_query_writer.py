@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import List
 
 import pytest
@@ -16,7 +17,7 @@ from strictdoc.core.saved_query_writer import (
 NEW_QUERY = "SavedQuery(title='New', value='node.is_section')"
 
 
-def load_queries(tmp_path, source: str) -> List[SavedQuery]:
+def load_queries(tmp_path: Path, source: str) -> List[SavedQuery]:
     path_to_config = tmp_path / "strictdoc_config.py"
     path_to_config.write_text(source, encoding="utf-8")
     project_config = ProjectConfigLoader.load_from_python(
@@ -173,7 +174,7 @@ def create_config() -> ProjectConfig:
     )
 
 
-def test_08_preserves_comments_and_formatting(tmp_path) -> None:
+def test_08_preserves_comments_and_formatting(tmp_path: Path) -> None:
     source = """\
 # The project config of the team.
 from strictdoc.api import ProjectConfig, SavedQuery
@@ -235,7 +236,7 @@ def create_config():
         append_saved_query(source, title="New", value="node.is_section")
 
 
-def test_11_quotes_and_backslashes_round_trip(tmp_path) -> None:
+def test_11_quotes_and_backslashes_round_trip(tmp_path: Path) -> None:
     source = """\
 from strictdoc.api import ProjectConfig
 
@@ -269,7 +270,7 @@ def test_12_keeps_windows_line_endings() -> None:
     assert f"            {NEW_QUERY},\r\n" in result
 
 
-def create_project_config(tmp_path, source: str) -> ProjectConfig:
+def create_project_config(tmp_path: Path, source: str) -> ProjectConfig:
     path_to_config = tmp_path / "strictdoc_config.py"
     path_to_config.write_text(source, encoding="utf-8")
     return ProjectConfigLoader.load_from_python(
@@ -290,7 +291,7 @@ def create_config() -> ProjectConfig:
 """
 
 
-def test_20_save_query_writes_file_and_reloads_queries(tmp_path) -> None:
+def test_20_save_query_writes_file_and_reloads_queries(tmp_path: Path) -> None:
     project_config = create_project_config(tmp_path, CONFIG_WITH_ONE_QUERY)
     save_query_to_project_config(
         project_config, title=" New ", value=" node.is_section "
@@ -313,7 +314,7 @@ def test_20_save_query_writes_file_and_reloads_queries(tmp_path) -> None:
     ],
 )
 def test_21_save_query_rejects_bad_input_and_keeps_file(
-    tmp_path, title, value, error
+    tmp_path: Path, title: str, value: str, error: str
 ) -> None:
     project_config = create_project_config(tmp_path, CONFIG_WITH_ONE_QUERY)
     with pytest.raises(SavedQueryWriteError, match=error):
@@ -337,7 +338,7 @@ def test_22_save_query_refuses_config_not_loaded_from_strictdoc_config_py() -> (
 
 
 def test_23_save_query_undoes_the_change_if_reload_does_not_see_it(
-    tmp_path,
+    tmp_path: Path,
 ) -> None:
     source = """\
 from strictdoc.api import ProjectConfig, SavedQuery

@@ -68,7 +68,7 @@ def get_available_git_actions(folder: str) -> Set[str]:
     if get_git_work_tree_root(folder) is not None:
         return {ACTION_PULL, ACTION_PUSH}
     actions = {ACTION_INIT}
-    if os.path.isdir(folder) and _folder_is_empty(folder):
+    if os.path.isdir(folder) and _folder_is_empty(folder):  # noqa: PTH112
         actions.add(ACTION_CLONE)
     return actions
 
@@ -78,7 +78,7 @@ def git_init(folder: str) -> GitResult:
 
 
 def git_clone(url: str, folder: str) -> GitResult:
-    if not os.path.isdir(folder):
+    if not os.path.isdir(folder):  # noqa: PTH112
         return GitResult(ok=False, message=f"Folder does not exist: {folder}")
     if not _folder_is_empty(folder):
         return GitResult(

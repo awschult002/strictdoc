@@ -562,7 +562,7 @@ def test_98_saved_queries_reject_items_that_are_not_saved_queries() -> None:
         _ = ProjectConfig(queries=[{"title": "A", "value": "node.is_section"}])
 
 
-def test_99_saved_queries_load_from_python_config(tmp_path) -> None:
+def test_99_saved_queries_load_from_python_config(tmp_path: Path) -> None:
     path_to_config = tmp_path / "strictdoc_config.py"
     path_to_config.write_text(
         """\

@@ -1354,12 +1354,12 @@ def release_pyinstaller(
         path_to_app_in_bundle = os.path.join(
             path_to_pyi_dist, "strictdoc", "StrictDoc.app"
         )
-        if os.path.isdir(path_to_app):
-            if os.path.exists(path_to_app_in_bundle):
+        if Path(path_to_app).is_dir():
+            if Path(path_to_app_in_bundle).exists():
                 shutil.rmtree(path_to_app_in_bundle)
             shutil.move(path_to_app, path_to_app_in_bundle)
         path_to_app_collect = os.path.join(path_to_pyi_dist, "strictdoc-app")
-        if os.path.isdir(path_to_app_collect):
+        if Path(path_to_app_collect).is_dir():
             shutil.rmtree(path_to_app_collect)
 
     launcher_name = (
@@ -1368,7 +1368,7 @@ def release_pyinstaller(
     path_to_launcher = os.path.join(
         path_to_pyi_dist, "strictdoc", launcher_name
     )
-    if not os.path.isfile(path_to_launcher):
+    if not Path(path_to_launcher).is_file():
         msg = f"release-pyinstaller: missing launcher {path_to_launcher}"
         raise RuntimeError(msg)
 

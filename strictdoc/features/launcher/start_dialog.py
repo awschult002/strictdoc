@@ -4,6 +4,7 @@ Start dialog and new project dialog of the desktop launcher.
 @relation(SDOC-LLR-235, scope=file)
 """
 
+import contextlib
 import os
 import tkinter as tk
 from pathlib import Path
@@ -43,7 +44,7 @@ class StartDialog(tk.Toplevel):
     ) -> None:
         super().__init__(master)
         self.title("StrictDoc")
-        self.resizable(False, False)
+        self.resizable(False, False)  # noqa: FBT003
         self._recent_projects: List[str] = list(recent_projects)
         self._on_open_project: Callable[[str], None] = on_open_project
         self._on_dismiss: Callable[[], None] = on_dismiss
@@ -130,7 +131,7 @@ class StartDialog(tk.Toplevel):
         if len(selection) == 0 or len(self._recent_projects) == 0:
             return
         project_path = self._recent_projects[selection[0]]
-        if not os.path.isdir(project_path):
+        if not Path(project_path).is_dir():
             messagebox.showerror(
                 "Open project",
                 f"The project folder does not exist anymore:\n{project_path}",
@@ -195,7 +196,7 @@ class NewProjectDialog(tk.Toplevel):
     ) -> None:
         super().__init__(master)
         self.title("New StrictDoc project")
-        self.resizable(False, False)
+        self.resizable(False, False)  # noqa: FBT003
         if master.winfo_viewable():
             self.transient(master)
         self._on_project_created: Callable[[str], None] = on_project_created
@@ -254,12 +255,10 @@ class NewProjectDialog(tk.Toplevel):
         self.bind("<Escape>", lambda _event: self.destroy())
         self.project_name_entry.focus_set()
         self.lift()
-        try:
+        # The grab fails if the window is not visible yet. The dialog still
+        # works without it.
+        with contextlib.suppress(tk.TclError):
             self.grab_set()
-        except tk.TclError:
-            # The grab fails if the window is not visible yet. The dialog
-            # still works without it.
-            pass
 
     def choose_parent_folder(self) -> None:
         directory = filedialog.askdirectory(

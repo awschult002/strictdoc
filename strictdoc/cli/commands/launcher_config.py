@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 from typing import Optional
 
 from strictdoc.cli.base_command import CLIValidationError
@@ -24,8 +24,9 @@ class LauncherCLICommandConfig:
         self.no_window: bool = no_window
 
     def validate(self) -> None:
-        if self.project_path is not None and not os.path.isdir(
-            self.project_path
+        if (
+            self.project_path is not None
+            and not Path(self.project_path).is_dir()
         ):
             msg = (
                 "Provided project path does not exist or is not a folder: "
@@ -33,8 +34,8 @@ class LauncherCLICommandConfig:
             )
             raise CLIValidationError(msg)
         if self.new_project_path is not None and (
-            os.path.exists(self.new_project_path)
-            and not os.path.isdir(self.new_project_path)
+            Path(self.new_project_path).exists()
+            and not Path(self.new_project_path).is_dir()
         ):
             msg = (
                 "Provided new project path exists and is not a folder: "

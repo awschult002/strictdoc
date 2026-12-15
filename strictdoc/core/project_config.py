@@ -107,8 +107,9 @@ class SourceNodesEntry:
 @dataclass
 class SavedQuery:
     """
-    A search query saved in the project config under a human-readable title,
-    so that a team can share and reuse it on the Search screen and with
+    A search query saved in the project config under a human-readable title.
+
+    A team can share and reuse it on the Search screen and with
     "strictdoc export --query".
     """
 
@@ -125,12 +126,12 @@ def validate_saved_queries(queries: List[SavedQuery]) -> None:
 
     if not isinstance(queries, list):
         msg = f"config: queries: expected a list of SavedQuery: {queries!r}."
-        raise ValueError(msg)
+        raise ValueError(msg)  # noqa: TRY004
     seen_titles = set()
     for query_ in queries:
         if not isinstance(query_, SavedQuery):
             msg = f"config: queries: expected a SavedQuery, got: {query_!r}."
-            raise ValueError(msg)
+            raise ValueError(msg)  # noqa: TRY004
         if not isinstance(query_.title, str) or len(query_.title.strip()) == 0:
             msg = "config: queries: a query title must not be empty."
             raise ValueError(msg)

@@ -9,6 +9,7 @@ find where the new entry has to be inserted.
 import ast
 import io
 import tokenize
+from pathlib import Path
 from typing import List, Optional, Sequence, Tuple, Union
 
 from strictdoc.core.project_config import (
@@ -107,8 +108,10 @@ def _append_item(
     new_item: str,
 ) -> None:
     """
-    Insert new_item as the last item of a list literal or a call, right
-    before its closing bracket. The existing items keep their formatting.
+    Insert new_item as the last item of a list or a call.
+
+    The item goes right before the closing bracket. The existing items keep
+    their formatting.
     """
     closing = source.end(container)
     closing = (closing[0], closing[1] - 1)
@@ -162,9 +165,11 @@ def _has_saved_query_import(tree: ast.Module) -> bool:
 
 def append_saved_query(config_source: str, *, title: str, value: str) -> str:
     """
-    Return config_source with SavedQuery(title=..., value=...) appended to
-    the queries=[...] list of the ProjectConfig(...) call in create_config().
-    If the call has no queries= argument yet, one is added.
+    Return config_source with a new SavedQuery in the queries list.
+
+    The SavedQuery(title=..., value=...) is appended to the queries=[...] list of
+    the ProjectConfig(...) call in create_config(). If the call has no queries=
+    argument yet, one is added.
     """
     try:
         tree = ast.parse(config_source)
@@ -219,8 +224,10 @@ def save_query_to_project_config(
     project_config: ProjectConfig, *, title: str, value: str
 ) -> None:
     """
-    Append a saved query to the project's strictdoc_config.py and reload the
-    queries of the in-memory project config from the updated file.
+    Append a saved query to the project's strictdoc_config.py.
+
+    Then reload the queries of the in-memory project config from the updated
+    file.
     """
     config_py_path = project_config.config_py_path
     if config_py_path is None:
@@ -244,12 +251,14 @@ def save_query_to_project_config(
     except ValueError as exception_:
         raise SavedQueryWriteError(str(exception_)) from exception_
 
-    with open(config_py_path, encoding="utf-8", newline="") as file_:
+    with Path(config_py_path).open(encoding="utf-8", newline="") as file_:
         old_source = file_.read()
     new_source = append_saved_query(old_source, title=title, value=value)
 
     def write(source: str) -> None:
-        with open(config_py_path, "w", encoding="utf-8", newline="") as file_:
+        with Path(config_py_path).open(
+            "w", encoding="utf-8", newline=""
+        ) as file_:
             file_.write(source)
 
     write(new_source)
@@ -263,7 +272,7 @@ def save_query_to_project_config(
                 "The saved query was not found after reloading the config "
                 "file. Add the query to the config file by hand."
             )
-            raise SavedQueryWriteError(msg)
+            raise SavedQueryWriteError(msg)  # noqa: TRY301
     except Exception as exception_:
         write(old_source)
         if isinstance(exception_, SavedQueryWriteError):
