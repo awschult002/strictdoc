@@ -3,7 +3,9 @@ from seleniumbase import BaseCase
 
 
 class AsideProjectTree:  # pylint: disable=invalid-name
-    """Table of contents"""
+    """
+    Table of contents.
+    """
 
     def __init__(self, test_case: BaseCase) -> None:
         assert isinstance(test_case, BaseCase)
@@ -12,7 +14,7 @@ class AsideProjectTree:  # pylint: disable=invalid-name
     # data-testid="tree-bar"
     # data-testid="aside-project-tree"
 
-    # base actions
+    # Base actions.
 
     def assert_is_aside_tree(self) -> None:
         self.assert_tree_panel()
@@ -31,24 +33,24 @@ class AsideProjectTree:  # pylint: disable=invalid-name
         )
 
     def assert_tree_opened(self) -> None:
-        # tree bar has attribute
+        # Tree bar has attribute.
         self.test_case.assert_element(
             '//*[@data-testid="tree-bar"][@data-state="open"]',
             by=By.XPATH,
         )
-        # tree is visible
+        # Tree is visible.
         self.test_case.assert_element_visible(
             '//*[@data-testid="aside-project-tree"]',
             by=By.XPATH,
         )
 
     def assert_tree_closed(self) -> None:
-        # tree bar has attribute
+        # Tree bar has attribute.
         self.test_case.assert_element(
             '//*[@data-testid="tree-bar"][@data-state="closed"]',
             by=By.XPATH,
         )
-        # tree is hidden
+        # Tree is hidden.
         self.test_case.assert_element_not_visible(
             '//*[@data-testid="aside-project-tree"]',
             by=By.XPATH,
@@ -58,7 +60,9 @@ class AsideProjectTree:  # pylint: disable=invalid-name
         self.test_case.click_xpath("//*[@data-testid='tree-handler-button']")
 
     def assert_tree_contains(self, string: str) -> None:
-        """The string does not need be visible (tree may be hidden)."""
+        """
+        Assert the tree contains the string, visible or hidden.
+        """
         self.test_case.assert_element_present(
             (
                 "//*[@data-testid='aside-project-tree']"
@@ -68,7 +72,9 @@ class AsideProjectTree:  # pylint: disable=invalid-name
         )
 
     def assert_tree_contains_not(self, string: str) -> None:
-        """The string should not be contained in the tree (it may be hidden)."""
+        """
+        Assert the tree does not contain the string, visible or hidden.
+        """
         self.test_case.assert_element_not_present(
             (
                 "//*[@data-testid='aside-project-tree']"
@@ -78,7 +84,9 @@ class AsideProjectTree:  # pylint: disable=invalid-name
         )
 
     def assert_tree_contains_document_title(self, title: str) -> None:
-        """The string does not need be visible (tree may be hidden)."""
+        """
+        Assert the tree contains the title, visible or hidden.
+        """
         self.test_case.assert_element_present(
             (
                 "//*[@data-testid='aside-project-tree']"
@@ -88,9 +96,9 @@ class AsideProjectTree:  # pylint: disable=invalid-name
             by=By.XPATH,
         )
 
-    # TREE links
+    # TREE links.
 
-    def do_tree_go_to_document(self, title) -> None:
+    def do_tree_go_to_document(self, title: str) -> None:
         self.test_case.click_xpath(
             "//*[@data-testid='aside-project-tree']"
             "//a[@data-testid='tree-document-link']"

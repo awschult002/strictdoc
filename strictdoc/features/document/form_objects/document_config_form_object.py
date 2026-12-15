@@ -22,7 +22,7 @@ class DocumentMetadataFormField:
         field_mid: str,
         field_name: str,
         field_value: str,
-    ):
+    ) -> None:
         assert isinstance(field_value, str)
         self.field_mid: str = field_mid
         self.field_name: str = field_name
@@ -55,7 +55,7 @@ class DocumentConfigFormObject(ErrorObject):
         document_classification: Optional[str],
         document_requirement_prefix: Optional[str],
         document_custom_metadata_fields: List[DocumentMetadataFormField],
-    ):
+    ) -> None:
         assert isinstance(document_mid, str), document_mid
         assert isinstance(document_title, str), document_title
         super().__init__()
@@ -153,7 +153,7 @@ class DocumentConfigFormObject(ErrorObject):
                 document_custom_metadata_field
             )
 
-        form_object = DocumentConfigFormObject(
+        return DocumentConfigFormObject(
             document_mid=document_mid,
             document_title=document_title,
             document_uid=document_uid,
@@ -162,7 +162,6 @@ class DocumentConfigFormObject(ErrorObject):
             document_requirement_prefix=document_requirement_prefix,
             document_custom_metadata_fields=document_custom_metadata_fields,
         )
-        return form_object
 
     @staticmethod
     def create_from_document(

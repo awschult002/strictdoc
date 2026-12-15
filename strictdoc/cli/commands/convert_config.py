@@ -7,6 +7,8 @@ from strictdoc.helpers.auto_described import auto_described
 @auto_described
 class ConvertCLICommandConfig:
     """
+    Hold the format-agnostic CLI arguments of `convert`.
+
     Generic, format-agnostic slice of `convert`'s CLI arguments only:
     input/output paths, --input-format/--output-format/--config. Anything
     format-specific (e.g. --excel-parser, --reqif-profile) is contributed by
@@ -28,7 +30,7 @@ class ConvertCLICommandConfig:
         output_format: str,
         config: Optional[str] = None,
         **_format_specific_options: object,
-    ):
+    ) -> None:
         self.debug: bool = debug
         self.development: bool = development
         self.command: str = command

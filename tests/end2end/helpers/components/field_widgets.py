@@ -4,14 +4,17 @@ from typing import List
 from selenium.webdriver.common.action_chains import ActionChains
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.support.wait import WebDriverWait
 from seleniumbase import BaseCase
 
 
 class FieldWidgets:  # pylint: disable=invalid-name
     """
-    The field widgets of a multiline form field: the caret, the field's
-    button, and the insert menu with its placeholder at the caret.
+    Drive the field widgets of a multiline form field.
+
+    The widgets are the caret, the field's button, and the insert menu with
+    its placeholder at the caret.
     """
 
     INSERT_MENU = "//*[@data-testid='field-widgets-insert-menu']"
@@ -31,12 +34,13 @@ class FieldWidgets:  # pylint: disable=invalid-name
             "*[@data-testid='field-widgets-extra-button']"
         )
 
-    # field
+    # Field.
 
     def do_place_caret_after(self, text: str) -> None:
         """
-        Places the caret right after the first occurrence of `text` in the
-        field. A real click cannot target a character reliably.
+        Place the caret right after the first occurrence of `text`.
+
+        A real click cannot target a character reliably.
         """
         field = self.test_case.find_element(self.field_xpath, by=By.XPATH)
         found = self.test_case.execute_script(
@@ -61,7 +65,8 @@ class FieldWidgets:  # pylint: disable=invalid-name
 
     def do_place_caret_on_next_line(self, text: str) -> None:
         """
-        Places the caret at the start of the line that follows `text`.
+        Place the caret at the start of the line that follows `text`.
+
         `text` must end its line.
         """
         self.do_place_caret_after(text)
@@ -83,6 +88,8 @@ class FieldWidgets:  # pylint: disable=invalid-name
 
     def do_add_space_above_field(self) -> None:
         """
+        Add an empty element at the start of the scroll container.
+
         A short document does not scroll. An empty element at the start of
         the scroll container of the field makes it scroll, so the field can
         be scrolled up to the bottom of the viewport.
@@ -110,6 +117,8 @@ class FieldWidgets:  # pylint: disable=invalid-name
 
     def do_scroll_caret_to_viewport_center(self) -> None:
         """
+        Scroll the caret line away from the edges of the viewport.
+
         Away from the edges of the viewport, the whole caret line is in
         view, so typing does not make the browser scroll to the caret.
         do_scroll_caret_to_viewport_bottom() does not give this: it leaves
@@ -122,6 +131,8 @@ class FieldWidgets:  # pylint: disable=invalid-name
 
     def wait_for_caret_in_viewport(self, timeout: float = 5) -> None:
         """
+        Wait until the caret is in the viewport and the scrolling stops.
+
         The caret must be inside the visible area of the scroll container
         of the field, which ends above the page footer. The page scrolls
         smoothly, so the caret gets there with a delay. The wait also lasts
@@ -131,7 +142,7 @@ class FieldWidgets:  # pylint: disable=invalid-name
         """
         last_scroll_top = [None]
 
-        def caret_in_viewport(_) -> bool:
+        def caret_in_viewport(_: WebDriver) -> bool:
             in_viewport, scroll_top = self.test_case.execute_script(
                 self.CARET_MARKER_SCRIPT
                 % """(marker) => {
@@ -158,8 +169,10 @@ class FieldWidgets:  # pylint: disable=invalid-name
 
     def do_paste_at_caret(self, text: str) -> None:
         """
-        Pastes the text as the browser would on Ctrl+V, with a paste event
-        that carries the text. A real Ctrl+V needs the system clipboard.
+        Paste the text as the browser would on Ctrl+V.
+
+        The paste event carries the text. A real Ctrl+V needs the system
+        clipboard.
         """
         field = self.test_case.find_element(self.field_xpath, by=By.XPATH)
         self.test_case.execute_script(
@@ -213,6 +226,8 @@ class FieldWidgets:  # pylint: disable=invalid-name
 
     def wait_for_field_text(self, text: str, timeout: float = 5) -> None:
         """
+        Wait until the browser reports the caret move.
+
         For changes that come after a caret move: the browser reports the
         move with a delay (selectionchange).
         """
@@ -227,10 +242,12 @@ class FieldWidgets:  # pylint: disable=invalid-name
         )
         assert actual == text, f"{actual!r} != {text!r}"
 
-    # button
+    # Button.
 
     def assert_button(self, mode: str) -> None:
-        """`mode` is "insert" or "edit"."""
+        """
+        `mode` is "insert" or "edit".
+        """
         self.test_case.assert_element(
             f"{self.button_xpath}[@data-mode='{mode}']", by=By.XPATH
         )
@@ -258,7 +275,7 @@ class FieldWidgets:  # pylint: disable=invalid-name
         self.test_case.click_xpath(self.button_xpath)
         self.assert_insert_menu_open()
 
-    # insert menu
+    # Insert menu.
 
     def assert_insert_menu_open(self) -> None:
         self.test_case.assert_element(self.INSERT_MENU, by=By.XPATH)
@@ -271,7 +288,9 @@ class FieldWidgets:  # pylint: disable=invalid-name
         self.test_case.assert_element_not_present(self.PLACEHOLDER, by=By.XPATH)
 
     def assert_insert_items(self, widget_ids: List[str]) -> None:
-        """The visible items of the insert menu, in order."""
+        """
+        Assert the visible items of the insert menu, in order.
+        """
         actual = self.test_case.execute_script(
             """
             return [...document.querySelectorAll(arguments[0])]
@@ -286,8 +305,10 @@ class FieldWidgets:  # pylint: disable=invalid-name
 
     def assert_on_top(self, xpath: str) -> None:
         """
-        Nothing covers the center of the element, for example a modal. A
-        click does not prove it: SeleniumBase falls back to a script click.
+        Assert that nothing covers the center of the element.
+
+        An example of a cover is a modal. A click does not prove it:
+        SeleniumBase falls back to a script click.
         """
         element = self.test_case.find_element(xpath, by=By.XPATH)
         on_top = self.test_case.execute_script(
@@ -313,6 +334,8 @@ class FieldWidgets:  # pylint: disable=invalid-name
 
     def wait_for_insert_menu_still(self, timeout: float = 5) -> None:
         """
+        Wait until the insert menu stops moving.
+
         The menu follows the placeholder, so it moves while the page
         scrolls, for example when the browser scrolls to a caret that is
         out of view after typing. Selenium reads the position of an item
@@ -323,7 +346,7 @@ class FieldWidgets:  # pylint: disable=invalid-name
         """
         last_position = [None]
 
-        def menu_still(_) -> bool:
+        def menu_still(_: WebDriver) -> bool:
             menu = self.test_case.find_element(self.INSERT_MENU, by=By.XPATH)
             position = self.test_case.execute_script(
                 """

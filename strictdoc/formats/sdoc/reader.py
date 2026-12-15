@@ -68,11 +68,12 @@ class SDReader:
                 input_string, file_name=file_path
             )
         except (TextXSyntaxError, TextXSemanticError) as syntax_error_:
-            raise StrictDocException(
+            msg = (
                 f"Could not parse file: "
                 f"{file_path}. "
                 f"Error: {syntax_error_.__class__.__name__}: {syntax_error_}"
-            ) from syntax_error_
+            )
+            raise StrictDocException(msg) from syntax_error_
 
         parse_context.document_reference.set_document(document)
         document.ng_has_requirements = parse_context.document_has_requirements
@@ -103,8 +104,9 @@ class SDReader:
         file_path: str, project_config: ProjectConfig
     ) -> Optional[SDocDocument]:
         """
-        Return the document from the cache, or None if the cache has no
-        up-to-date entry for the file.
+        Return the document from the cache.
+
+        Return None if the cache has no up-to-date entry for the file.
         """
         cached_content: Optional[SDocDocument] = assert_optional_cast(
             PickleCache.read_from_cache(file_path, project_config, "sdoc"),
@@ -133,7 +135,7 @@ class SDReader:
 
         sdoc.fragments_from_files = parse_context.fragments_from_files
 
-        # HACK:
+        # Workaround:
         # ProcessPoolExecutor doesn't work because of non-picklable parts
         # of textx. The offending fields are stripped down because they
         # are not used anyway.

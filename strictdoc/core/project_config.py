@@ -16,6 +16,7 @@ from typing import (
     TYPE_CHECKING,
     Any,
     Callable,
+    ClassVar,
     Dict,
     List,
     Optional,
@@ -106,8 +107,9 @@ class SourceNodesEntry:
 @dataclass
 class SavedQuery:
     """
-    A search query saved in the project config under a human-readable title,
-    so that a team can share and reuse it on the Search screen and with
+    A search query saved in the project config under a human-readable title.
+
+    A team can share and reuse it on the Search screen and with
     "strictdoc export --query".
     """
 
@@ -123,35 +125,32 @@ def validate_saved_queries(queries: List[SavedQuery]) -> None:
     )
 
     if not isinstance(queries, list):
-        raise ValueError(
-            f"config: queries: expected a list of SavedQuery: {queries!r}."
-        )
+        # The config file is user code, so the type is not guaranteed.
+        msg = f"config: queries: expected a list of SavedQuery: {queries!r}."  # type: ignore[unreachable]
+        raise ValueError(msg)  # noqa: TRY004
     seen_titles = set()
     for query_ in queries:
         if not isinstance(query_, SavedQuery):
-            raise ValueError(
-                f"config: queries: expected a SavedQuery, got: {query_!r}."
-            )
+            msg = f"config: queries: expected a SavedQuery, got: {query_!r}."  # type: ignore[unreachable]
+            raise ValueError(msg)  # noqa: TRY004
         if not isinstance(query_.title, str) or len(query_.title.strip()) == 0:
-            raise ValueError(
-                "config: queries: a query title must not be empty."
-            )
+            msg = "config: queries: a query title must not be empty."
+            raise ValueError(msg)
         if query_.title in seen_titles:
-            raise ValueError(
-                f"config: queries: duplicate query title: '{query_.title}'."
-            )
+            msg = f"config: queries: duplicate query title: '{query_.title}'."
+            raise ValueError(msg)
         seen_titles.add(query_.title)
         if not isinstance(query_.value, str) or len(query_.value.strip()) == 0:
-            raise ValueError(
-                f"config: queries: query '{query_.title}' has an empty value."
-            )
+            msg = f"config: queries: query '{query_.title}' has an empty value."
+            raise ValueError(msg)
         try:
             QueryReader.read(query_.value.strip())
         except Exception as exception_:
-            raise ValueError(
+            msg = (
                 f"config: queries: query '{query_.title}' could not be "
                 f"parsed: {exception_}"
-            ) from exception_
+            )
+            raise ValueError(msg) from exception_
 
 
 class ProjectFeature(str, Enum):
@@ -180,7 +179,7 @@ class ProjectFeature(str, Enum):
     ALL_FEATURES = "ALL_FEATURES"
 
     @staticmethod
-    def all() -> List[str]:  # noqa: A003
+    def all() -> List[str]:
         return list(map(lambda c: c.value, ProjectFeature))
 
 
@@ -206,7 +205,7 @@ class ProjectConfigDefault:
     DEFAULT_DIR_FOR_OUTPUT = "output"
     DEFAULT_DIR_FOR_SDOC_CACHE = "output/_cache"
 
-    DEFAULT_FEATURES: List[str] = [
+    DEFAULT_FEATURES: ClassVar[List[str]] = [
         ProjectFeature.TABLE_SCREEN,
         ProjectFeature.TRACEABILITY_SCREEN,
         ProjectFeature.DEEP_TRACEABILITY_SCREEN,
@@ -225,7 +224,9 @@ class ProjectConfigDefault:
 def resolve_favicon_variant(
     environment: SDocRuntimeEnvironment, is_running_on_server: bool
 ) -> str:
-    """Resolve which favicon.svg.jinja variant identifies this process."""
+    """
+    Resolve which favicon.svg.jinja variant identifies this process.
+    """
     if environment.is_test_env:
         return "test"
     if environment.is_development_mode:
@@ -441,9 +442,8 @@ class ProjectConfig:
             try:
                 validate_mask(include_doc_path)
             except SyntaxError as exception_:
-                raise ValueError(
-                    f"config: include_doc_paths: {exception_}"
-                ) from exception_
+                msg = f"config: include_doc_paths: {exception_}"
+                raise ValueError(msg) from exception_
         self.include_doc_paths: List[str] = include_doc_paths
 
         #
@@ -455,9 +455,8 @@ class ProjectConfig:
             try:
                 validate_mask(exclude_doc_path)
             except SyntaxError as exception_:
-                raise ValueError(
-                    f"config: exclude_doc_paths: {exception_}"
-                ) from exception_
+                msg = f"config: exclude_doc_paths: {exception_}"
+                raise ValueError(msg) from exception_
         self.exclude_doc_paths: List[str] = exclude_doc_paths
 
         #
@@ -469,9 +468,8 @@ class ProjectConfig:
             try:
                 validate_mask(include_source_path)
             except SyntaxError as exception_:
-                raise ValueError(
-                    f"config: include_source_paths: {exception_}"
-                ) from exception_
+                msg = f"config: include_source_paths: {exception_}"
+                raise ValueError(msg) from exception_
         self.include_source_paths: List[str] = include_source_paths
 
         #
@@ -483,9 +481,8 @@ class ProjectConfig:
             try:
                 validate_mask(exclude_source_path)
             except SyntaxError as exception_:
-                raise ValueError(
-                    f"config: exclude_source_paths: {exception_}"
-                ) from exception_
+                msg = f"config: exclude_source_paths: {exception_}"
+                raise ValueError(msg) from exception_
         self.exclude_source_paths: List[str] = exclude_source_paths
 
         # Populated by validate_and_finalize() with the patterns read from
@@ -679,9 +676,11 @@ class ProjectConfig:
         project_features: List[Union[str, Feature]],
     ) -> List[Union[str, Feature]]:
         """
-        Validate project_features and expand the ALL_FEATURES sentinel into
-        the ProjectFeature list without DEPRECATED_FEATURES, preserving any
-        explicitly listed deprecated features and custom Feature instances.
+        Validate project_features and expand the ALL_FEATURES sentinel.
+
+        ALL_FEATURES expands into the ProjectFeature list without
+        DEPRECATED_FEATURES, preserving any explicitly listed deprecated
+        features and custom Feature instances.
         Called both from __init__ (a project_features constructor argument)
         and from validate_and_finalize() (a project_features attribute
         assigned after construction, as done by an extending create_config()
@@ -848,6 +847,8 @@ class ProjectConfig:
 
     def get_features(self) -> List[Feature]:
         """
+        Resolve self.project_features into Feature instances.
+
         Resolve self.project_features (a mix of built-in string handles and
         directly-registered Feature instances) into concrete Feature
         instances. A string handle that isn't backed by a built-in Feature
@@ -871,6 +872,8 @@ class ProjectConfig:
 
     def get_editable_document_extensions(self) -> List[str]:
         """
+        Return the file extensions that a new or edited document may use.
+
         File extensions a new/edited document may use, i.e. the union of
         supported_extensions() from every format in self.formats that
         supports_edit(). Computed live from self.formats so that adding or
@@ -975,11 +978,12 @@ class ProjectConfig:
                 known_titles = ", ".join(
                     f"'{query_.title}'" for query_ in self.queries
                 )
-                raise CLIValidationError(
+                msg = (
                     f"export: --query: no saved query with the title "
                     f"'{export_config.query}' in the project config. "
                     f"Saved queries: {known_titles or 'none'}."
                 )
+                raise CLIValidationError(msg)
             self.filter_nodes = saved_query.value.strip()
         self.excel_export_fields = export_config.fields
         self.view = export_config.view
@@ -1075,11 +1079,12 @@ class ProjectConfig:
                 html2pdf_template = os.path.join(
                     project_path, html2pdf_template
                 )
-            if not os.path.isfile(html2pdf_template):
-                raise ValueError(
+            if not Path(html2pdf_template).is_file():
+                msg = (
                     "config: html2pdf_template: "
                     f"invalid path to a template file: {html2pdf_template}."
                 )
+                raise ValueError(msg)
 
         #
         # Validate favicon path.
@@ -1088,11 +1093,12 @@ class ProjectConfig:
             assert not os.path.isabs(favicon_path)
             if project_path is not None:
                 favicon_path = os.path.join(project_path, favicon_path)
-            if not os.path.isfile(favicon_path):
-                raise ValueError(
+            if not Path(favicon_path).is_file():
+                msg = (
                     "config: favicon_path: "
                     f"invalid path to a favicon file: {favicon_path}."
                 )
+                raise ValueError(msg)
             self.favicon_path = favicon_path
 
         #
@@ -1102,11 +1108,12 @@ class ProjectConfig:
             assert not os.path.isabs(custom_css_path)
             if project_path is not None:
                 custom_css_path = os.path.join(project_path, custom_css_path)
-            if not os.path.isfile(custom_css_path):
-                raise ValueError(
+            if not Path(custom_css_path).is_file():
+                msg = (
                     "config: custom_css_path: "
                     f"invalid path to a CSS file: {custom_css_path}."
                 )
+                raise ValueError(msg)
             self.custom_css_path = custom_css_path
 
         #
@@ -1115,36 +1122,40 @@ class ProjectConfig:
         if (drawio_url := self.drawio_url) is not None and not is_valid_url(
             drawio_url
         ):
-            raise ValueError(
+            msg = (
                 "config: drawio_url: "
                 f"must be an http or https URL: {drawio_url}."
             )
+            raise ValueError(msg)
 
         #
         # Validate the draw.io editor source.
         #
         if self.drawio_editor not in DRAWIO_EDITORS:
-            raise ValueError(
+            msg = (
                 "config: drawio_editor: "
                 f"must be one of {', '.join(DRAWIO_EDITORS)}: "
                 f"{self.drawio_editor}."
             )
+            raise ValueError(msg)
         if self.is_drawio_editor_local() and self.drawio_url is not None:
-            raise ValueError(
+            msg = (
                 "config: drawio_url cannot be used together with a local "
                 "draw.io editor (drawio_editor or drawio_path)."
             )
+            raise ValueError(msg)
         if (drawio_path := self.drawio_path) is not None:
             if project_path is not None and not os.path.isabs(drawio_path):
                 drawio_path = os.path.join(project_path, drawio_path)
             drawio_path = os.path.abspath(drawio_path)
-            if os.path.isdir(drawio_path):
-                if not os.path.isfile(os.path.join(drawio_path, "index.html")):
-                    raise ValueError(
+            if Path(drawio_path).is_dir():
+                if not Path(os.path.join(drawio_path, "index.html")).is_file():
+                    msg = (
                         "config: drawio_path: "
                         "the folder of the draw.io editor has no index.html: "
                         f"{drawio_path}."
                     )
+                    raise ValueError(msg)
                 # The editor folder has Markdown and JavaScript files of its
                 # own. Inside the project, they are not documents or source
                 # files of the project.
@@ -1161,11 +1172,12 @@ class ProjectConfig:
                     self.exclude_doc_paths.append(editor_mask)
                     self.exclude_source_paths.append(editor_mask)
             elif not zipfile.is_zipfile(drawio_path):
-                raise ValueError(
+                msg = (
                     "config: drawio_path: "
                     "must be the draw.war file of a draw.io release or the "
                     f"folder unpacked from it: {drawio_path}."
                 )
+                raise ValueError(msg)
             self.drawio_path = drawio_path
 
         #
@@ -1180,38 +1192,37 @@ class ProjectConfig:
                 gcovr_html_report = os.path.join(
                     project_path, gcovr_html_report
                 )
-            if not os.path.isfile(gcovr_html_report):
-                raise ValueError(
+            if not Path(gcovr_html_report).is_file():
+                msg = (
                     "config: gcovr_html_report: "
                     "invalid path to a gcovr HTML report file: "
                     f"{gcovr_html_report}."
                 )
+                raise ValueError(msg)
             self.gcovr_html_report = os.path.abspath(gcovr_html_report)
 
         #
         # Validate path to Chrome Driver.
         #
-        if (
-            chromedriver := self.chromedriver
-        ) is not None and not os.path.isfile(chromedriver):
-            raise ValueError(
-                f"config: chromedriver: not found at path: {chromedriver}."
-            )
+        if (chromedriver := self.chromedriver) is not None and not Path(
+            chromedriver
+        ).is_file():
+            msg = f"config: chromedriver: not found at path: {chromedriver}."
+            raise ValueError(msg)
 
         #
         # Validate path to Chrome binary.
         #
-        if (
-            chrome_binary := self.chrome_binary
-        ) is not None and not os.path.isfile(chrome_binary):
-            raise ValueError(
-                f"config: chrome_binary: not found at path: {chrome_binary}."
-            )
+        if (chrome_binary := self.chrome_binary) is not None and not Path(
+            chrome_binary
+        ).is_file():
+            msg = f"config: chrome_binary: not found at path: {chrome_binary}."
+            raise ValueError(msg)
 
         #
         # Resolve the source root path.
         #
-        if os.path.isdir(project_path):
+        if Path(project_path).is_dir():
             source_root_path = self.source_root_path
             if source_root_path is not None:
                 original_source_root_path = source_root_path
@@ -1220,13 +1231,14 @@ class ProjectConfig:
                         project_path, source_root_path
                     )
                     source_root_path = os.path.abspath(source_root_path)
-                if not os.path.isdir(source_root_path):
-                    raise ValueError(
+                if not Path(source_root_path).is_dir():
+                    msg = (
                         "config: "
                         "source_root_path: "
                         f"Provided path does not exist: "
                         f"{original_source_root_path}."
                     )
+                    raise ValueError(msg)
                 self.source_root_path = source_root_path
 
         #
@@ -1234,13 +1246,13 @@ class ProjectConfig:
         # both SDoc and source file search paths.
         #
         path_to_gitignore = os.path.join(project_path, ".gitignore")
-        if os.path.isfile(path_to_gitignore):
+        if Path(path_to_gitignore).is_file():
             patterns = ["/.git/"]
 
             # utf-8-sig strips the UTF-8 BOM that some editors write at the
             # start of the file. Without it, the first pattern starts with an
             # invisible \ufeff and fails the path mask validation.
-            with open(path_to_gitignore, encoding="utf-8-sig") as f:
+            with Path(path_to_gitignore).open(encoding="utf-8-sig") as f:
                 for line_ in f:
                     line = line_.strip()
                     if not line or line.startswith("#"):
@@ -1266,7 +1278,7 @@ class ProjectConfig:
             assert "." not in grammar_alias_, (
                 "Grammar alias must not contain any . characters."
             )
-            assert os.path.isfile(os.path.join(project_path, grammar_path_)), (
+            assert Path(os.path.join(project_path, grammar_path_)).is_file(), (
                 "Grammar path must point to an existing path relative to the "
                 f"project config file: {grammar_path_}."
             )
@@ -1426,7 +1438,7 @@ class ProjectConfig:
         if len(self.source_nodes) == 0:
             return None
 
-        assert os.path.exists(source_root_path), source_root_path
+        assert Path(source_root_path).exists(), source_root_path
 
         source_file_path = Path(path_to_file)
         for sdoc_source_config_entry_ in self.source_nodes:
@@ -1458,7 +1470,7 @@ class ProjectConfigLoader:
     def load(
         cls, input_path: str, output_dir: Optional[str] = None
     ) -> ProjectConfig:
-        assert os.path.exists(input_path), input_path
+        assert Path(input_path).exists(), input_path
         project_config: ProjectConfig = cls.load_from_path_or_get_default(
             path_to_config=input_path
         )
@@ -1615,9 +1627,9 @@ class ProjectConfigLoader:
         *,
         path_to_config: str,
     ) -> ProjectConfig:
-        if not os.path.exists(path_to_config):
+        if not Path(path_to_config).exists():
             return ProjectConfig.default_config()
-        if os.path.isdir(path_to_config):
+        if Path(path_to_config).is_dir():
             path_to_config_dir = path_to_config
             # Prefer the Python config file when both are present.
             path_to_py_config = os.path.join(
@@ -1627,12 +1639,12 @@ class ProjectConfigLoader:
                 path_to_config_dir, "strictdoc.toml"
             )
 
-            if os.path.isfile(path_to_py_config):
+            if Path(path_to_py_config).is_file():
                 path_to_config = path_to_py_config
-            elif os.path.isfile(path_to_toml_config):
+            elif Path(path_to_toml_config).is_file():
                 path_to_config = path_to_toml_config
 
-        if not os.path.isfile(path_to_config):
+        if not Path(path_to_config).is_file():
             return ProjectConfig.default_config()
 
         if path_to_config.endswith(".py"):
@@ -1645,10 +1657,11 @@ class ProjectConfigLoader:
         try:
             config_content = toml.load(path_to_config)
         except toml.decoder.TomlDecodeError as exception:
-            raise StrictDocException(  # noqa: T201
+            msg = (
                 f"Could not parse the config file {path_to_config}: "
                 f"{exception}."
-            ) from None
+            )
+            raise StrictDocException(msg) from None
         except Exception as exception:  # pragma: no cover
             raise AssertionError from exception
 

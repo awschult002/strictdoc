@@ -16,7 +16,7 @@ from strictdoc.formats.sdoc_source_code.reader import (
 )
 
 
-def test_001_one_range_marker():
+def test_001_one_range_marker() -> None:
     source_input = """
     # @relation(REQ-001, scope=range_start)
     CONTENT 1
@@ -42,7 +42,7 @@ def test_001_one_range_marker():
     assert markers[1].ng_range_line_end == 5
 
 
-def test_002_two_range_markers():
+def test_002_two_range_markers() -> None:
     source_input = """
 # @relation(REQ-001, scope=range_start)
 CONTENT 1
@@ -81,7 +81,7 @@ CONTENT 6
     assert marker_4.ng_range_line_begin == 6
 
 
-def test_003_marker_with_dashes_and_underscores():
+def test_003_marker_with_dashes_and_underscores() -> None:
     """
     Verifies that SF_REQ-001 markers can be parsed (identifiers with mixed _ and -).
 
@@ -106,7 +106,7 @@ CONTENT 3
     assert markers[0].ng_range_line_end == 4
 
 
-def test_005_no_markers():
+def test_005_no_markers() -> None:
     source_input = """
 def hello_world_2():
 
@@ -117,7 +117,7 @@ def hello_world_2():
     _ = reader.read(source_input)
 
 
-def test_006_empty_file():
+def test_006_empty_file() -> None:
     source_input = ""
 
     reader = SourceFileTraceabilityReader()
@@ -126,7 +126,7 @@ def test_006_empty_file():
     assert traceability_info.markers == []
 
 
-def test_007_single_line_with_no_newline():
+def test_007_single_line_with_no_newline() -> None:
     source_input = "Single line"
 
     reader = SourceFileTraceabilityReader()
@@ -135,7 +135,7 @@ def test_007_single_line_with_no_newline():
     assert traceability_info.markers == []
 
 
-def test_008_three_nested_range_markers():
+def test_008_three_nested_range_markers() -> None:
     source_input = """
 CONTENT 1
 # @relation(REQ-001, scope=range_start)
@@ -197,7 +197,7 @@ CONTENT 9
     assert marker_8.ng_range_line_begin == 14
 
 
-def test_009_two_requirements_in_one_marker():
+def test_009_two_requirements_in_one_marker() -> None:
     source_input = """
 # @relation(REQ-001, REQ-002, scope=range_start)
 CONTENT 1
@@ -223,7 +223,7 @@ CONTENT 3
     assert markers[1].ng_range_line_end == 5
 
 
-def test_010_relation_skip_keyword():
+def test_010_relation_skip_keyword() -> None:
     source_input = """
 # @relation(skip, scope=range_start)
 # @relation(REQ-001, scope=range_start)
@@ -241,7 +241,7 @@ CONTENT 3
     assert len(document.markers) == 0
 
 
-def test_011_relation_skip_keyword_then_normal_marker():
+def test_011_relation_skip_keyword_then_normal_marker() -> None:
     source_input = """
 # @relation(skip, scope=range_start)
 # @relation(REQ-001, scope=range_start)
@@ -264,7 +264,7 @@ CONTENT 3
     assert len(document.markers) == 2
 
 
-def test_012_relation_skip_keyword_then_normal_marker_4spaces_indent():
+def test_012_relation_skip_keyword_then_normal_marker_4spaces_indent() -> None:
     source_input = """
     # @relation(skip, scope=range_start)
     # @relation(REQ-001, scope=range_start)
@@ -287,7 +287,7 @@ def test_012_relation_skip_keyword_then_normal_marker_4spaces_indent():
     assert len(document.markers) == 2
 
 
-def test_013_relation_skip_entire_file():
+def test_013_relation_skip_entire_file() -> None:
     source_input = """\
 # @relation(skip, scope=file)
 # @relation(REQ-001, scope=range_start)
@@ -311,7 +311,7 @@ CONTENT 3
 
 # Testing that textx assigns correct line location when the marker is not on the
 # first line.
-def test_020_marker_not_first_line():
+def test_020_marker_not_first_line() -> None:
     source_input = """
 
 
@@ -343,7 +343,7 @@ CONTENT 3
     assert markers[1].ng_range_line_end == 8
 
 
-def test_031_one_range_marker():
+def test_031_one_range_marker() -> None:
     source_input = """
 @relation(REQ-001, scope=range_start)
 CONTENT 1
@@ -369,7 +369,7 @@ CONTENT 3
     assert markers[1].ng_range_line_end == 5
 
 
-def test_050_line_marker():
+def test_050_line_marker() -> None:
     source_input = """
 # @relation(REQ-001, scope=line)
 CONTENT 1
@@ -397,7 +397,7 @@ CONTENT 3
     assert markers[2].ng_range_line_end == 6
 
 
-def test_060_file_level_marker():
+def test_060_file_level_marker() -> None:
     source_input = """\
 \"\"\"
 @relation(REQ-001, scope=file)
@@ -419,7 +419,9 @@ def hello_world():
     assert markers[0].ng_range_line_end == 6
 
 
-def test_validation_01_one_range_marker_begin_req_not_equal_to_end_req():
+def test_validation_01_one_range_marker_begin_req_not_equal_to_end_req() -> (
+    None
+):
     source_input = """
 # @relation(REQ-001, scope=range_start)
 CONTENT 1
@@ -430,7 +432,7 @@ CONTENT 3
 
     reader = SourceFileTraceabilityReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocSemanticError) as exc_info:
         _ = reader.read(source_input)
 
     assert exc_info.type is StrictDocSemanticError
@@ -440,14 +442,14 @@ CONTENT 3
     )
 
 
-def test_validation_02_one_range_marker_end_without_begin():
+def test_validation_02_one_range_marker_end_without_begin() -> None:
     source_input = """
 # @relation(REQ-002, scope=range_end)
 """.lstrip()
 
     reader = SourceFileTraceabilityReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocSemanticError) as exc_info:
         _ = reader.read(source_input)
 
     assert exc_info.type is StrictDocSemanticError
@@ -457,7 +459,7 @@ def test_validation_02_one_range_marker_end_without_begin():
     )
 
 
-def test_validation_03_range_start_without_range_end():
+def test_validation_03_range_start_without_range_end() -> None:
     source_input = """
 # @relation(REQ-001, scope=range_start)
 CONTENT 1
@@ -467,7 +469,7 @@ CONTENT 3
 
     reader = SourceFileTraceabilityReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocSemanticError) as exc_info:
         _ = reader.read(source_input)
 
     assert exc_info.type is StrictDocSemanticError
@@ -477,26 +479,26 @@ CONTENT 3
     )
 
 
-def test_validation_04_consecutive_line_markers():
+def test_validation_04_consecutive_line_markers() -> None:
     source_input = """
     # @relation(REQ-001, scope=line)
     # @relation(REQ-002, scope=line)
     """
     reader = SourceFileTraceabilityReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocSemanticError) as exc_info:
         _ = reader.read(source_input)
 
     assert exc_info.type is StrictDocSemanticError
     assert exc_info.value.args[0] == "Consecutive LineMarkers are not allowed"
 
 
-def test_validation_05_line_marker_followed_by_eof():
+def test_validation_05_line_marker_followed_by_eof() -> None:
     source_input = "# @relation(REQ-001, scope=line)"
 
     reader = SourceFileTraceabilityReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocSemanticError) as exc_info:
         _ = reader.read(source_input)
 
     assert exc_info.type is StrictDocSemanticError
@@ -507,8 +509,9 @@ def count_built_meta_models(
     monkeypatch: pytest.MonkeyPatch,
 ) -> List[TextXMetaModel]:
     """
-    Start the test with no shared metamodel and record each metamodel that
-    SourceFileTraceabilityReader builds.
+    Record each metamodel that SourceFileTraceabilityReader builds.
+
+    The test starts with no shared metamodel.
     """
     built_meta_models: List[TextXMetaModel] = []
     metamodel_from_str = reader_module.metamodel_from_str
@@ -527,8 +530,10 @@ def count_built_meta_models(
 
 def create_source_input(uid: str) -> str:
     """
-    Create a file with a range marker over lines 1-3 and a line marker on
-    line 4. The range of a line marker is the marker line and the next line.
+    Create a file with a range marker and a line marker.
+
+    The range marker covers lines 1-3, and the line marker is on line 4. The
+    range of a line marker is the marker line and the next line.
     """
     return f"""
 # @relation({uid}-RANGE, scope=range_start)

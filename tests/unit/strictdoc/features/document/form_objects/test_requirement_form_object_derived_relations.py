@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 from strictdoc.core.project_config import ProjectConfig
 from strictdoc.core.traceability_index_builder import TraceabilityIndexBuilder
@@ -37,7 +38,7 @@ TITLE: Child
 {req2_relations}"""
 
 
-def _forms(tmp_path: Path, req1_relations: str, req2_relations: str):
+def _forms(tmp_path: Path, req1_relations: str, req2_relations: str) -> Any:
     (tmp_path / "doc.sdoc").write_text(
         SDOC_TEMPLATE.format(
             req1_relations=req1_relations, req2_relations=req2_relations
@@ -61,17 +62,17 @@ def _forms(tmp_path: Path, req1_relations: str, req2_relations: str):
     return forms
 
 
-def _editable(form):
+def _editable(form: Any) -> Any:
     return [(f.field_type.value, f.field_value) for f in form.reference_fields]
 
 
-def _derived(form):
+def _derived(form: Any) -> Any:
     return [
         (d.relation_type, d.owner_uid, d.role) for d in form.derived_relations
     ]
 
 
-def test_case_a_parent_stored_on_child(tmp_path):
+def test_case_a_parent_stored_on_child(tmp_path: Path) -> None:
     forms = _forms(tmp_path, "", "RELATIONS:\n- TYPE: Parent\n  VALUE: REQ-1\n")
     assert _editable(forms["REQ-2"]) == [("Parent", "REQ-1")]
     assert _derived(forms["REQ-2"]) == []
@@ -79,7 +80,7 @@ def test_case_a_parent_stored_on_child(tmp_path):
     assert _derived(forms["REQ-1"]) == [("Child", "REQ-2", None)]
 
 
-def test_case_b_child_stored_on_parent(tmp_path):
+def test_case_b_child_stored_on_parent(tmp_path: Path) -> None:
     forms = _forms(tmp_path, "RELATIONS:\n- TYPE: Child\n  VALUE: REQ-2\n", "")
     assert _editable(forms["REQ-1"]) == [("Child", "REQ-2")]
     assert _derived(forms["REQ-1"]) == []
@@ -89,7 +90,7 @@ def test_case_b_child_stored_on_parent(tmp_path):
     assert forms["REQ-2"].reference_fields == []
 
 
-def test_role_is_kept(tmp_path):
+def test_role_is_kept(tmp_path: Path) -> None:
     forms = _forms(
         tmp_path,
         "",
@@ -98,7 +99,7 @@ def test_role_is_kept(tmp_path):
     assert _derived(forms["REQ-1"]) == [("Child", "REQ-2", "Refines")]
 
 
-def test_no_index_means_no_derived_rows(tmp_path):
+def test_no_index_means_no_derived_rows(tmp_path: Path) -> None:
     (tmp_path / "doc.sdoc").write_text(
         SDOC_TEMPLATE.format(req1_relations="", req2_relations="")
     )

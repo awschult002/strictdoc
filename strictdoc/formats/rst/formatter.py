@@ -1,5 +1,6 @@
 """
 Formatter for RST (reStructuredText) content in SDoc TEXT nodes.
+
 Wraps long prose paragraphs and list items to a configurable line width while
 preserving RST structure (directives, literal blocks, tables, etc.).
 """
@@ -10,7 +11,7 @@ from typing import List
 
 from strictdoc.helpers.string import _protect_inline, _restore_inline
 
-# RST unordered list items: -, *, +
+# RST unordered list items: -, *, +.
 _RST_UNORDERED_LIST_ITEM_RE = re.compile(r"^(\s*)([-*+] )(.+)$")
 
 # RST enumerated list items: 1., 1), A., a., I., i., #.
@@ -18,28 +19,30 @@ _RST_ORDERED_LIST_ITEM_RE = re.compile(
     r"^(\s*)(\d+[.)]\s+|[A-Za-z][.)]\s+|#[.]\s+)(.+)$"
 )
 
-# Any RST list item (used to decide whether a chunk is a list block)
+# Any RST list item (used to decide whether a chunk is a list block).
 _RST_LIST_ITEM_RE = re.compile(
     r"^(\s*)([-*+] |\d+[.)]\s+|[A-Za-z][.)]\s+|#[.]\s+)(.+)$"
 )
 
-# Lines that signal content that must not be reflowed
+# Lines that signal content that must not be reflowed.
 _RST_PRESERVE_LINE_RE = re.compile(
     r"^("
-    r"\s"  # indented block (code, continuation, blockquote)
-    r"|\.\. "  # RST directive
-    r"|::"  # literal block marker
-    r"|\|"  # RST table cell or substitution
-    r"|\+[-=]"  # RST table border
-    r"|>"  # blockquote
-    r"|:[a-zA-Z]"  # field list (:field: value)
-    r"|`{3}"  # fenced code block (also used in some RST variants)
+    r"\s"  # Indented block (code, continuation, blockquote).
+    r"|\.\. "  # RST directive.
+    r"|::"  # Literal block marker.
+    r"|\|"  # RST table cell or substitution.
+    r"|\+[-=]"  # RST table border.
+    r"|>"  # Blockquote.
+    r"|:[a-zA-Z]"  # Field list (:field: value).
+    r"|`{3}"  # Fenced code block (also used in some RST variants).
     r")"
 )
 
 
 def wrap_rst_text(text: str, line_width: int) -> str:
-    """Wrap RST text to *line_width* columns, preserving RST structure."""
+    """
+    Wrap RST text to *line_width* columns, preserving RST structure.
+    """
     paragraphs = re.split(r"(\n{2,})", text)
     result: List[str] = []
     for chunk in paragraphs:
@@ -54,15 +57,15 @@ def _wrap_chunk(chunk: str, line_width: int) -> str:
     lines = chunk.split("\n")
     non_empty = [line for line in lines if line]
 
-    # Already within width — nothing to do.
+    # Already within width: nothing to do.
     if all(len(line) <= line_width for line in lines):
         return chunk
 
-    # Blocks containing preserved lines — keep as-is.
+    # Blocks containing preserved lines: keep as-is.
     if any(_RST_PRESERVE_LINE_RE.match(line) for line in non_empty):
         return chunk
 
-    # Pure list block — wrap each item individually with correct continuation.
+    # Pure list block: wrap each item individually with correct continuation.
     if non_empty and all(_RST_LIST_ITEM_RE.match(line) for line in non_empty):
         return _wrap_list_block(lines, line_width)
 
@@ -85,8 +88,8 @@ def _wrap_list_block(lines: List[str], line_width: int) -> str:
 
 
 def _wrap_list_item(line: str, m: "re.Match[str]", line_width: int) -> str:
-    leading = m.group(1)  # leading whitespace (nesting indent)
-    marker = m.group(2)  # marker including trailing space(s)
+    leading = m.group(1)  # Leading whitespace (nesting indent).
+    marker = m.group(2)  # Marker including trailing space(s).
     subsequent = leading + " " * len(marker)
 
     protected = _protect_inline(line)

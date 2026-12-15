@@ -1,6 +1,7 @@
 """
-The local draw.io editor of the DRAWIO feature: drawio_editor="local" or
-drawio_path.
+Serve the local draw.io editor of the DRAWIO feature.
+
+The local editor is used with drawio_editor="local" or drawio_path.
 
 draw.io publishes its web app as draw.war with each release. The file is a
 ZIP archive of static files plus the parts for a Java server, which the
@@ -52,15 +53,16 @@ def prepare_drawio_editor_folder(
     project_config: ProjectConfig,
 ) -> Optional[str]:
     """
-    Returns the folder of the local draw.io editor to serve, or None if the
-    project has no local editor or the download failed.
+    Return the folder of the local draw.io editor to serve.
+
+    Return None if the project has no local editor or the download failed.
 
     A folder in drawio_path is served as it is. A draw.war file, from
     drawio_path or downloaded, is unpacked once into the StrictDoc cache.
     """
     drawio_path = project_config.drawio_path
     if drawio_path is not None:
-        if os.path.isdir(drawio_path):
+        if Path(drawio_path).is_dir():
             return drawio_path
         return _unpack(drawio_path, project_config)
     if not project_config.is_drawio_editor_local():
@@ -73,15 +75,16 @@ def prepare_drawio_editor_folder(
 
 def _download(project_config: ProjectConfig) -> Optional[str]:
     """
-    Downloads draw.war of the pinned version into the StrictDoc cache, once.
-    Returns its path, or None if the download or the checksum failed. The
+    Download draw.war of the pinned version into the StrictDoc cache, once.
+
+    Return its path, or None if the download or the checksum failed. The
     server still starts in this case, without the diagram editor.
     """
     download_folder = os.path.join(
         project_config.get_path_to_cache_dir(), "drawio_download"
     )
     war_path = os.path.join(download_folder, f"draw-{DRAWIO_VERSION}.war")
-    if os.path.isfile(war_path):
+    if Path(war_path).is_file():
         return war_path
 
     Path(download_folder).mkdir(parents=True, exist_ok=True)
@@ -91,9 +94,10 @@ def _download(project_config: ProjectConfig) -> Optional[str]:
     )
     checksum = hashlib.sha256()
     try:
-        with urllib.request.urlopen(
+        # DRAWIO_WAR_URL is a fixed https:// URL.
+        with urllib.request.urlopen(  # noqa: S310
             DRAWIO_WAR_URL, timeout=60
-        ) as response, open(partial_path, "wb") as war_file:
+        ) as response, Path(partial_path).open("wb") as war_file:
             downloaded = 0
             next_progress = _PROGRESS_STEP
             while chunk := response.read(1024 * 1024):
@@ -106,12 +110,9 @@ def _download(project_config: ProjectConfig) -> Optional[str]:
                         f"{downloaded // (1024 * 1024)} MB"
                     )
                     next_progress += _PROGRESS_STEP
-        if checksum.hexdigest() != DRAWIO_WAR_SHA256:
-            raise ValueError(
-                "the file has another checksum than the draw.io release"
-            )
+        _check_checksum(checksum.hexdigest())
     except (OSError, urllib.error.URLError, ValueError) as exception:
-        if os.path.exists(partial_path):
+        if Path(partial_path).exists():
             Path(partial_path).unlink()
         print(  # noqa: T201
             "error: The draw.io editor cannot be downloaded: "
@@ -125,14 +126,27 @@ def _download(project_config: ProjectConfig) -> Optional[str]:
     return war_path
 
 
+def _check_checksum(checksum: str) -> None:
+    """
+    Raise ValueError if the checksum is not the one of the draw.io release.
+
+    _download() handles the ValueError like a failed download: it deletes
+    the partial file and prints the error.
+    """
+    if checksum != DRAWIO_WAR_SHA256:
+        msg = "the file has another checksum than the draw.io release"
+        raise ValueError(msg)
+
+
 def _unpack(war_path: str, project_config: ProjectConfig) -> str:
     """
-    Unpacks draw.war into the StrictDoc cache, without the parts for a Java
-    server, and returns the folder. The folder depends on the path, the
-    size, and the modification time of the file, so a server start reuses
-    it, and a new draw.war is unpacked again.
+    Unpack draw.war into the StrictDoc cache and return the folder.
+
+    The parts for a Java server are left out. The folder depends on the
+    path, the size, and the modification time of the file, so a server start
+    reuses it, and a new draw.war is unpacked again.
     """
-    file_stat = os.stat(war_path)
+    file_stat = Path(war_path).stat()
     cache_folder = os.path.join(
         project_config.get_path_to_cache_dir(), "drawio"
     )
@@ -140,7 +154,7 @@ def _unpack(war_path: str, project_config: ProjectConfig) -> str:
         cache_folder,
         get_md5(f"{war_path}:{file_stat.st_size}:{file_stat.st_mtime_ns}"),
     )
-    if os.path.isfile(os.path.join(unpacked_folder, _COMPLETE_MARKER)):
+    if Path(os.path.join(unpacked_folder, _COMPLETE_MARKER)).is_file():
         return unpacked_folder
 
     print(  # noqa: T201
@@ -155,13 +169,14 @@ def _unpack(war_path: str, project_config: ProjectConfig) -> str:
         for member_ in archive.infolist():
             if not member_.filename.startswith(_SERVER_ONLY_FOLDERS):
                 archive.extract(member_, unpacked_folder)
-    if not os.path.isfile(os.path.join(unpacked_folder, "index.html")):
-        raise ValueError(
+    if not Path(os.path.join(unpacked_folder, "index.html")).is_file():
+        msg = (
             "config: drawio_path: the archive has no index.html of the "
             f"draw.io editor: {war_path}."
         )
-    with open(
-        os.path.join(unpacked_folder, _COMPLETE_MARKER), "w", encoding="utf8"
+        raise ValueError(msg)
+    with Path(os.path.join(unpacked_folder, _COMPLETE_MARKER)).open(
+        "w", encoding="utf8"
     ):
         pass
     return unpacked_folder

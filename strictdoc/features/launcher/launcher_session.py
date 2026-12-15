@@ -7,6 +7,7 @@ projects, and manages the StrictDoc server process that the launcher starts.
 @relation(SDOC-LLR-235, SDOC-LLR-236, scope=file)
 """
 
+import contextlib
 import os
 import re
 import signal
@@ -126,10 +127,10 @@ def is_strictdoc_project(path: str) -> bool:
     """
     Check whether a folder has a StrictDoc config file or any SDoc document.
     """
-    if not os.path.isdir(path):
+    if not Path(path).is_dir():
         return False
     for config_file_name_ in STRICTDOC_CONFIG_FILE_NAMES:
-        if os.path.isfile(os.path.join(path, config_file_name_)):
+        if Path(os.path.join(path, config_file_name_)).is_file():
             return True
     for _, folder_names, file_names in os.walk(path):
         folder_names[:] = [
@@ -164,11 +165,11 @@ def validate_new_project_location(
         )
     if len(parent_path.strip()) == 0:
         return "Select the folder where the project is created."
-    if not os.path.isdir(parent_path):
+    if not Path(parent_path).is_dir():
         return f"The folder does not exist: {parent_path}"
     project_path = os.path.join(parent_path, stripped_name)
-    if os.path.exists(project_path):
-        if not os.path.isdir(project_path):
+    if Path(project_path).exists():
+        if not Path(project_path).is_dir():
             return f"A file with this name already exists: {project_path}"
         if any(Path(project_path).iterdir()):
             return f"The folder already exists and is not empty: {project_path}"
@@ -185,9 +186,8 @@ def create_new_project(
     """
     absolute_path = Path(os.path.abspath(project_path))
     if absolute_path.exists() and not absolute_path.is_dir():
-        raise LauncherError(
-            f"The path exists and is not a folder: {absolute_path}"
-        )
+        msg = f"The path exists and is not a folder: {absolute_path}"
+        raise LauncherError(msg)
     title = project_title if project_title is not None else absolute_path.name
     project_template = create_project_template(
         template_name, absolute_path, title
@@ -195,10 +195,11 @@ def create_new_project(
     conflicts = project_template.find_conflicts()
     if len(conflicts) > 0:
         conflict_list = "\n".join(f"- {path_}" for path_ in conflicts)
-        raise LauncherError(
+        msg = (
             "Refusing to overwrite existing StrictDoc project files:\n"
             f"{conflict_list}"
         )
+        raise LauncherError(msg)
     project_template.write()
     return str(absolute_path)
 
@@ -277,9 +278,8 @@ def find_free_port(
         if is_port_free(host, port):
             return port
         port = port + 1 if port < MAX_SERVER_PORT else MIN_SERVER_PORT
-    raise LauncherError(
-        f"Could not find a free port near {preferred_port} on {host}."
-    )
+    msg = f"Could not find a free port near {preferred_port} on {host}."
+    raise LauncherError(msg)
 
 
 def get_preferred_port(project_path: str, explicit_port: Optional[int]) -> int:
@@ -439,11 +439,9 @@ def _signal_process_group(
     process: "subprocess.Popen[str]", signal_number: int
 ) -> None:
     if sys.platform != "win32":
-        try:
-            # The server is the leader of its own process group.
+        # The server is the leader of its own process group.
+        with contextlib.suppress(ProcessLookupError, PermissionError):
             os.killpg(process.pid, signal_number)
-        except (ProcessLookupError, PermissionError):
-            pass
 
 
 def is_server_responding(url: str, timeout_seconds: float = 10.0) -> bool:

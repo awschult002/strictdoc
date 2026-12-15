@@ -2,8 +2,8 @@
 @relation(SDOC-SRS-152, scope=file)
 """
 
-import os
 from dataclasses import dataclass
+from pathlib import Path
 from typing import List, Optional, Tuple, Union
 
 from strictdoc.formats.excel.import_.excel_sheet_proxy import ExcelSheetProxy
@@ -46,8 +46,7 @@ def safe_name(dangerous_name: str) -> str:
     dangerous_name = dangerous_name.replace(",", "_")
     dangerous_name = dangerous_name.replace(" ", "_")
     dangerous_name = dangerous_name.replace("-", "_")
-    dangerous_name = dangerous_name.replace("/", "_OR_")
-    return dangerous_name
+    return dangerous_name.replace("/", "_OR_")
 
 
 class ExcelToSDocConverter:
@@ -62,7 +61,7 @@ class ExcelToSDocConverter:
         """
         sheet = ExcelSheetProxy(excel_file)
 
-        excel_file_name = os.path.basename(excel_file)
+        excel_file_name = Path(excel_file).name
         if title is None:
             title = excel_file_name + " sheet " + sheet.name
 
@@ -290,11 +289,9 @@ class ExcelToSDocConverter:
                 template_requirement, parent_uid, role=None
             )
             template_requirement.relations = [reference]
-        requirement = SDocNode(
+        return SDocNode(
             parent=template_requirement.parent,
             node_type=template_requirement.node_type,
             fields=list(template_requirement.enumerate_fields()),
             relations=template_requirement.relations,
         )
-
-        return requirement

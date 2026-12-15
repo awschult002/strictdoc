@@ -1,13 +1,16 @@
 import os
+from typing import TYPE_CHECKING
 
 from selenium.webdriver.common.by import By
 
 from tests.end2end.e2e_case import E2ECase
-from tests.end2end.helpers.components.toc import TOC
 from tests.end2end.helpers.screens.document.screen_document import (
     Screen_Document,
 )
 from tests.end2end.server import SDocTestServer
+
+if TYPE_CHECKING:
+    from tests.end2end.helpers.components.toc import TOC
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
@@ -20,6 +23,8 @@ CHUNK_1_XPATH = "//turbo-frame[@id='document-chunk-1']"
 
 class Test(E2ECase):
     """
+    Check a stable link to an anchor in a chunk that is not loaded.
+
     Regression test: a stable UID/MID link that resolves (via
     stable_uri_forwarder.js and the server's /UID/{uid_or_mid} redirect) to
     an anchor whose chunk is not loaded at initial page load must still end
@@ -46,7 +51,7 @@ class Test(E2ECase):
     strictdoc_config.py for why chunk size matters here).
     """
 
-    def test_uid(self):
+    def test_uid(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder
         ) as test_server:
@@ -63,7 +68,7 @@ class Test(E2ECase):
                 f"{CHUNK_1_XPATH}//sdoc-node", by=By.XPATH
             )
 
-    def test_mid(self):
+    def test_mid(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder
         ) as test_server:

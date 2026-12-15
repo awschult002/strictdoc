@@ -60,16 +60,17 @@ class SDocGrammarReader:
                 input_string, file_name=file_path
             )
         except Exception as exc_:  # pylint: disable=broad-except
-            raise StrictDocException(
+            msg = (
                 f"Could not parse file: "
                 f"{file_path}. "
                 f"Error: {exc_.__class__.__name__}: {exc_}"
-            ) from exc_
+            )
+            raise StrictDocException(msg) from exc_
 
         grammar: DocumentGrammar = grammar_wrapper.grammar
         grammar.parent = None
 
-        # HACK:
+        # Workaround:
         # ProcessPoolExecutor doesn't work because of non-picklable parts
         # of textx. The offending fields are stripped down because they
         # are not used anyway.
@@ -82,8 +83,9 @@ class SDocGrammarReader:
         file_path: str, project_config: ProjectConfig
     ) -> Optional[DocumentGrammar]:
         """
-        Return the grammar from the cache, or None if the cache has no
-        up-to-date entry for the file.
+        Return the grammar from the cache.
+
+        Return None if the cache has no up-to-date entry for the file.
         """
         cached_content: Optional[DocumentGrammar] = assert_optional_cast(
             PickleCache.read_from_cache(file_path, project_config, "grammar"),

@@ -2,9 +2,8 @@
 @relation(SDOC-SRS-56, scope=file)
 """
 
-from typing import List, Optional, Set, Tuple
+from typing import TYPE_CHECKING, List, Optional, Set, Tuple
 
-from jinja2 import Template
 from markupsafe import Markup
 from starlette.datastructures import FormData
 
@@ -38,6 +37,9 @@ from strictdoc.helpers.string import is_uppercase_underscore_string
 from strictdoc.html.html_templates import JinjaEnvironment
 from strictdoc.html.turbo import render_turbo_stream
 
+if TYPE_CHECKING:
+    from jinja2 import Template
+
 
 def is_reserved_field(field_name: str) -> bool:
     return field_name in (
@@ -58,7 +60,7 @@ class GrammarFormField:
         field_human_title: Optional[str],
         field_required: bool,
         reserved: bool,
-    ):
+    ) -> None:
         self.field_mid: str = field_mid
         self.field_name: str = field_name
         self.field_human_title: Optional[str] = field_human_title
@@ -98,7 +100,7 @@ class GrammarFormRelation:
         relation_mid: str,
         relation_type: str,
         relation_role: Optional[str],
-    ):
+    ) -> None:
         self.relation_mid: str = relation_mid
         self.relation_type: str = relation_type
         self.relation_role: str = (
@@ -128,7 +130,7 @@ class GrammarElementFormObject(ErrorObject):
         project_config: ProjectConfig,
         jinja_environment: JinjaEnvironment,
         document_enable_mid: bool = False,
-    ):
+    ) -> None:
         assert isinstance(document_mid, str), document_mid
         super().__init__()
         self.document_mid = document_mid
@@ -219,7 +221,7 @@ class GrammarElementFormObject(ErrorObject):
             element_mid
         )
 
-        form_object = GrammarElementFormObject(
+        return GrammarElementFormObject(
             document_mid=document.reserved_mid,
             element_mid=element_mid,
             element_name=element.tag,
@@ -238,7 +240,6 @@ class GrammarElementFormObject(ErrorObject):
             jinja_environment=jinja_environment,
             document_enable_mid=document.config.enable_mid is True,
         )
-        return form_object
 
     @staticmethod
     def create_from_document(
@@ -290,7 +291,7 @@ class GrammarElementFormObject(ErrorObject):
             if len(field.field_name) == 0:
                 self.add_error(
                     field.get_input_field_name(),
-                    f"Grammar field {field.field_name} must not be empty.",
+                    "Grammar field name must not be empty.",
                 )
                 continue
 
@@ -420,7 +421,7 @@ class GrammarElementFormObject(ErrorObject):
 
         existing_element = existing_grammar.get_element_by_mid(self.element_mid)
 
-        requirement_element = GrammarElement(
+        return GrammarElement(
             parent=None,
             tag=existing_element.tag,
             property_is_composite=(
@@ -435,7 +436,6 @@ class GrammarElementFormObject(ErrorObject):
             fields=grammar_fields,
             relations=relation_fields,
         )
-        return requirement_element
 
     def render(self) -> Markup:
         template: Template = self.jinja_environment.get_template(

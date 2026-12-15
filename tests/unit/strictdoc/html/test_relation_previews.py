@@ -1,5 +1,6 @@
 import json
 from types import SimpleNamespace
+from typing import Any
 
 from markupsafe import Markup
 
@@ -13,7 +14,7 @@ from strictdoc.html.relation_previews import (
 )
 
 
-def test_document_url_for_relation_previews():
+def test_document_url_for_relation_previews() -> None:
     assert (
         document_url_for_relation_previews(
             "docs/requirements.sdoc-relation-previews.js"
@@ -24,7 +25,7 @@ def test_document_url_for_relation_previews():
     assert document_url_for_relation_previews("_static/app_core.js") is None
 
 
-def test_render_relation_previews_js_stores_map_under_script_url():
+def test_render_relation_previews_js_stores_map_under_script_url() -> None:
     previews = {
         "REQ-1": Markup("<p>Shall keep &lt;tags&gt; &amp; <b>markup</b>.</p>"),
     }
@@ -39,17 +40,20 @@ def test_render_relation_previews_js_stores_map_under_script_url():
     }
 
 
-def test_render_relation_previews_js_with_no_previews_is_valid():
+def test_render_relation_previews_js_with_no_previews_is_valid() -> None:
     js = render_relation_previews_js({}).decode("utf-8")
     assert js.endswith("= {};\n")
 
 
-def marker(begin, end):
+def marker(begin: Any, end: Any) -> Any:
     return SimpleNamespace(ng_range_line_begin=begin, ng_range_line_end=end)
 
 
-def test_collect_source_relation_previews():
-    lines = [Markup(f"<span>line {number_}</span>") for number_ in range(1, 41)]
+def test_collect_source_relation_previews() -> None:
+    lines = [
+        Markup(f"<span>line {number_}</span>")  # noqa: S704
+        for number_ in range(1, 41)
+    ]
     # The generator replaces a line that starts or ends a range with a tuple
     # that keeps the highlighted line.
     lines[0] = SourceMarkerTuple(
@@ -87,7 +91,7 @@ def test_collect_source_relation_previews():
     assert all(type(line_) is str for line_ in previews["1"])
 
 
-def test_source_relation_previews_file_path():
+def test_source_relation_previews_file_path() -> None:
     source_file = SimpleNamespace(
         output_file_full_path="/out/html/_source_files/src/file.py.html"
     )

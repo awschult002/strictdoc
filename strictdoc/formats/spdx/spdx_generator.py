@@ -11,7 +11,7 @@ import os.path
 import re
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Optional, Union
+from typing import TYPE_CHECKING, Dict, Optional, Union
 
 from semantic_version import Version
 from spdx_tools.spdx3.model import (
@@ -47,7 +47,6 @@ from spdx_tools.spdx3.writer.console.spdx_document_writer import (
 )
 from spdx_tools.spdx3.writer.json_ld.json_ld_writer import write_payload
 
-from strictdoc.core.document_iterator import SDocDocumentIterator
 from strictdoc.core.project_config import ProjectConfig
 from strictdoc.core.traceability_index import TraceabilityIndex
 from strictdoc.formats.sdoc.models.document import SDocDocument
@@ -61,6 +60,9 @@ from strictdoc.formats.spdx.spdx_to_sdoc_converter import SPDXToSDocConverter
 from strictdoc.helpers.cast import assert_cast
 from strictdoc.helpers.file_system import file_open_read_bytes
 from strictdoc.helpers.sha256 import get_sha256
+
+if TYPE_CHECKING:
+    from strictdoc.core.document_iterator import SDocDocumentIterator
 
 RELATION_ID_HOW_TO = "SPDXRef-Relationship-How-to-form-ID?"
 
@@ -83,9 +85,8 @@ def get_spdx_ref(node: Union[SDocDocument, SDocNode, str]) -> str:
     elif node.reserved_title is not None:
         identifier = re.sub(r"[ #-/\\]", "_", node.reserved_title)
     else:
-        raise RuntimeError(
-            f"Cannot create unique identifier for this node: {node}"
-        )
+        msg = f"Cannot create unique identifier for this node: {node}"
+        raise RuntimeError(msg)
 
     if isinstance(node, SDocDocument):
         return "SDocDocument-" + identifier
@@ -107,7 +108,7 @@ class SDocToSPDXConverter:
             created_using=["SPDXRef-StrictDoc"],
             comment=f"SPDX 3.0 SBOM for {project_config.project_title}'s requirements.",
         )
-        spdx_document = SpdxDocument(
+        return SpdxDocument(
             spdx_id="SPDXRef-DOCUMENT",
             name=f"Requirements for {project_config.project_title}",
             element=[],
@@ -117,7 +118,6 @@ class SDocToSPDXConverter:
             description=None,
             comment=None,
         )
-        return spdx_document
 
     @staticmethod
     def create_package(project_config: ProjectConfig) -> Package:
@@ -389,9 +389,8 @@ class SPDXGenerator:
                 if not isinstance(node, SDocNode):
                     continue
 
-                if node.is_content_node():
-                    if node.reserved_uid is None:
-                        continue
+                if node.is_content_node() and node.reserved_uid is None:
+                    continue
 
                 requirement: SDocNode = assert_cast(node, SDocNode)
                 assert requirement.reserved_uid is not None
@@ -429,7 +428,7 @@ class SPDXGenerator:
         #
 
         output_path = os.path.join(output_spdx_root, "output.spdx")
-        with open(output_path, "w", encoding="utf8") as file:
+        with Path(output_path).open("w", encoding="utf8") as file:
             write_spdx_document(spdx_document, text_output=file)
             file.write("\n")
 
@@ -472,5 +471,7 @@ class SPDXGenerator:
             sdoc_output_path = os.path.join(
                 output_spdx_root, "output.spdx.sdoc"
             )
-            with open(sdoc_output_path, "w", encoding="utf8") as output_file_:
+            with Path(sdoc_output_path).open(
+                "w", encoding="utf8"
+            ) as output_file_:
                 output_file_.write(sdoc_output)

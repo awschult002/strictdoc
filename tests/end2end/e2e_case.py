@@ -4,27 +4,32 @@
 
 import json
 from time import sleep
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 from unittest.mock import patch
 from urllib.parse import urlparse, urlunparse
 
 from selenium.common import WebDriverException
 from selenium.webdriver.common.by import By
+from selenium.webdriver.remote.webelement import WebElement
 from seleniumbase import BaseCase
 
 
-def selenium_connection_error_retry_handler(times):
+def selenium_connection_error_retry_handler(
+    times: int,
+) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """
-    Catching the Selenium exceptions to fix a sporadic ERR_CONNECTION_REFUSED
-    Selenium error.
+    Retry a test on a sporadic ERR_CONNECTION_REFUSED Selenium error.
+
+    The decorator catches the Selenium exceptions to fix a sporadic
+    ERR_CONNECTION_REFUSED Selenium error.
 
     The issue #1217:
     "Time to do something with ERR_CONNECTION_REFUSED Selenium errors on CI"
     https://github.com/strictdoc-project/strictdoc/issues/1217
     """
 
-    def decorator(func):
-        def newfn(*args, **kwargs):
+    def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
+        def newfn(*args: Any, **kwargs: Any) -> Any:
             final_exception = None
             for attempt in range(1, times + 1):
                 try:
@@ -61,11 +66,16 @@ def selenium_connection_error_retry_handler(times):
 
 class E2ECase(BaseCase):
     @selenium_connection_error_retry_handler(3)
-    def open(self, url):  # noqa: A003
+    def open(self, url: str) -> None:
         super().open(url)
 
     @selenium_connection_error_retry_handler(3)
-    def assert_element(self, selector, by="css selector", timeout=None):
+    def assert_element(
+        self,
+        selector: str,
+        by: str = "css selector",
+        timeout: Optional[float] = None,
+    ) -> None:
         super().assert_element(selector, by, timeout)
 
     def assert_no_js_errors(
@@ -119,12 +129,11 @@ class E2ECase(BaseCase):
                 "ERR_NO_BUFFER_SPACE" in entry_["message"]
                 for entry_ in severe_entries
             ):
-                raise AssertionError(
-                    f"{exception}\nChrome network error: ERR_NO_BUFFER_SPACE"
-                ) from exception
+                msg = f"{exception}\nChrome network error: ERR_NO_BUFFER_SPACE"
+                raise AssertionError(msg) from exception
             raise
 
-    def do_paste_text_via_js(self, element, text: str) -> None:
+    def do_paste_text_via_js(self, element: WebElement, text: str) -> None:
         # Simulates a paste event on a DOM element with arbitrary text content.
         # Cross-platform clipboard access is unreliable in headless Selenium.
         self.execute_script(
@@ -150,10 +159,9 @@ class E2ECase(BaseCase):
 
     def paste_text(self) -> str:
         self.driver.set_permissions("clipboard-read", "granted")
-        pasted_text = self.execute_script(
+        return self.execute_script(
             "const text = await navigator.clipboard.readText(); return text;"
         )
-        return pasted_text
 
     def assert_url_not_contains(self, substring: str) -> None:
         current_url = self.get_current_url()

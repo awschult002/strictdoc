@@ -47,7 +47,7 @@ class SDocNodeFieldOrigin(str, Enum):
     SOURCE = "SOURCE"
 
     @staticmethod
-    def all() -> List[str]:  # noqa: A003
+    def all() -> List[str]:
         return list(map(lambda c: c.value, SDocNodeFieldOrigin))
 
 
@@ -70,10 +70,11 @@ class SDocNodeField:
             self.multiline
             and field_name in RequirementFieldName.RESERVED_SINGLELINE_FIELDS
         ):
-            raise StrictDocException(
+            msg = (
                 f"The node field {field_name} is a reserved field "
                 "and can only be written as a single-line, not multiline, field."
             )
+            raise StrictDocException(msg)
 
     @staticmethod
     def create_from_string(
@@ -172,11 +173,12 @@ class SDocNode(SDocNodeIF):
 
         if node_type_close is not None and len(node_type_close) > 0:
             if node_type != node_type_close:
-                raise StrictDocException(
+                msg = (
                     "[[NODE]] syntax error: "
                     "Opening and closing tags must match: "
                     f"opening: {node_type}, closing: {node_type_close}."
                 )
+                raise StrictDocException(msg)
             assert is_composite
         else:
             assert not is_composite
@@ -319,7 +321,7 @@ class SDocNode(SDocNodeIF):
 
     def get_display_title(
         self,
-        include_toc_number: bool = True,  # noqa: ARG002
+        include_toc_number: bool = True,
     ) -> str:
         if self.reserved_title is not None:
             if (
@@ -418,8 +420,7 @@ class SDocNode(SDocNodeIF):
         assert not field.is_multiline(), (
             f"Field {RequirementFieldName.TAGS} must be a single-line field."
         )
-        tags = field.get_text_value().split(", ")
-        return tags
+        return field.get_text_value().split(", ")
 
     @property
     def reserved_title(self) -> Optional[str]:
@@ -536,9 +537,11 @@ class SDocNode(SDocNodeIF):
     def get_anchors(self) -> List[Anchor]:
         this_node_anchors: List[Anchor] = []
         for field_ in self.enumerate_fields():
-            for field_part_ in field_.parts:
-                if isinstance(field_part_, Anchor):
-                    this_node_anchors.append(field_part_)
+            this_node_anchors.extend(
+                field_part_
+                for field_part_ in field_.parts
+                if isinstance(field_part_, Anchor)
+            )
         return this_node_anchors
 
     def get_comment_fields(self) -> List[SDocNodeField]:
@@ -717,7 +720,7 @@ class SDocNode(SDocNodeIF):
 
     def is_managed_by_source_code(self) -> bool:
         """
-        Helper method to check if a node is partially managed by source code.
+        Check if a node is partially managed by source code.
         """
 
         # Is the node entirely generated from source code?
@@ -755,9 +758,8 @@ class SDocNode(SDocNodeIF):
         field: SDocNodeField = self.ordered_fields_lookup[field_name][0]
 
         if singleline_only and field.is_multiline():
-            raise NotImplementedError(
-                f"Field {field_name} must be a single-line field."
-            )
+            msg = f"Field {field_name} must be a single-line field."
+            raise NotImplementedError(msg)
 
         return field.get_text_value()
 

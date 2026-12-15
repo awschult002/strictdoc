@@ -1,5 +1,6 @@
 """
-This implementation is loosely based on:
+The implementation is loosely based on:
+
 A non-blocking read on a subprocess.PIPE in Python,
 https://stackoverflow.com/a/4896288/598057
 TODO: Consider switching from subprocess to asyncio for starting a server...
@@ -8,6 +9,7 @@ https://stackoverflow.com/a/68564737/598057
 @relation(SDOC-SRS-46, scope=file)
 """
 
+import contextlib
 import datetime
 import os
 import re
@@ -23,10 +25,12 @@ from pathlib import Path
 from queue import Empty, Queue
 from threading import Thread
 from time import sleep
-from typing import Dict, List, Optional, Tuple
+from types import TracebackType
+from typing import IO, Dict, List, NoReturn, Optional, Tuple, Type
 
 import psutil
 from psutil import NoSuchProcess
+from typing_extensions import Self
 
 from strictdoc import environment
 from strictdoc.helpers.file_system import get_portable_temp_dir
@@ -34,18 +38,20 @@ from tests.end2end.conftest import test_environment
 
 
 class ReadTimeout(Exception):
-    def __init__(self, seconds_passed):
+    def __init__(self, seconds_passed: float) -> None:
         assert isinstance(seconds_passed, float)
         self.seconds_passed = round(seconds_passed, 2)
 
 
 class ServerStderrReadThread(Thread):
-    def __init__(self, server: "SDocTestServer", process_stderr):
+    def __init__(
+        self, server: "SDocTestServer", process_stderr: IO[bytes]
+    ) -> None:
         super().__init__(daemon=True)
         self.server: SDocTestServer = server
         self.process_stderr = process_stderr
 
-    def run(self):
+    def run(self) -> None:
         # Iteration through the process_stderr.readline is blocking.
         for line in iter(self.process_stderr.readline, b""):
             self.server.stderr_queue.put(line)
@@ -53,20 +59,22 @@ class ServerStderrReadThread(Thread):
 
 class TestStderrLogThread(Thread):
     """
-    Writes the server's stderr lines to the log file until it gets the
-    STOP_MARKER. SDocTestServer.close() puts the marker into the queue after
+    Write the server's stderr lines to the log file.
+
+    The writing stops when the thread gets the STOP_MARKER.
+    SDocTestServer.close() puts the marker into the queue after
     the last stderr line, so the thread writes all lines and then exits at
     once.
     """
 
     STOP_MARKER = None
 
-    def __init__(self, server: "SDocTestServer"):
+    def __init__(self, server: "SDocTestServer") -> None:
         super().__init__()
         self.server: SDocTestServer = server
         self.stderr_queue = server.stderr_queue
 
-    def run(self):
+    def run(self) -> None:
         stderr_log_file = self.server.log_file_err
         while True:
             line_bytes = self.stderr_queue.get()
@@ -78,17 +86,16 @@ class TestStderrLogThread(Thread):
 
 class SDocTestServer:
     @staticmethod
-    def create(input_path: str):
-        if os.path.isdir(input_path):
+    def create(input_path: str) -> "SDocTestServer":
+        if Path(input_path).is_dir():
             shutil.rmtree(input_path)
         Path(input_path).mkdir()
 
-        test_server = SDocTestServer(
+        return SDocTestServer(
             input_path=input_path,
             output_path=None,
             expectations=None,
         )
-        return test_server
 
     def __init__(
         self,
@@ -99,14 +106,14 @@ class SDocTestServer:
         port: Optional[int] = None,
         expectations: Optional[List] = None,
         cwd: Optional[str] = None,
-    ):
+    ) -> None:
         is_parallel_execution = test_environment.is_parallel_execution
 
-        assert os.path.isdir(input_path)
+        assert Path(input_path).is_dir()
         if config_path is not None:
-            assert os.path.exists(config_path), config_path
+            assert Path(config_path).exists(), config_path
         if cwd is not None:
-            assert os.path.isdir(cwd), cwd
+            assert Path(cwd).is_dir(), cwd
 
         self.path_to_tdoc_folder = input_path
         self.output_path: Optional[str] = output_path
@@ -121,10 +128,11 @@ class SDocTestServer:
         if SDocTestServer.check_existing_connection(
             "127.0.0.1", self.server_port
         ):
-            raise OSError(
+            msg = (
                 "SDocTestServer: Cannot start a server because there is another"
                 f"server already running at the port: {self.server_port}."
             )
+            raise OSError(msg)
         path_to_tmp_dir = get_portable_temp_dir()
         self.path_to_out_log = os.path.join(
             path_to_tmp_dir, f"strictdoc_server.{self.server_port}.out.log"
@@ -155,10 +163,9 @@ class SDocTestServer:
         )
         self.test_stderr_log_thread: Optional[TestStderrLogThread] = None
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         try:
             self.run()
-            return self
         except Exception as e:
             # If a ReadTimeout or any other error happens during startup,
             # __exit__ will not be executed. We need to trigger the cleanup manually.
@@ -167,24 +174,33 @@ class SDocTestServer:
             )
             self.close(exit_due_exception=e)
             raise
+        else:
+            return self
 
     def __exit__(
-        self, type__, reason_exception: Optional[BaseException], traceback
-    ):
+        self,
+        type__: Optional[Type[BaseException]],
+        reason_exception: Optional[BaseException],
+        traceback: Optional[TracebackType],
+    ) -> None:
         self.close(exit_due_exception=reason_exception)
         if reason_exception is not None:
             raise reason_exception from None
 
-    def run(self):
+    def run(self) -> None:
         if self.output_path is None:
             self.output_path = self.exit_stack.enter_context(
                 tempfile.TemporaryDirectory()
             )
 
-        self.log_file_out = open(self.path_to_out_log, "wb")
-        self.log_file_err = open(self.path_to_err_log, "wb")
-        self.exit_stack.enter_context(self.log_file_out)
-        self.exit_stack.enter_context(self.log_file_err)
+        # The exit stack closes the log files. Ruff does not see this because
+        # the exit stack is an attribute and not a with statement.
+        self.log_file_out = self.exit_stack.enter_context(
+            Path(self.path_to_out_log).open("wb")  # noqa: SIM115
+        )
+        self.log_file_err = self.exit_stack.enter_context(
+            Path(self.path_to_err_log).open("wb")  # noqa: SIM115
+        )
 
         strictdoc_args, strictdoc_env = self._get_strictdoc_command()
 
@@ -225,7 +241,7 @@ class SDocTestServer:
         # needs a stop marker. Otherwise, Python waits for the thread at exit.
         self._close_logs(exit_due_exception)
 
-    def get_host_and_port(self):
+    def get_host_and_port(self) -> str:
         return f"http://localhost:{self.server_port}"
 
     def _stop_server_process(self) -> None:
@@ -244,10 +260,19 @@ class SDocTestServer:
             if not parent.is_running():
                 return
 
-            child_processes = parent.children(recursive=True)
-            child_processes_ids = list(
-                map(lambda p: p.pid, parent.children(recursive=True))
-            )
+            # On Windows, the server process can exit between the
+            # is_running() check and the children() call.
+            try:
+                child_processes = parent.children(recursive=True)
+            except NoSuchProcess:
+                print(  # noqa: T201
+                    "SDocTestServer: "
+                    "no need to stop the server process because it is not running: "
+                    f"{self.process.pid}.",
+                    flush=True,
+                )
+                return
+            child_processes_ids = list(map(lambda p: p.pid, child_processes))
             print(  # noqa: T201
                 "SDocTestServer: "
                 "stopping server and worker processes: "
@@ -261,14 +286,12 @@ class SDocTestServer:
             # process is being terminated.
             #
             self.process.send_signal(signal.SIGTERM)
-            try:
+            # The server process may not exit within 1 second, e.g. when
+            # running with code coverage which does extra work (flushing
+            # coverage data) on SIGTERM. It is still given a chance to
+            # exit gracefully below, together with the child processes.
+            with contextlib.suppress(subprocess.TimeoutExpired):
                 self.process.wait(timeout=1)
-            except subprocess.TimeoutExpired:
-                # The server process may not exit within 1 second, e.g. when
-                # running with code coverage which does extra work (flushing
-                # coverage data) on SIGTERM. It is still given a chance to
-                # exit gracefully below, together with the child processes.
-                pass
             self.process.terminate()
 
             for process_ in child_processes:
@@ -313,21 +336,22 @@ class SDocTestServer:
 
                 time.sleep(0.1)
 
-            start_time = datetime.datetime.now()
+            start_time = datetime.datetime.now(datetime.timezone.utc)
             while True:
                 if not SDocTestServer.check_existing_connection(
                     "127.0.0.1", self.server_port
                 ):
                     break
 
-                check_time = datetime.datetime.now()
+                check_time = datetime.datetime.now(datetime.timezone.utc)
                 diff_time = (check_time - start_time).total_seconds()
                 if diff_time > float(test_environment.server_term_timeout):
-                    raise OSError(
+                    msg = (
                         "SDocTestServer: Sent SIGTERM to a server but could not"
                         "wait until the server port is released: "
                         f"{self.server_port}."
                     )
+                    raise OSError(msg)
                 sleep(0.1)
 
     def _close_logs(self, exit_due_exception: Optional[BaseException]) -> None:
@@ -353,14 +377,18 @@ class SDocTestServer:
                 f"\n--- Captured Uvicorn stdout "
                 f"(last {last_lines_number} lines) ---\n"
             )
-            with open(self.path_to_out_log, encoding="utf8") as out_temp_file:
+            with Path(self.path_to_out_log).open(
+                encoding="utf8"
+            ) as out_temp_file:
                 out_temp_file_lines = out_temp_file.readlines()[
                     -last_lines_number:
                 ]
                 print("".join(out_temp_file_lines))  # noqa: T201
             print("\n--- Captured Uvicorn stderr ---\n")  # noqa: T201
 
-            with open(self.path_to_err_log, encoding="utf8") as err_temp_file:
+            with Path(self.path_to_err_log).open(
+                encoding="utf8"
+            ) as err_temp_file:
                 print(err_temp_file.read())  # noqa: T201
 
     def _get_strictdoc_command(self) -> Tuple[List[str], Dict[str, str]]:
@@ -435,44 +463,55 @@ class SDocTestServer:
         return base_server_test_port + int(match.group(1))
 
     @staticmethod
-    def check_existing_connection(host, port):
+    def check_existing_connection(host: str, port: int) -> bool:
         with closing(socket.socket(socket.AF_INET, socket.SOCK_STREAM)) as sock:
             return sock.connect_ex((host, port)) == 0
 
-    def capture_expected_server_stderr_response(self, expectations):
+    @staticmethod
+    def _raise_read_timeout(
+        seconds_passed: float, received_input: List[str]
+    ) -> NoReturn:
+        """
+        Print the server output received so far and raise ReadTimeout.
+
+        The output helps to see why the server did not respond as expected.
+        """
+        timeout_exception = ReadTimeout(seconds_passed)
+        print(  # noqa: T201
+            "\nFailed to get an expected response from the server within "
+            f"{timeout_exception.seconds_passed} seconds."
+        )
+        received_lines = "".join(received_input)
+        print(f"\n--- Received input ---\n\n{received_lines}")  # noqa: T201
+        raise timeout_exception
+
+    def capture_expected_server_stderr_response(
+        self, expectations: List[str]
+    ) -> None:
         received_input = []
 
-        start_time = datetime.datetime.now()
+        start_time = datetime.datetime.now(datetime.timezone.utc)
 
-        try:
-            while len(expectations) > 0:
-                check_time = datetime.datetime.now()
-                diff_time = (check_time - start_time).total_seconds()
-                if diff_time > float(test_environment.wait_timeout_seconds):
-                    raise ReadTimeout(diff_time)
+        while len(expectations) > 0:
+            check_time = datetime.datetime.now(datetime.timezone.utc)
+            diff_time = (check_time - start_time).total_seconds()
+            if diff_time > float(test_environment.wait_timeout_seconds):
+                self._raise_read_timeout(diff_time, received_input)
 
-                try:
-                    line_bytes = self.stderr_queue.get(
-                        timeout=test_environment.poll_timeout_seconds
-                    )
-                    assert isinstance(line_bytes, bytes), line_bytes
-                    self.log_file_err.write(line_bytes)
+            try:
+                line_bytes = self.stderr_queue.get(
+                    timeout=test_environment.poll_timeout_seconds
+                )
+                assert isinstance(line_bytes, bytes), line_bytes
+                self.log_file_err.write(line_bytes)
 
-                    if len(expectations) > 0:
-                        line_string = line_bytes.decode("utf-8")
-                        current_expectation = expectations[0]
-                        received_input.append(line_string)
-                        # The expectation must occur in the line. The
-                        # reverse check accepted any empty line.
-                        if current_expectation in line_string:
-                            expectations.pop(0)
-                except Empty:
-                    pass
-        except ReadTimeout as timeout_exception:
-            print(  # noqa: T201
-                "\nFailed to get an expected response from the server within "
-                f"{timeout_exception.seconds_passed} seconds."
-            )
-            received_lines = "".join(received_input)
-            print(f"\n--- Received input ---\n\n{received_lines}")  # noqa: T201
-            raise ReadTimeout(timeout_exception.seconds_passed) from None
+                if len(expectations) > 0:
+                    line_string = line_bytes.decode("utf-8")
+                    current_expectation = expectations[0]
+                    received_input.append(line_string)
+                    # The expectation must occur in the line. The
+                    # reverse check accepted any empty line.
+                    if current_expectation in line_string:
+                        expectations.pop(0)
+            except Empty:
+                pass

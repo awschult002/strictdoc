@@ -1,14 +1,18 @@
+from typing import TYPE_CHECKING
+
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.end2end_test_setup import End2EndTestSetup
-from tests.end2end.helpers.components.toc import TOC
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.components.toc import TOC
+
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(
@@ -29,14 +33,14 @@ class Test(E2ECase):
 
             screen_toc: TOC = screen_document.get_toc()
 
-            # toc is on the page, open and contains Section title
+            # Toc is on the page, open and contains Section title.
             screen_toc.assert_toc_opened()
             screen_toc.assert_toc_contains("Section title")
 
-            # hide the toc
+            # Hide the toc.
             screen_toc.do_toggle_toc()
 
-            # toc is hidden, but still contains Section title
+            # Toc is hidden, but still contains Section title.
             screen_toc.assert_toc_closed()
             screen_toc.assert_toc_contains("Section title")
 
@@ -47,10 +51,10 @@ class Test(E2ECase):
             # Wait for animation to complete.
             self.sleep(1)
 
-            # show the toc
+            # Show the toc.
             screen_toc.do_toggle_toc()
 
-            # toc is open
+            # Toc is open.
             screen_toc.assert_toc_opened()
 
         assert test_setup.compare_sandbox_and_expected_output()

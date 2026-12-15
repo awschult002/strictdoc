@@ -3,21 +3,24 @@
 """
 
 import os
+from typing import TYPE_CHECKING
 
 from tests.end2end.e2e_case import E2ECase
-from tests.end2end.helpers.screens.project_index.form_add_document import (
-    Form_AddDocument,
-)
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.project_index.form_add_document import (
+        Form_AddDocument,
+    )
+
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder
         ) as test_server:
@@ -30,7 +33,7 @@ class Test(E2ECase):
             form_add_document: Form_AddDocument = (
                 screen_project_index.do_open_modal_form_add_document()
             )
-            form_add_document.do_fill_in_title("")  # Empty document
+            form_add_document.do_fill_in_title("")  # Empty document.
             form_add_document.do_fill_in_path("docs/document1.sdoc")
             form_add_document.do_form_submit_and_catch_error(
                 "Document title must not be empty."

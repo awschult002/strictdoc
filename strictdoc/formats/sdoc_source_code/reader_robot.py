@@ -59,7 +59,7 @@ class SdocRelationVisitor(ModelVisitor):  # type: ignore[misc]
         traceability_info: SourceFileTraceabilityInfo,
         parse_context: ParseContext,
         custom_tags: Optional[set[str]] = None,
-    ):
+    ) -> None:
         super().__init__()
         self.traceability_info = traceability_info
         self.parse_context = parse_context
@@ -153,7 +153,7 @@ class SdocRelationVisitor(ModelVisitor):  # type: ignore[misc]
                 isinstance(marker_, LanguageItemMarker)
                 and marker_.scope is RangeMarkerType.FILE
             ):
-                # Outside Test Cases only accept scope=file function markers
+                # Outside Test Cases only accept scope=file function markers.
                 marker_.ng_range_line_begin = 1
                 marker_.ng_range_line_end = (
                     self.parse_context.file_stats.lines_total
@@ -242,5 +242,4 @@ class SourceFileTraceabilityReader_Robot:
     def read_from_file(self, file_path: str) -> SourceFileTraceabilityInfo:
         with file_open_read_utf8(file_path) as file:
             sdoc_content = file.read()
-            sdoc = self.read(sdoc_content, file_path=file_path)
-            return sdoc
+            return self.read(sdoc_content, file_path=file_path)

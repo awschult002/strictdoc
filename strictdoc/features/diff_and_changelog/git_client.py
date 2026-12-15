@@ -5,7 +5,10 @@ import tempfile
 import threading
 from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional
+from typing import Any, ClassVar, Dict, Iterator, List, Optional
+
+from strictdoc.core.project_config import ProjectConfig
+from strictdoc.helpers.timing import measure_performance
 
 fcntl: Optional[Any]
 try:  # pragma: no cover
@@ -13,16 +16,13 @@ try:  # pragma: no cover
 except ImportError:  # pragma: no cover
     fcntl = None
 
-from strictdoc.core.project_config import ProjectConfig
-from strictdoc.helpers.timing import measure_performance
-
 
 class GitClient:
-    _fallback_locks: Dict[str, threading.Lock] = {}
+    _fallback_locks: ClassVar[Dict[str, threading.Lock]] = {}
     _fallback_locks_guard = threading.Lock()
 
     def __init__(self, path_to_git_root: str) -> None:
-        assert os.path.isdir(path_to_git_root)
+        assert Path(path_to_git_root).is_dir()
         self.path_to_git_root: str = path_to_git_root
 
     @staticmethod
@@ -33,7 +33,7 @@ class GitClient:
             path_to_cwd = str(Path.cwd())
             if revision == "HEAD+":
                 path_to_project_git_dir = os.path.join(path_to_cwd, ".git")
-                assert os.path.isdir(path_to_project_git_dir)
+                assert Path(path_to_project_git_dir).is_dir()
                 return GitClient(path_to_cwd)
 
             path_to_sandbox = os.path.join(
@@ -43,8 +43,9 @@ class GitClient:
             path_to_sandbox_git_repo_git = os.path.join(
                 path_to_sandbox_git_repo, ".git"
             )
-            if revision != "HEAD+" and os.path.exists(
-                path_to_sandbox_git_repo_git
+            if (
+                revision != "HEAD+"
+                and Path(path_to_sandbox_git_repo_git).exists()
             ):
                 git_client = GitClient(path_to_sandbox_git_repo)
 
@@ -56,7 +57,7 @@ class GitClient:
             # Running git worktree add ... below results with "path already
             # exists" error if the destination folder already exists, even if
             # empty.
-            if os.path.exists(path_to_sandbox_git_repo):
+            if Path(path_to_sandbox_git_repo).exists():
                 shutil.rmtree(path_to_sandbox_git_repo)
 
             result = subprocess.run(
@@ -92,7 +93,7 @@ class GitClient:
             path_to_cwd = str(Path.cwd())
             if revision == "HEAD+":
                 path_to_project_git_dir = os.path.join(path_to_cwd, ".git")
-                assert os.path.isdir(path_to_project_git_dir)
+                assert Path(path_to_project_git_dir).is_dir()
                 yield GitClient(path_to_cwd)
                 return
 
@@ -145,8 +146,9 @@ class GitClient:
                     text=True,
                     check=False,
                 )
-                if remove_result.returncode != 0 and os.path.exists(
-                    path_to_unique_worktree
+                if (
+                    remove_result.returncode != 0
+                    and Path(path_to_unique_worktree).exists()
                 ):
                     shutil.rmtree(path_to_unique_worktree, ignore_errors=True)
 
@@ -209,7 +211,9 @@ class GitClient:
                     ready_marker_path = GitClient._get_ready_marker_path(
                         cached_repo_path
                     )
-                    with open(ready_marker_path, "w", encoding="utf8") as file_:
+                    with Path(ready_marker_path).open(
+                        "w", encoding="utf8"
+                    ) as file_:
                         file_.write("ready\n")
 
             yield GitClient(cached_repo_path)
@@ -230,7 +234,7 @@ class GitClient:
 
         # Build a snapshot commit from a temporary index file:
         # - does not mutate real index/stash/refs
-        # - includes tracked and untracked files (`git add -A`)
+        # - includes tracked and untracked files (`git add -A`).
         temp_index_fd, temp_index_path = tempfile.mkstemp(
             prefix="strictdoc_head_plus_index_"
         )
@@ -293,14 +297,14 @@ class GitClient:
                 else head_revision
             )
         finally:
-            if os.path.exists(temp_index_path):
+            if Path(temp_index_path).exists():
                 Path(temp_index_path).unlink()
 
     @staticmethod
     @contextmanager
     def _acquire_cache_lock(lock_file_path: str) -> Iterator[None]:
         Path(lock_file_path).parent.mkdir(parents=True, exist_ok=True)
-        with open(lock_file_path, "a", encoding="utf8") as lock_file:
+        with Path(lock_file_path).open("a", encoding="utf8") as lock_file:
             if fcntl is not None:
                 # POSIX path: advisory file lock that coordinates all server
                 # threads/processes that lock the same file, including workers
@@ -340,9 +344,9 @@ class GitClient:
     def _is_cached_worktree_ready(worktree_path: str, revision: str) -> bool:
         git_dir_path = os.path.join(worktree_path, ".git")
         ready_marker_path = GitClient._get_ready_marker_path(worktree_path)
-        if not os.path.isdir(worktree_path) or not os.path.exists(git_dir_path):
+        if not Path(worktree_path).is_dir() or not Path(git_dir_path).exists():
             return False
-        if not os.path.isfile(ready_marker_path):
+        if not Path(ready_marker_path).is_file():
             return False
         result = subprocess.run(
             ["git", "rev-parse", "HEAD"],
@@ -357,7 +361,7 @@ class GitClient:
 
     @staticmethod
     def _remove_worktree_path(path_to_cwd: str, worktree_path: str) -> None:
-        if not os.path.exists(worktree_path):
+        if not Path(worktree_path).exists():
             return
 
         remove_result = subprocess.run(
@@ -367,7 +371,7 @@ class GitClient:
             text=True,
             check=False,
         )
-        if remove_result.returncode != 0 and os.path.exists(worktree_path):
+        if remove_result.returncode != 0 and Path(worktree_path).exists():
             shutil.rmtree(worktree_path, ignore_errors=True)
 
     def is_clean_branch(self) -> bool:
@@ -397,7 +401,8 @@ class GitClient:
         )
         if result.returncode == 0:
             return result.stdout.strip()
-        raise LookupError(f"Non-existing Git revision: {revision}.")
+        msg = f"Non-existing Git revision: {revision}."
+        raise LookupError(msg)
 
     def get_short_revision(self, revision: str) -> str:
         assert isinstance(revision, str)
@@ -411,7 +416,8 @@ class GitClient:
         )
         if result.returncode == 0:
             return result.stdout.strip()
-        raise LookupError(f"Non-existing Git revision: {revision}.")
+        msg = f"Non-existing Git revision: {revision}."
+        raise LookupError(msg)
 
     def get_tags_for_revision(self, revision: str) -> List[str]:
         assert isinstance(revision, str)

@@ -4,7 +4,7 @@
 
 import threading
 from functools import partial
-from typing import ClassVar, Optional
+from typing import Any, ClassVar, List, Optional, Type
 
 from textx import get_location, metamodel_from_str
 from textx.metamodel import TextXMetaModel
@@ -50,13 +50,12 @@ def source_file_traceability_info_processor(
     source_file_traceability_info: SourceFileTraceabilityInfo,
     parse_context: ParseContext,
 ) -> None:
-    if len(parse_context.marker_stack) > 0:
-        if any(
-            not marker_.ng_is_nodoc for marker_ in parse_context.marker_stack
-        ):
-            raise create_unmatch_range_error(
-                parse_context.marker_stack, filename=parse_context.filename
-            )
+    if len(parse_context.marker_stack) > 0 and any(
+        not marker_.ng_is_nodoc for marker_ in parse_context.marker_stack
+    ):
+        raise create_unmatch_range_error(
+            parse_context.marker_stack, filename=parse_context.filename
+        )
     source_file_traceability_info.markers = parse_context.markers
     source_file_traceability_info.file_stats = parse_context.file_stats
 
@@ -156,7 +155,7 @@ def language_item_marker_processor(
 
 
 class SourceFileTraceabilityReader:
-    SOURCE_FILE_MODELS = [
+    SOURCE_FILE_MODELS: ClassVar[List[Type[Any]]] = [
         LanguageItemMarker,
         LineMarker,
         Req,
@@ -245,7 +244,7 @@ class SourceFileTraceabilityReader:
             parse_context.map_reqs_to_markers
         )
 
-        # HACK:
+        # Workaround:
         # ProcessPoolExecutor doesn't work because of non-picklable parts
         # of textx. The offending fields are stripped down because they
         # are not used anyway.
@@ -273,5 +272,4 @@ class SourceFileTraceabilityReader:
     def read_from_file(self, file_path: str) -> SourceFileTraceabilityInfo:
         with file_open_read_utf8(file_path) as file:
             sdoc_content = file.read()
-            sdoc = self.read(sdoc_content, file_path=file_path)
-            return sdoc
+            return self.read(sdoc_content, file_path=file_path)

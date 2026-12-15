@@ -116,7 +116,7 @@ dependencies = [
     "watchdog >= 2.1.7",
 
     # HTML2PDF dependencies
-    "html2pdf4doc == 0.1.1",
+    "html2pdf4doc == 0.1.2",
     "pypdf==6.*,>=6.5.0",
 
     # Robot Framework dependencies
@@ -251,6 +251,7 @@ pythonpath = [
 enable = [
     ".developer.fixit.check_comments",
     ".developer.fixit.check_docstrings",
+    ".developer.fixit.check_long_dashes",
 ]
 
 # FIXME: Remove disable.

@@ -14,7 +14,7 @@ from tests.end2end.server import SDocTestServer
 
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(
@@ -53,7 +53,7 @@ class Test(E2ECase):
             modal = requirement.do_open_modal_requirement()
             modal.assert_modal()
 
-            # requirement in modal turns out to be the last one on the page
+            # Requirement in modal turns out to be the last one on the page.
             last = 3
 
             modal_requirement = screen_deep_traceability.get_requirement_modal(

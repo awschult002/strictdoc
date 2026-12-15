@@ -31,14 +31,14 @@ class Screen:
     # but named methods are recommended.
 
     def assert_xpath_contains(self, xpath: str, text: str) -> None:
-        # screen shared
+        # Screen shared.
         self.test_case.assert_element(
             f"{xpath}[contains(., '{text}')]", by=By.XPATH
         )
 
-    # body
+    # Body.
 
-    def assert_on_screen(self, viewtype: str):
+    def assert_on_screen(self, viewtype: str) -> None:
         self.test_case.assert_element(
             f'//body[@data-viewtype="{viewtype}"]',
             by=By.XPATH,
@@ -46,7 +46,7 @@ class Screen:
         self.test_case.wait_for_ready_state_complete()
 
     # Header.
-    # Document title (all views)
+    # Document title (all views).
 
     def assert_header_document_title(self, document_title: str) -> None:
         self.test_case.assert_element(
@@ -74,12 +74,12 @@ class Screen:
 
     # Get:
 
-    # DocumentRoot
+    # DocumentRoot.
     def get_root_node(self) -> DocumentRoot:
         DocumentRoot(self.test_case).assert_is_root_node()
         return DocumentRoot(self.test_case)
 
-    # Section
+    # Section.
     def get_section(self, node_order: int = 1) -> Section:
         Section(self.test_case, node_order).assert_is_section()
         return Section(self.test_case, node_order)
@@ -90,7 +90,7 @@ class Screen:
 
     def get_node(self, node_order: int = 1) -> Requirement:
         """
-        Based on "//sdoc-node[@data-testid='node-requirement']"
+        Based on "//sdoc-node[@data-testid='node-requirement']".
         """
         requirement = Requirement.with_node(self.test_case, node_order)
         requirement.assert_is_requirement()
@@ -98,6 +98,8 @@ class Screen:
 
     def get_requirement_modal(self, node_order: int = -1) -> Requirement:
         """
+        Assert the text of an <sdoc-node-content>.
+
         Based on "//sdoc-node-content". Searches for an <sdoc-node-content>
         without taking the node <sdoc-node> into account.
 

@@ -1,6 +1,7 @@
 r"""
-Convert ECSS Applicability Requirement Matrix (EARM) Excel to SDoc files,
-one SDoc file per one ECSS document.
+Convert ECSS Applicability Requirement Matrix (EARM) Excel to SDoc files.
+
+The script writes one SDoc file per one ECSS document.
 
 How to use this script:
 
@@ -40,6 +41,7 @@ import argparse
 import os
 import re
 import shutil
+import sys
 from enum import Enum
 from pathlib import Path
 from typing import Dict, List
@@ -99,16 +101,17 @@ class ECSS_EARM_Excel_Importer:
     MAIN_SHEET = "Current DOORS1.0"
 
     @staticmethod
-    def import_from_file(path_to_excel: str, path_to_output_dir: str):
-        assert os.path.isfile(path_to_excel), path_to_excel
+    def import_from_file(path_to_excel: str, path_to_output_dir: str) -> None:
+        assert Path(path_to_excel).is_file(), path_to_excel
 
         workbook = openpyxl.load_workbook(path_to_excel, read_only=True)
         sheet = workbook[ECSS_EARM_Excel_Importer.MAIN_SHEET]
         if sheet is None:
-            raise RuntimeError(
+            msg = (
                 "Couldn't open the main sheet of the workbook: "
                 f"{ECSS_EARM_Excel_Importer.MAIN_SHEET}"
             )
+            raise RuntimeError(msg)
 
         # The Excel file has the column names defined in the row #2.
         headers = [
@@ -240,13 +243,13 @@ class ECSS_EARM_Excel_Importer:
             sdoc_content = SDWriter(project_config).write(ecss_document_)
             document_file_name = f"{ecss_document_.reserved_title}.sdoc"
             document_path = os.path.join(ecss_output_dir, document_file_name)
-            with open(document_path, "w") as output_file:
+            with Path(document_path).open("w") as output_file:
                 output_file.write(sdoc_content)
 
         strictdoc_config_py = os.path.join(
             ecss_output_dir, "strictdoc_config.py"
         )
-        with open(strictdoc_config_py, "w") as output_file:
+        with Path(strictdoc_config_py).open("w") as output_file:
             output_file.write("""\
 from strictdoc.core.project_config import ProjectConfig
 
@@ -298,7 +301,7 @@ def create_config() -> ProjectConfig:
         return grammar
 
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
 
     parser.add_argument(
@@ -312,9 +315,9 @@ def main():
     args = parser.parse_args()
 
     path_to_input_html = args.input_file
-    if not os.path.isfile(path_to_input_html):
+    if not Path(path_to_input_html).is_file():
         print(f"not a file: {path_to_input_html}")  # noqa: T201
-        exit(1)
+        sys.exit(1)
 
     ECSS_EARM_Excel_Importer.import_from_file(
         path_to_input_html, args.output_dir

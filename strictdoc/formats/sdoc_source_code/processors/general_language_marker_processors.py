@@ -30,10 +30,11 @@ def validate_marker_uids(
     if len(possible_duplicates) > 0:
         location = get_location(marker)
 
-        raise ValueError(
+        msg = (
             "@relation marker contains duplicate node UIDs: "
             f"{possible_duplicates}. Location: {parse_context.filename}:{location['line']}."
         )
+        raise ValueError(msg)
 
 
 def _handle_skip_marker(
@@ -72,13 +73,12 @@ def source_file_traceability_info_processor(
     source_file_traceability_info: SourceFileTraceabilityInfo,
     parse_context: ParseContext,
 ) -> None:
-    if len(parse_context.marker_stack) > 0:
-        if any(
-            not marker_.ng_is_nodoc for marker_ in parse_context.marker_stack
-        ):
-            raise create_unmatch_range_error(
-                parse_context.marker_stack, filename=parse_context.filename
-            )
+    if len(parse_context.marker_stack) > 0 and any(
+        not marker_.ng_is_nodoc for marker_ in parse_context.marker_stack
+    ):
+        raise create_unmatch_range_error(
+            parse_context.marker_stack, filename=parse_context.filename
+        )
     source_file_traceability_info.markers = parse_context.markers
     source_file_traceability_info.file_stats = parse_context.file_stats
     source_file_traceability_info.ng_map_reqs_to_markers = (
@@ -103,13 +103,13 @@ def create_begin_end_range_reqs_mismatch_error(
             "with the same requirement(s): "
             f"'{lhs_marker_reqs_str}' != '{rhs_marker_reqs_str}'."
         ),
-        # @relation(skip, scope=range_start)  # noqa: ERA001
+        # @relation(skip, scope=range_start)
         example="""
 # [REQ-001]
 Content...
 # [/REQ-001]
         """.lstrip(),
-        # @relation(skip, scope=range_end)  # noqa: ERA001
+        # @relation(skip, scope=range_end)
         line=line,
         col=col,
         filename=filename,
@@ -125,13 +125,13 @@ def create_end_without_begin_error(
             "STRICT RANGE shall be opened with "
             "START marker and ended with END marker."
         ),
-        # @relation(skip, scope=range_start)  # noqa: ERA001
+        # @relation(skip, scope=range_start)
         example="""
 # [REQ-001]
 Content...
 # [/REQ-001]
         """.lstrip(),
-        # @relation(skip, scope=range_end)  # noqa: ERA001
+        # @relation(skip, scope=range_end)
         line=line,
         col=col,
         filename=filename,

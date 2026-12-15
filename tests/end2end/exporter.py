@@ -10,7 +10,8 @@ import tempfile
 from contextlib import ExitStack
 from pathlib import Path
 from time import sleep
-from typing import Optional
+from types import TracebackType
+from typing import Optional, Type
 
 from typing_extensions import Self
 
@@ -25,12 +26,12 @@ class SDocTestHTMLExporter:
         input_path: str,
         output_path: Optional[str] = None,
         config_path: Optional[str] = None,
-    ):
-        assert os.path.isdir(input_path)
+    ) -> None:
+        assert Path(input_path).is_dir()
         if config_path is not None:
-            assert os.path.exists(config_path)
+            assert Path(config_path).exists()
         if output_path is not None:
-            assert os.path.exists(output_path)
+            assert Path(output_path).exists()
             self.cleanup_output_path = False
         else:
             output_path = tempfile.mkdtemp()
@@ -55,7 +56,10 @@ class SDocTestHTMLExporter:
         return self
 
     def __exit__(
-        self, type__, reason_exception: Optional[BaseException], traceback
+        self,
+        type__: Optional[Type[BaseException]],
+        reason_exception: Optional[BaseException],
+        traceback: Optional[TracebackType],
     ) -> None:
         self.close()
 
@@ -81,14 +85,14 @@ class SDocTestHTMLExporter:
             )
         args.extend([self.path_to_tdoc_folder])
 
-        self.log_file_out = open(  # pylint: disable=consider-using-with
-            self.path_to_out_log, "wb"
+        # The exit stack closes the log files. Ruff does not see this because
+        # the exit stack is an attribute and not a with statement.
+        self.log_file_out = self.exit_stack.enter_context(
+            Path(self.path_to_out_log).open("wb")  # noqa: SIM115
         )
-        self.log_file_err = open(  # pylint: disable=consider-using-with
-            self.path_to_err_log, "wb"
+        self.log_file_err = self.exit_stack.enter_context(
+            Path(self.path_to_err_log).open("wb")  # noqa: SIM115
         )
-        self.exit_stack.enter_context(self.log_file_out)
-        self.exit_stack.enter_context(self.log_file_err)
 
         args_string = " ".join(args)
         print(  # noqa: T201

@@ -4,6 +4,7 @@
 
 import pytest
 
+from strictdoc.core.project_config import ProjectConfig
 from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.grammar_element import ReferenceType
 from strictdoc.formats.sdoc.models.inline_link import InlineLink
@@ -18,7 +19,7 @@ from strictdoc.formats.sdoc.writer import SDWriter
 from strictdoc.helpers.exception import StrictDocException
 
 
-def test_001_minimal_doc(default_project_config):
+def test_001_minimal_doc(default_project_config: ProjectConfig) -> None:
     input_sdoc = """\
 [DOCUMENT]
 TITLE: Test Doc
@@ -44,7 +45,7 @@ STATEMENT: ...
     assert input_sdoc == output
 
 
-def test_002_minimal_req(default_project_config):
+def test_002_minimal_req(default_project_config: ProjectConfig) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -64,9 +65,9 @@ TITLE: Hello
     assert input_sdoc == output
 
 
-def test_005_requirement_UID_supports_special_characters(
-    default_project_config,
-):
+def test_005_requirement_uid_supports_special_characters(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -107,7 +108,9 @@ TITLE: Hello
     assert input_sdoc == output
 
 
-def test_003_comments_01_several_comments(default_project_config):
+def test_003_comments_01_several_comments(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -130,7 +133,7 @@ COMMENT: Comment #3
     assert input_sdoc == output
 
 
-def test_004_several_tags(default_project_config):
+def test_004_several_tags(default_project_config: ProjectConfig) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -151,7 +154,7 @@ TITLE: Hello
     assert input_sdoc == output
 
 
-def test_010_multiple_sections(default_project_config):
+def test_010_multiple_sections(default_project_config: ProjectConfig) -> None:
     input_sdoc = """\
 [DOCUMENT]
 TITLE: Test Doc
@@ -191,7 +194,7 @@ This is a statement 3
     assert input_sdoc == output
 
 
-def test_020_requirement_mid(default_project_config):
+def test_020_requirement_mid(default_project_config: ProjectConfig) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -234,7 +237,9 @@ This is a statement 3
     assert input_sdoc == output
 
 
-def test_021_section_and_document_mid(default_project_config):
+def test_021_section_and_document_mid(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 MID: xyz09876
@@ -260,7 +265,9 @@ TITLE: Test Section
     assert input_sdoc == output
 
 
-def test_022_requirement_uid_and_link(default_project_config):
+def test_022_requirement_uid_and_link(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -287,7 +294,7 @@ STATEMENT: >>>
     assert input_sdoc == output
 
 
-def test_023_link_with_title(default_project_config):
+def test_023_link_with_title(default_project_config: ProjectConfig) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -315,8 +322,12 @@ STATEMENT: >>>
     assert input_sdoc == output
 
 
-def test_024_link_with_quoted_title_keeps_quotes(default_project_config):
+def test_024_link_with_quoted_title_keeps_quotes(
+    default_project_config: ProjectConfig,
+) -> None:
     """
+    Check that the writer keeps the quotes of a link title.
+
     The writer keeps the quotes of a title that does not need them, so the
     link text keeps its length, for example, in a grid table.
     """
@@ -350,7 +361,7 @@ STATEMENT: >>>
     assert input_sdoc == output
 
 
-def test_030_multiline_statement(default_project_config):
+def test_030_multiline_statement(default_project_config: ProjectConfig) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -388,7 +399,9 @@ This is a statement 3
     assert input_sdoc == output
 
 
-def test_036_rationale_single_line(default_project_config):
+def test_036_rationale_single_line(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -420,7 +433,9 @@ RATIONALE: This is a Rationale
     assert requirement_1.rationale == "This is a Rationale"
 
 
-def test_037_rationale_multi_line(default_project_config):
+def test_037_rationale_multi_line(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -463,8 +478,8 @@ This is a Rationale line 3
 # This test is needed to make sure that the grammar details related
 # to the difference of parting single vs multiline strings are covered.
 def test_050_requirement_single_line_statement_one_symbol(
-    default_project_config,
-):
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -488,7 +503,7 @@ STATEMENT: 1
     assert input_sdoc == output
 
 
-def test_060_file_ref(default_project_config):
+def test_060_file_ref(default_project_config: ProjectConfig) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -497,7 +512,7 @@ TITLE: Test Doc
 STATEMENT: ...
 RELATIONS:
 - TYPE: File
-  VALUE: /tmp/sample.cpp
+  VALUE: /fake/sample.cpp
 """.lstrip()
 
     reader = SDReader()
@@ -512,7 +527,7 @@ RELATIONS:
     reference: FileReference = relations[0]
     assert isinstance(reference, FileReference)
     assert reference.ref_type == ReferenceType.FILE
-    assert reference.g_file_entry.g_file_path == "/tmp/sample.cpp"
+    assert reference.g_file_entry.g_file_path == "/fake/sample.cpp"
 
     writer = SDWriter(default_project_config)
     output = writer.write(document)
@@ -520,7 +535,9 @@ RELATIONS:
     assert input_sdoc == output
 
 
-def test_070_document_config_version(default_project_config):
+def test_070_document_config_version(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -544,7 +561,9 @@ STATEMENT: ...
     assert input_sdoc == output
 
 
-def test_071_document_config_number(default_project_config):
+def test_071_document_config_number(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -568,7 +587,9 @@ STATEMENT: ...
     assert input_sdoc == output
 
 
-def test_072_document_config_classification(default_project_config):
+def test_072_document_config_classification(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -594,7 +615,9 @@ STATEMENT: ...
     assert input_sdoc == output
 
 
-def test_073_document_config_requirement_prefix(default_project_config):
+def test_073_document_config_requirement_prefix(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -620,7 +643,9 @@ STATEMENT: ...
     assert input_sdoc == output
 
 
-def test_074_document_config_metadata(default_project_config):
+def test_074_document_config_metadata(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -655,7 +680,9 @@ UID: FOO
     assert input_sdoc == output
 
 
-def test_090_document_config_all_fields(default_project_config):
+def test_090_document_config_all_fields(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -711,7 +738,7 @@ STATEMENT: ABC
     assert input_sdoc == output
 
 
-def test_100_basic_test(default_project_config):
+def test_100_basic_test(default_project_config: ProjectConfig) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -760,7 +787,9 @@ COMMENT: This requirement is very important
     assert input_sdoc == output
 
 
-def test_081_document_config_markup_not_specified(default_project_config):
+def test_081_document_config_markup_not_specified(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -785,7 +814,9 @@ TITLE: ...
     assert input_sdoc == output
 
 
-def test_081_document_config_markup_specified(default_project_config):
+def test_081_document_config_markup_specified(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -812,8 +843,8 @@ STATEMENT: ...
 
 
 def test_082_document_config_auto_levels_specified_to_false(
-    default_project_config,
-):
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -836,7 +867,7 @@ OPTIONS:
     assert input_sdoc == output
 
 
-def test_083_requirement_level(default_project_config):
+def test_083_requirement_level(default_project_config: ProjectConfig) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -875,7 +906,9 @@ STATEMENT: ABC
     assert input_sdoc == output
 
 
-def test_085_options_requirement_style(default_project_config):
+def test_085_options_requirement_style(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -898,7 +931,9 @@ OPTIONS:
     assert input_sdoc == output
 
 
-def test_087_options_requirement_in_toc(default_project_config):
+def test_087_options_requirement_in_toc(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -921,7 +956,9 @@ OPTIONS:
     assert input_sdoc == output
 
 
-def test_089_document_config_use_mid(default_project_config):
+def test_089_document_config_use_mid(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 MID: foobar
@@ -944,7 +981,7 @@ OPTIONS:
     assert input_sdoc == output
 
 
-def test_090_byte_order_mark_symbol_does_not_cause_parsing_errors():
+def test_090_byte_order_mark_symbol_does_not_cause_parsing_errors() -> None:
     input_sdoc = (
         "\ufeff"
         """\
@@ -959,7 +996,7 @@ TITLE: Test Doc
     assert isinstance(document, SDocDocument)
 
 
-def test__validation__30__composite_node_start_end_tags_do_not_match():
+def test__validation__30__composite_node_start_end_tags_do_not_match() -> None:
     input_sdoc = """\
 [DOCUMENT]
 TITLE: Test Doc
@@ -972,7 +1009,7 @@ UID: TITLE
 
     reader = SDReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocException) as exc_info:
         _ = reader.read(input_sdoc)
 
     assert exc_info.type is StrictDocException
@@ -983,7 +1020,9 @@ UID: TITLE
     )
 
 
-def test_edge_case_01_minimal_requirement(default_project_config):
+def test_edge_case_01_minimal_requirement(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -1008,7 +1047,7 @@ STATEMENT: ...
     assert input_sdoc == output
 
 
-def test_edge_case_02_uid_present_but_empty_with_no_space_character():
+def test_edge_case_02_uid_present_but_empty_with_no_space_character() -> None:
     # Note: There is no whitespace character after "UID:".
     input_sdoc = """
 [DOCUMENT]
@@ -1020,14 +1059,14 @@ UID:
 
     reader = SDReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocException) as exc_info:
         _ = reader.read(input_sdoc)
 
     assert exc_info.type is StrictDocException
     assert "Expected ': '" in exc_info.value.args[0]
 
 
-def test_edge_case_03_uid_present_but_empty_with_space_character():
+def test_edge_case_03_uid_present_but_empty_with_space_character() -> None:
     # Note: There is a whitespace character after "UID:".
     input_sdoc = """
 [DOCUMENT]
@@ -1039,14 +1078,14 @@ UID:
 
     reader = SDReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocException) as exc_info:
         _ = reader.read(input_sdoc)
 
     assert exc_info.type is StrictDocException
     assert "Expected '([\\w]+[\\w()\\-\\/.: ]*)'" in exc_info.value.args[0]
 
 
-def test_edge_case_04_uid_present_but_empty_with_two_space_characters():
+def test_edge_case_04_uid_present_but_empty_with_two_space_characters() -> None:
     # Note: There are two whitespace characters after "UID:".
     input_sdoc = """
 [DOCUMENT]
@@ -1058,14 +1097,14 @@ UID:
 
     reader = SDReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocException) as exc_info:
         _ = reader.read(input_sdoc)
 
     assert exc_info.type is StrictDocException
     assert "Expected '([\\w]+[\\w()\\-\\/.: ]*)'" in exc_info.value.args[0]
 
 
-def test_edge_case_10_empty_multiline_field():
+def test_edge_case_10_empty_multiline_field() -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -1077,19 +1116,18 @@ COMMENT: >>>
 
     reader = SDReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocException) as exc_info:
         _ = reader.read(input_sdoc)
 
     assert exc_info.type is StrictDocException
     assert (
         "Expected '^\\[ANCHOR: ' or '[LINK: ' or "
-        "'(?ms)(?!^<<<)(?!\\[LINK: "
-        "([\\w]+[\\w()\\-\\/.: ]*))(?!^\\[ANCHOR: "
-        "([\\w]+[\\w()\\-\\/.: ]*)).'" in exc_info.value.args[0]
+        "'(?ms)(?:(?!^<<<)(?!\\[LINK: \\w)(?!^\\[ANCHOR: \\w).)+'"
+        in exc_info.value.args[0]
     )
 
 
-def test_edge_case_11_empty_multiline_field_with_one_newline():
+def test_edge_case_11_empty_multiline_field_with_one_newline() -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -1102,14 +1140,14 @@ COMMENT: >>>
 
     reader = SDReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocException) as exc_info:
         _ = reader.read(input_sdoc)
 
     assert exc_info.type is StrictDocException
     assert "Node statement cannot be empty." in exc_info.value.args[0]
 
 
-def test_edge_case_19_empty_section_title():
+def test_edge_case_19_empty_section_title() -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -1130,7 +1168,7 @@ TITLE:
     assert "Expected ' '" in exc_info.value.args[0]
 
 
-def test_edge_case_20_empty_section_title():
+def test_edge_case_20_empty_section_title() -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -1143,14 +1181,14 @@ TITLE:
 
     reader = SDReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocException) as exc_info:
         _ = reader.read(input_sdoc)
 
     assert exc_info.type is StrictDocException
     assert "TITLE: *" in exc_info.value.args[0]
 
 
-def test_edge_case_21_section_title_with_empty_space():
+def test_edge_case_21_section_title_with_empty_space() -> None:
     # Empty space after TITLE:
     input_sdoc = """
 [DOCUMENT]
@@ -1164,14 +1202,14 @@ TITLE:
 
     reader = SDReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocException) as exc_info:
         _ = reader.read(input_sdoc)
 
     assert exc_info.type is StrictDocException
     assert "TITLE: *" in exc_info.value.args[0]
 
 
-def test_edge_case_22_section_title_with_two_empty_spaces():
+def test_edge_case_22_section_title_with_two_empty_spaces() -> None:
     # Two empty spaces after TITLE:
     input_sdoc = """
 [DOCUMENT]
@@ -1185,7 +1223,7 @@ TITLE:
 
     reader = SDReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocException) as exc_info:
         _ = reader.read(input_sdoc)
 
     assert exc_info.type is StrictDocException
@@ -1193,8 +1231,8 @@ TITLE:
 
 
 def test_edge_case_23_leading_spaces_do_not_imply_empy_field(
-    default_project_config,
-):
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -1265,7 +1303,9 @@ MY_FIELD: >>>
     assert expected_sdoc == output
 
 
-def test_edge_case_30_single_vs_multiline_disallow_multiline_reserved_single():
+def test_edge_case_30_single_vs_multiline_disallow_multiline_reserved_single() -> (
+    None
+):
     input_sdoc = """\
 [DOCUMENT]
 TITLE: Test Doc
@@ -1274,11 +1314,11 @@ TITLE: Test Doc
 STATUS: >>>
 Multiline status is not allowed.
 <<<
-""".lstrip()  # noqa: W291
+""".lstrip()
 
     reader = SDReader()
 
-    with pytest.raises(Exception) as exc_info:
+    with pytest.raises(StrictDocException) as exc_info:
         _ = reader.read(input_sdoc)
 
     assert exc_info.type is StrictDocException
@@ -1288,7 +1328,7 @@ Multiline status is not allowed.
     )
 
 
-def test_crlf_single_line_field():
+def test_crlf_single_line_field() -> None:
     input_sdoc = (
         "[DOCUMENT]\r\n"
         "TITLE: Test Doc\r\n"
@@ -1307,7 +1347,7 @@ def test_crlf_single_line_field():
     assert node.reserved_statement == "Test statement."
 
 
-def test_crlf_multiline_field():
+def test_crlf_multiline_field() -> None:
     input_sdoc = (
         "[DOCUMENT]\r\n"
         "TITLE: Test Doc\r\n"
@@ -1327,7 +1367,9 @@ def test_crlf_multiline_field():
     assert node.reserved_statement == "Multiline content.\r\n"
 
 
-def test_anchor_title_with_quoted_comma_roundtrip(default_project_config):
+def test_anchor_title_with_quoted_comma_roundtrip(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc
@@ -1349,7 +1391,9 @@ STATEMENT: >>>
     assert input_sdoc == output
 
 
-def test_anchor_title_with_quoted_bracket_roundtrip(default_project_config):
+def test_anchor_title_with_quoted_bracket_roundtrip(
+    default_project_config: ProjectConfig,
+) -> None:
     input_sdoc = """
 [DOCUMENT]
 TITLE: Test Doc

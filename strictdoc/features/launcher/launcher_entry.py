@@ -18,6 +18,7 @@ import argparse
 import multiprocessing
 import os
 import sys
+from pathlib import Path
 from typing import List, Optional
 
 from strictdoc.cli.base_command import CLIValidationError
@@ -54,13 +55,13 @@ def ensure_standard_streams() -> None:
     stderr. Python sets sys.stdout and sys.stderr to None in this case.
     """
     if sys.stdout is None:
-        sys.stdout = open(  # noqa: SIM115
-            os.devnull, "w", encoding="utf-8"
-        )
+        sys.stdout = Path(  # noqa: SIM115
+            os.devnull
+        ).open("w", encoding="utf-8")
     if sys.stderr is None:
-        sys.stderr = open(  # noqa: SIM115
-            os.devnull, "w", encoding="utf-8"
-        )
+        sys.stderr = Path(  # noqa: SIM115
+            os.devnull
+        ).open("w", encoding="utf-8")
 
 
 def run_launcher(argv: List[str]) -> int:
@@ -70,7 +71,7 @@ def run_launcher(argv: List[str]) -> int:
     parser = create_launcher_parser()
     args = parser.parse_args(get_launcher_arguments(argv))
     command = LauncherCLICommand(args)
-    parallelizer = Parallelizer.create(False)
+    parallelizer = Parallelizer.create(parallelize=False)
     try:
         command.run(parallelizer)
     except CLIValidationError as validation_error:

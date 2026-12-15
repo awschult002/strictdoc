@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import List
+from typing import ClassVar, List
 
 from docutils import nodes
 from docutils.parsers.rst.directives.images import Image
@@ -12,7 +12,7 @@ STRICTDOC_FLAT_ASSETS_SETTING = "strictdoc_flat_assets"
 
 
 class WildcardEnhancedImage(Image):  # type: ignore[misc]
-    WILDCARD_EXTENSIONS = [
+    WILDCARD_EXTENSIONS: ClassVar[List[str]] = [
         extension.lstrip(".") for extension in SUPPORTED_IMAGE_FORMATS
     ]
 
@@ -42,8 +42,6 @@ class WildcardEnhancedImage(Image):  # type: ignore[misc]
         # """,
         # the self.arguments looks like this:
         # ['some_picture.*']  # noqa: ERA001
-        messages: List[nodes.Node] = []
-
         assert len(self.arguments) > 0
         current_reference_path = getattr(
             self.state.document.settings,
@@ -78,7 +76,7 @@ class WildcardEnhancedImage(Image):  # type: ignore[misc]
                         rel_path_to_image_with_extension,
                     )
                 )
-                if os.path.exists(full_path_to_image_with_extension):
+                if Path(full_path_to_image_with_extension).exists():
                     # We have found a matching file, let's use it.
                     self.arguments[0] = rel_path_to_image_with_extension
                     break
@@ -95,6 +93,5 @@ class WildcardEnhancedImage(Image):  # type: ignore[misc]
                 # process.
                 return []
 
-        messages = super().run()
-
+        messages: List[nodes.Node] = super().run()
         return messages

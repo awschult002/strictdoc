@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 from selenium.webdriver.common.by import By
 from seleniumbase import BaseCase
 
@@ -6,6 +8,11 @@ from tests.end2end.helpers.components.node.node import Node
 from tests.end2end.helpers.screens.document.form_edit_requirement import (
     Form_EditRequirement,
 )
+
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.document.screen_document import (
+        Screen_Document,
+    )
 
 
 class Requirement(Node):  # pylint: disable=invalid-name
@@ -40,7 +47,7 @@ class Requirement(Node):  # pylint: disable=invalid-name
             test_case=test_case, node_xpath=xpath, node_order=node_order
         )
 
-    # Specific methods
+    # Specific methods.
 
     def assert_is_requirement(self) -> None:
         self.test_case.assert_element(
@@ -53,8 +60,7 @@ class Requirement(Node):  # pylint: disable=invalid-name
     #
     def assert_requirement_style_simple(self) -> None:
         """
-        Make sure that the normal (not table-based) requirement
-        is rendered.
+        Make sure that the normal (not table-based) requirement is rendered.
         """
         self.test_case.assert_element(
             f"{self.node_xpath}"
@@ -63,14 +69,16 @@ class Requirement(Node):  # pylint: disable=invalid-name
         )
 
     def assert_requirement_style_table(self) -> None:
-        """Make sure that the table-based requirement is rendered."""
+        """
+        Make sure that the table-based requirement is rendered.
+        """
         self.test_case.assert_element(
             f"{self.node_xpath}"
             '//sdoc-node-content[@data-testid="requirement-style-table"]',
             by=By.XPATH,
         )
 
-    # requirement named fields
+    # Requirement named fields.
 
     def assert_requirement_title(
         self,
@@ -85,14 +93,18 @@ class Requirement(Node):  # pylint: disable=invalid-name
         )
 
     def assert_requirement_has_mid(self) -> None:
-        """Use it with full requirement. <sdoc-node-field ...>"""
+        """
+        Use it with full requirement. <sdoc-node-field ...>
+        """
         self.test_case.assert_element(
             f"{self.node_xpath}//sdoc-node-field[@data-field-label='MID']",
             by=By.XPATH,
         )
 
     def assert_requirement_has_no_uid(self) -> None:
-        """Use it with full requirement. <sdoc-node-field ...>"""
+        """
+        Use it with full requirement. <sdoc-node-field ...>
+        """
         self.test_case.assert_element_not_present(
             f"{self.node_xpath}//sdoc-node-field[@data-field-label='UID']",
             by=By.XPATH,
@@ -114,7 +126,9 @@ class Requirement(Node):  # pylint: disable=invalid-name
         self,
         uid: str,
     ) -> None:
-        """Use it with full requirement. <sdoc-node-field ...>"""
+        """
+        Use it with full requirement. <sdoc-node-field ...>
+        """
         self.test_case.assert_element(
             f"{self.node_xpath}"
             "//sdoc-node-field[@data-field-label='UID']"
@@ -126,7 +140,9 @@ class Requirement(Node):  # pylint: disable=invalid-name
         self,
         uid: str,
     ) -> None:
-        """Use it on card. <sdoc-node-uid>"""
+        """
+        Use it on card. <sdoc-node-uid>
+        """
         self.test_case.assert_element(
             f"{self.node_xpath}//sdoc-node-uid//*[contains(., '{uid}')]",
             by=By.XPATH,
@@ -223,7 +239,7 @@ class Requirement(Node):  # pylint: disable=invalid-name
             f"[contains(., '{parent_uid}')]"
         )
 
-    # clone
+    # Clone.
 
     def do_clone_requirement(self) -> Form_EditRequirement:
         self.test_case.hover_and_click(
@@ -236,9 +252,9 @@ class Requirement(Node):  # pylint: disable=invalid-name
         )
         return Form_EditRequirement(self.test_case)
 
-    # in CARD view:
+    # In CARD view:
 
-    # modal
+    # Modal
 
     def _hover_and_click_to_open_modal_requirement(self) -> None:
         self.test_case.hover_and_click(
@@ -258,7 +274,7 @@ class Requirement(Node):  # pylint: disable=invalid-name
         modal.assert_in_modal("//sdoc-node-content")
         return modal
 
-    def do_go_to_this_requirement_in_document_view(self):
+    def do_go_to_this_requirement_in_document_view(self) -> "Screen_Document":
         self.test_case.hover_and_click(
             hover_selector=f"{self.node_xpath}",
             click_selector=(
@@ -339,8 +355,10 @@ class Requirement(Node):  # pylint: disable=invalid-name
             click_by=By.XPATH,
         )
 
-    def _assert_action_is_locked(self, testid: str):
-        """Verifies the action identified by testid is locked."""
+    def _assert_action_is_locked(self, testid: str) -> None:
+        """
+        Verify the action identified by testid is locked.
+        """
         self.test_case.assert_element_absent(
             f"{self.node_xpath}//sdoc-node-controls//*[@data-testid='{testid}']",
             by=By.XPATH,
@@ -352,8 +370,10 @@ class Requirement(Node):  # pylint: disable=invalid-name
         )
         assert "action_button--disabled" in action_btn_class
 
-    def _assert_action_is_unlocked(self, testid: str):
-        """Verifies the action identified by testid is unlocked."""
+    def _assert_action_is_unlocked(self, testid: str) -> None:
+        """
+        Verify the action identified by testid is unlocked.
+        """
         self.test_case.assert_element_present(
             f"{self.node_xpath}//sdoc-node-controls//*[@data-testid='{testid}']",
             by=By.XPATH,
@@ -363,26 +383,26 @@ class Requirement(Node):  # pylint: disable=invalid-name
             by=By.XPATH,
         )
 
-    def assert_add_action_is_locked(self):
+    def assert_add_action_is_locked(self) -> None:
         self._assert_action_is_locked("node-menu-handler")
 
-    def assert_add_action_is_unlocked(self):
+    def assert_add_action_is_unlocked(self) -> None:
         self._assert_action_is_unlocked("node-menu-handler")
 
-    def assert_edit_node_action_is_locked(self):
+    def assert_edit_node_action_is_locked(self) -> None:
         self._assert_action_is_locked("node-edit-action")
 
-    def assert_edit_node_action_is_unlocked(self):
+    def assert_edit_node_action_is_unlocked(self) -> None:
         self._assert_action_is_unlocked("node-edit-action")
 
-    def assert_clone_node_action_is_locked(self):
+    def assert_clone_node_action_is_locked(self) -> None:
         self._assert_action_is_locked("node-clone-action")
 
-    def assert_clone_node_action_is_unlocked(self):
+    def assert_clone_node_action_is_unlocked(self) -> None:
         self._assert_action_is_unlocked("node-clone-action")
 
-    def assert_delete_node_action_is_locked(self):
+    def assert_delete_node_action_is_locked(self) -> None:
         self._assert_action_is_locked("node-delete-action")
 
-    def assert_delete_node_action_is_unlocked(self):
+    def assert_delete_node_action_is_unlocked(self) -> None:
         self._assert_action_is_unlocked("node-delete-action")

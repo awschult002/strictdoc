@@ -7,8 +7,9 @@ from tests.end2end.helpers.components.field_widgets import FieldWidgets
 
 class AnchorWidget(FieldWidgets):  # pylint: disable=invalid-name
     """
-    The anchor widget of a multiline form field: the form with the UID and
-    the title of a new anchor.
+    Drive the anchor widget of a multiline form field.
+
+    The widget is the form with the UID and the title of a new anchor.
     """
 
     FORM = "//*[@data-testid='field-widgets-anchor-form']"
@@ -33,6 +34,8 @@ class AnchorWidget(FieldWidgets):  # pylint: disable=invalid-name
 
     def assert_uid_message(self, text: str) -> None:
         """
+        Wait for the UID message of the server check.
+
         The server check of the UID comes with a delay.
         """
         self.test_case.assert_text(text, self.UID_MESSAGE, by=By.XPATH)

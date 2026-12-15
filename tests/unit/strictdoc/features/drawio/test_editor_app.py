@@ -3,7 +3,6 @@
 """
 
 import hashlib
-import os
 import time
 import zipfile
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -77,7 +76,7 @@ def test_03_archive_is_unpacked_once_without_server_parts(
     assert (Path(new_folder) / "index.html").read_text() == (
         "editor v2 with a new size"
     )
-    assert not os.path.exists(folder)
+    assert not Path(folder).exists()
 
 
 class _DrawWarServer:
@@ -97,7 +96,7 @@ class _DrawWarServer:
                 server.requests += 1
                 super().do_GET()
 
-            def log_message(self, format: str, *args: Any) -> None:  # noqa: A002, ARG002
+            def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
                 pass
 
         self.http_server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)

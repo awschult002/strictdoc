@@ -34,20 +34,21 @@ class PickleCache:
         # without changes reads a cache file for every document and every
         # source file.
         try:
-            with open(path_to_cached_file, "rb") as cache_file:
+            with Path(path_to_cached_file).open("rb") as cache_file:
                 pickled_entry = cache_file.read()
         except FileNotFoundError:
             return None
         try:
             entry = pickle_load(pickled_entry)
         except Exception as exception_:
-            raise AssertionError(
+            msg = (
                 "MUST NOT REACH HERE: "
                 f"Error when unpickling a cache file: {path_to_cached_file}. "
                 "To fix the issue, simply remove the cache file or the whole cache folder. "
                 "Please report this exception to StrictDoc developers: "
                 f"https://github.com/strictdoc-project/strictdoc/issues/new"
-            ) from exception_
+            )
+            raise AssertionError(msg) from exception_
 
         # A None result (schema change, see pickle_load()) or an entry
         # written by a previous, incompatible cache format both count as a
@@ -59,7 +60,7 @@ class PickleCache:
         # entry was written, trust the cache without reading and hashing the
         # file's content. This is the common case on a no-op re-run and
         # turns the cache-freshness check into a single stat() call.
-        file_stat = os.stat(file_path)
+        file_stat = Path(file_path).stat()
         if (
             file_stat.st_mtime_ns == entry.mtime_ns
             and file_stat.st_size == entry.size
@@ -74,7 +75,7 @@ class PickleCache:
             # hits the fast path again.
             entry.mtime_ns = file_stat.st_mtime_ns
             entry.size = file_stat.st_size
-            with open(path_to_cached_file, "wb") as cache_file:
+            with Path(path_to_cached_file).open("wb") as cache_file:
                 cache_file.write(pickle_dump(entry))
             return entry.content
 
@@ -93,7 +94,7 @@ class PickleCache:
         path_to_cached_file_dir: str = os.path.dirname(path_to_cached_file)
         Path(path_to_cached_file_dir).mkdir(parents=True, exist_ok=True)
 
-        file_stat = os.stat(file_path)
+        file_stat = Path(file_path).stat()
         entry = PickleCacheEntry(
             mtime_ns=file_stat.st_mtime_ns,
             size=file_stat.st_size,
@@ -101,7 +102,7 @@ class PickleCache:
             content=content,
         )
         pickled_entry: bytes = pickle_dump(entry)
-        with open(path_to_cached_file, "wb") as cache_file:
+        with Path(path_to_cached_file).open("wb") as cache_file:
             cache_file.write(pickled_entry)
 
     @staticmethod
@@ -130,16 +131,12 @@ class PickleCache:
         # accumulating one file per historical content version.
         unique_identifier = project_config.output_dir + full_path_to_file
         unique_identifier_md5 = hashlib.md5(
-            unique_identifier.encode("utf-8")
+            unique_identifier.encode("utf-8"), usedforsecurity=False
         ).hexdigest()
-        file_name = (
-            os.path.basename(full_path_to_file) + "_" + unique_identifier_md5
-        )
+        file_name = Path(full_path_to_file).name + "_" + unique_identifier_md5
 
-        path_to_cached_file = os.path.join(
+        return os.path.join(
             path_to_tmp_dir,
             content_kind,
             file_name,
         )
-
-        return path_to_cached_file

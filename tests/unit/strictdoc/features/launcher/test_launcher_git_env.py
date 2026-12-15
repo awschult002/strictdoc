@@ -5,7 +5,7 @@ import pytest
 
 pytest.importorskip("tkinter")
 
-from strictdoc.features.launcher import git_action  # noqa: E402
+from strictdoc.features.launcher import git_action
 
 CREATE_NO_WINDOW = 0x08000000
 

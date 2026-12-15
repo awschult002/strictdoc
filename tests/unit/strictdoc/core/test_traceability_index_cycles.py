@@ -2,16 +2,20 @@
 @relation(SDOC-SRS-30, scope=file)
 """
 
+from typing import TYPE_CHECKING
+
 import pytest
 
 from strictdoc.core.document_tree import DocumentTree
-from strictdoc.core.traceability_index import TraceabilityIndex
 from strictdoc.core.traceability_index_builder import TraceabilityIndexBuilder
 from strictdoc.formats.sdoc.errors.document_tree_error import DocumentTreeError
 from tests.unit.helpers.document_builder import DocumentBuilder
 
+if TYPE_CHECKING:
+    from strictdoc.core.traceability_index import TraceabilityIndex
 
-def test_invalid_01_2_reqs_cycled():
+
+def test_invalid_01_2_reqs_cycled() -> None:
     document_builder = DocumentBuilder()
     document_builder.add_requirement("REQ-001")
     document_builder.add_requirement("REQ-002")
@@ -45,7 +49,7 @@ def test_invalid_01_2_reqs_cycled():
         )
 
 
-def test_invalid_02_4_reqs_cycled():
+def test_invalid_02_4_reqs_cycled() -> None:
     document_builder = DocumentBuilder()
     _ = document_builder.add_requirement("REQ-001")
     _ = document_builder.add_requirement("REQ-002")
@@ -94,7 +98,7 @@ def test_invalid_02_4_reqs_cycled():
         )
 
 
-def test_invalid_03_3_reqs_cycled():
+def test_invalid_03_3_reqs_cycled() -> None:
     document_builder = DocumentBuilder()
     _ = document_builder.add_requirement("REQ-001")
     _ = document_builder.add_requirement("REQ-002")
@@ -136,7 +140,7 @@ def test_invalid_03_3_reqs_cycled():
         )
 
 
-def test_invalid_04_5_reqs_cycled():
+def test_invalid_04_5_reqs_cycled() -> None:
     document_builder = DocumentBuilder()
     _ = document_builder.add_requirement("REQ-001")
     _ = document_builder.add_requirement("REQ-002")
@@ -202,7 +206,7 @@ def test_invalid_04_5_reqs_cycled():
     ]
 
 
-def test_invalid_05_4_reqs_good_then_3_cycled():
+def test_invalid_05_4_reqs_good_then_3_cycled() -> None:
     document_builder = DocumentBuilder()
     _ = document_builder.add_requirement("REQ-001")
     _ = document_builder.add_requirement("REQ-002")
@@ -269,7 +273,7 @@ def test_invalid_05_4_reqs_good_then_3_cycled():
         )
 
 
-def test__adding_parent_link__03__two_requirements_disallow_cycle():
+def test__adding_parent_link__03__two_requirements_disallow_cycle() -> None:
     document_builder = DocumentBuilder()
     requirement1 = document_builder.add_requirement("REQ-001")
     requirement2 = document_builder.add_requirement("REQ-002")

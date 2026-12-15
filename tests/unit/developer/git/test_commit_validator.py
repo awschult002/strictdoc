@@ -3,7 +3,7 @@ import pytest
 from developer.git.commit_validator import validate_commits
 
 
-def test_validate_commit(monkeypatch):
+def test_validate_commit(monkeypatch: pytest.MonkeyPatch) -> None:
     # WIP is a local-dev-only bypass: validate_commits() disables it whenever
     # GITHUB_ACTIONS is set (see is_github_ci()). Unset it here so the WIP
     # cases below exercise that bypass deterministically, regardless of
@@ -30,5 +30,8 @@ def test_validate_commit(monkeypatch):
         "foo: bar",
     ]
     for bad_commit_ in bad_commits:
-        with pytest.raises(ValueError):
+        with pytest.raises(
+            ValueError,
+            match="do not match the Conventional Commits convention",
+        ):
             validate_commits([bad_commit_])

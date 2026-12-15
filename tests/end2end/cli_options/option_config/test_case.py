@@ -1,19 +1,22 @@
 import os
+from typing import TYPE_CHECKING
 
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
-from tests.end2end.helpers.screens.project_statistics.project_statistics import (
-    Screen_ProjectStatistics,
-)
 from tests.end2end.server import SDocTestServer
+
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.project_statistics.project_statistics import (
+        Screen_ProjectStatistics,
+    )
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder,
             config_path=os.path.join(

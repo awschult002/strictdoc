@@ -5,31 +5,35 @@
 import os
 import subprocess
 import tempfile
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from tests.end2end.e2e_case import E2ECase
-from tests.end2end.helpers.screens.diff.diff import Screen_Diff
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.diff.diff import Screen_Diff
+
 path_to_this_test_file_folder = os.path.dirname(os.path.realpath(__file__))
 
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         path_to_sdoc_config = os.path.join(
             path_to_this_test_file_folder, "strictdoc_config.py"
         )
-        assert os.path.isfile(path_to_sdoc_config)
+        assert Path(path_to_sdoc_config).is_file()
         path_to_sdoc_input = os.path.join(
             path_to_this_test_file_folder, "input.sdoc"
         )
-        assert os.path.isfile(path_to_sdoc_input)
+        assert Path(path_to_sdoc_input).is_file()
         path_to_sdoc_input_delta = os.path.join(
             path_to_this_test_file_folder, "input_delta.sdoc"
         )
-        assert os.path.isfile(path_to_sdoc_input_delta)
+        assert Path(path_to_sdoc_input_delta).is_file()
 
         with tempfile.TemporaryDirectory() as path_to_temp_folder_:
             # It is important that realpath is used because macOS symlinks

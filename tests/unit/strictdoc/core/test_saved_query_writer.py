@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import List
 
 import pytest
@@ -16,7 +17,7 @@ from strictdoc.core.saved_query_writer import (
 NEW_QUERY = "SavedQuery(title='New', value='node.is_section')"
 
 
-def load_queries(tmp_path, source: str) -> List[SavedQuery]:
+def load_queries(tmp_path: Path, source: str) -> List[SavedQuery]:
     path_to_config = tmp_path / "strictdoc_config.py"
     path_to_config.write_text(source, encoding="utf-8")
     project_config = ProjectConfigLoader.load_from_python(
@@ -25,7 +26,7 @@ def load_queries(tmp_path, source: str) -> List[SavedQuery]:
     return project_config.queries
 
 
-def test_01_appends_to_existing_multiline_list_with_trailing_comma():
+def test_01_appends_to_existing_multiline_list_with_trailing_comma() -> None:
     source = """\
 from strictdoc.api import ProjectConfig, SavedQuery
 
@@ -50,7 +51,7 @@ def create_config() -> ProjectConfig:
     )
 
 
-def test_02_adds_comma_after_last_item_without_trailing_comma():
+def test_02_adds_comma_after_last_item_without_trailing_comma() -> None:
     source = """\
 from strictdoc.api import ProjectConfig, SavedQuery
 
@@ -75,7 +76,7 @@ def create_config() -> ProjectConfig:
     )
 
 
-def test_03_appends_to_empty_list():
+def test_03_appends_to_empty_list() -> None:
     source = """\
 from strictdoc.api import ProjectConfig, SavedQuery
 
@@ -88,7 +89,7 @@ def create_config() -> ProjectConfig:
     ) == source.replace("queries=[]", f"queries=[{NEW_QUERY}]")
 
 
-def test_04_appends_to_empty_multiline_list():
+def test_04_appends_to_empty_multiline_list() -> None:
     source = """\
 from strictdoc.api import ProjectConfig, SavedQuery
 
@@ -107,7 +108,7 @@ def create_config() -> ProjectConfig:
     )
 
 
-def test_05_appends_to_single_line_list():
+def test_05_appends_to_single_line_list() -> None:
     source = """\
 from strictdoc.api import ProjectConfig, SavedQuery
 
@@ -123,7 +124,7 @@ def create_config() -> ProjectConfig:
     )
 
 
-def test_06_adds_queries_keyword_to_multiline_call():
+def test_06_adds_queries_keyword_to_multiline_call() -> None:
     source = """\
 from strictdoc.core.project_config import ProjectConfig
 
@@ -150,7 +151,7 @@ def create_config() -> ProjectConfig:
     )
 
 
-def test_07_adds_queries_keyword_to_single_line_and_empty_calls():
+def test_07_adds_queries_keyword_to_single_line_and_empty_calls() -> None:
     source = """\
 from strictdoc.api import ProjectConfig, SavedQuery
 
@@ -173,7 +174,7 @@ def create_config() -> ProjectConfig:
     )
 
 
-def test_08_preserves_comments_and_formatting(tmp_path):
+def test_08_preserves_comments_and_formatting(tmp_path: Path) -> None:
     source = """\
 # The project config of the team.
 from strictdoc.api import ProjectConfig, SavedQuery
@@ -207,7 +208,7 @@ def create_config() -> ProjectConfig:
     ]
 
 
-def test_09_refuses_queries_that_are_not_a_list_literal():
+def test_09_refuses_queries_that_are_not_a_list_literal() -> None:
     source = """\
 from strictdoc.api import ProjectConfig, SavedQuery
 
@@ -221,7 +222,9 @@ def create_config() -> ProjectConfig:
         append_saved_query(source, title="New", value="node.is_section")
 
 
-def test_10_refuses_config_without_create_config_or_project_config_call():
+def test_10_refuses_config_without_create_config_or_project_config_call() -> (
+    None
+):
     with pytest.raises(SavedQueryWriteError, match="no create_config"):
         append_saved_query("x = 1\n", title="New", value="node.is_section")
 
@@ -233,7 +236,7 @@ def create_config():
         append_saved_query(source, title="New", value="node.is_section")
 
 
-def test_11_quotes_and_backslashes_round_trip(tmp_path):
+def test_11_quotes_and_backslashes_round_trip(tmp_path: Path) -> None:
     source = """\
 from strictdoc.api import ProjectConfig
 
@@ -251,7 +254,7 @@ def create_config() -> ProjectConfig:
     ]
 
 
-def test_12_keeps_windows_line_endings():
+def test_12_keeps_windows_line_endings() -> None:
     source = (
         "from strictdoc.api import ProjectConfig, SavedQuery\r\n"
         "\r\n"
@@ -267,7 +270,7 @@ def test_12_keeps_windows_line_endings():
     assert f"            {NEW_QUERY},\r\n" in result
 
 
-def create_project_config(tmp_path, source: str) -> ProjectConfig:
+def create_project_config(tmp_path: Path, source: str) -> ProjectConfig:
     path_to_config = tmp_path / "strictdoc_config.py"
     path_to_config.write_text(source, encoding="utf-8")
     return ProjectConfigLoader.load_from_python(
@@ -288,7 +291,7 @@ def create_config() -> ProjectConfig:
 """
 
 
-def test_20_save_query_writes_file_and_reloads_queries(tmp_path):
+def test_20_save_query_writes_file_and_reloads_queries(tmp_path: Path) -> None:
     project_config = create_project_config(tmp_path, CONFIG_WITH_ONE_QUERY)
     save_query_to_project_config(
         project_config, title=" New ", value=" node.is_section "
@@ -311,8 +314,8 @@ def test_20_save_query_writes_file_and_reloads_queries(tmp_path):
     ],
 )
 def test_21_save_query_rejects_bad_input_and_keeps_file(
-    tmp_path, title, value, error
-):
+    tmp_path: Path, title: str, value: str, error: str
+) -> None:
     project_config = create_project_config(tmp_path, CONFIG_WITH_ONE_QUERY)
     with pytest.raises(SavedQueryWriteError, match=error):
         save_query_to_project_config(project_config, title=title, value=value)
@@ -321,7 +324,9 @@ def test_21_save_query_rejects_bad_input_and_keeps_file(
     ) == CONFIG_WITH_ONE_QUERY
 
 
-def test_22_save_query_refuses_config_not_loaded_from_strictdoc_config_py():
+def test_22_save_query_refuses_config_not_loaded_from_strictdoc_config_py() -> (
+    None
+):
     # The default config and a legacy strictdoc.toml config have no
     # strictdoc_config.py file to write to.
     project_config = ProjectConfig.default_config()
@@ -332,7 +337,9 @@ def test_22_save_query_refuses_config_not_loaded_from_strictdoc_config_py():
         )
 
 
-def test_23_save_query_undoes_the_change_if_reload_does_not_see_it(tmp_path):
+def test_23_save_query_undoes_the_change_if_reload_does_not_see_it(
+    tmp_path: Path,
+) -> None:
     source = """\
 from strictdoc.api import ProjectConfig, SavedQuery
 

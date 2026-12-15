@@ -4,7 +4,7 @@
 
 import urllib
 from dataclasses import dataclass
-from typing import List, Optional, Set
+from typing import TYPE_CHECKING, List, Optional, Set
 
 from markupsafe import Markup
 
@@ -20,11 +20,13 @@ from strictdoc.features.diff_and_changelog.project_diff_analyzer import (
     ChangeStats,
     ProjectTreeDiffStats,
 )
-from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.document_grammar import DocumentGrammar
 from strictdoc.helpers.cast import assert_cast
 from strictdoc.html.html_templates import JinjaEnvironment
 from strictdoc.html.renderers.link_renderer import LinkRenderer
+
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc.models.document import SDocDocument
 
 
 @dataclass
@@ -48,7 +50,7 @@ class DiffScreenResultsViewObject:
         tab: str,
         left_revision_tags: Optional[List[str]] = None,
         right_revision_tags: Optional[List[str]] = None,
-    ):
+    ) -> None:
         self.project_config: ProjectConfig = project_config
         self.change_container: ChangeContainer = change_container
         self.document_tree_lhs: DocumentTree = document_tree_lhs
@@ -99,10 +101,12 @@ class DiffScreenResultsViewObject:
         )
 
     def render_url(self, url: str) -> Markup:
-        return Markup(self.link_renderer.render_url(url))
+        # LinkRenderer.render_url() escapes the URL.
+        return Markup(self.link_renderer.render_url(url))  # noqa: S704
 
     def render_static_url(self, url: str) -> Markup:
-        return Markup(self.link_renderer.render_static_url(url))
+        # The static file names come from the templates and the project config.
+        return Markup(self.link_renderer.render_static_url(url))  # noqa: S704
 
     def render_static_url_with_prefix(self, url: str) -> str:
         return self.link_renderer.render_static_url_with_prefix(url)

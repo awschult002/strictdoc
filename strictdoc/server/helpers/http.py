@@ -1,6 +1,6 @@
 import hashlib
-import os
 import stat
+from pathlib import Path
 
 from starlette.requests import Request
 
@@ -16,15 +16,15 @@ def get_etag(file_path: str) -> str:
     NOTE: The Starlette's version is async and uses anyio.
     """
 
-    stat_result = os.stat(file_path)
+    stat_result = Path(file_path).stat()
     mode = stat_result.st_mode
     if not stat.S_ISREG(mode):
-        raise RuntimeError(f"File at path {file_path} is not a file.")
+        msg = f"File at path {file_path} is not a file."
+        raise RuntimeError(msg)
 
     # Calculate the etag based on file size and last modification time.
     etag_base = str(stat_result.st_mtime) + "-" + str(stat_result.st_size)
-    etag = hashlib.md5(etag_base.encode()).hexdigest()
-    return etag
+    return hashlib.md5(etag_base.encode(), usedforsecurity=False).hexdigest()
 
 
 def request_is_for_non_modified_file(

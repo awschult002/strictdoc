@@ -2,6 +2,8 @@
 @relation(SDOC-SRS-55, scope=file)
 """
 
+from typing import Any
+
 from strictdoc.core.document_tree import DocumentTree
 from strictdoc.core.project_config import ProjectConfig
 from strictdoc.core.traceability_index_builder import TraceabilityIndexBuilder
@@ -22,7 +24,7 @@ from strictdoc.helpers.mid import MID
 from tests.unit.helpers.document_builder import DocumentBuilder
 
 
-def _build(file_entry_kwargs=None):
+def _build(file_entry_kwargs: Any = None) -> Any:
     document_builder = DocumentBuilder()
     requirement = document_builder.add_requirement("REQ-001")
     if file_entry_kwargs is not None:
@@ -51,7 +53,7 @@ def _build(file_entry_kwargs=None):
     return document, requirement, traceability_index
 
 
-def _save(requirement, form_object, traceability_index):
+def _save(requirement: Any, form_object: Any, traceability_index: Any) -> Any:
     return CreateOrUpdateNodeCommand(
         form_object=form_object,
         node_info=UpdateNodeInfo(requirement),
@@ -60,7 +62,7 @@ def _save(requirement, form_object, traceability_index):
     ).perform()
 
 
-def test_01_saving_node_preserves_file_relation_attributes():
+def test_01_saving_node_preserves_file_relation_attributes() -> None:
     document, requirement, traceability_index = _build(
         {"g_file_path": "src/file.c", "g_line_range": "2, 5"}
     )
@@ -83,7 +85,7 @@ def test_01_saving_node_preserves_file_relation_attributes():
     assert result.file_relations_changed is False
 
 
-def test_02_saving_node_preserves_file_relation_function():
+def test_02_saving_node_preserves_file_relation_function() -> None:
     document, requirement, traceability_index = _build(
         {"g_file_path": "src/file.c", "g_line_range": None, "function": "foo"}
     )
@@ -99,7 +101,7 @@ def test_02_saving_node_preserves_file_relation_function():
     assert file_entry.g_line_range is None
 
 
-def test_03_create_update_and_remove_file_relation():
+def test_03_create_update_and_remove_file_relation() -> None:
     document, requirement, traceability_index = _build()
 
     form_object = RequirementFormObject.create_from_requirement(

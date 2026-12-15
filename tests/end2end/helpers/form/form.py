@@ -86,7 +86,7 @@ class Form:  # pylint: disable=invalid-name
     def do_open_tab(self, tab_name: str = "") -> None:
         assert isinstance(tab_name, str)
         self.test_case.click_xpath(f"//*[@data-testid='form-tab-{tab_name}']")
-        # should have the attribute
+        # Should have the attribute.
         self.test_case.assert_attribute(
             f"//*[@data-testid='form-tab-{tab_name}']",
             "active",
@@ -96,7 +96,7 @@ class Form:  # pylint: disable=invalid-name
 
     def assert_tab_is_open(self, tab_name: str = "") -> None:
         assert isinstance(tab_name, str)
-        # should have the attribute
+        # Should have the attribute.
         self.test_case.assert_attribute(
             f"//*[@data-testid='form-tab-{tab_name}']",
             "active",
@@ -182,10 +182,11 @@ class Form:  # pylint: disable=invalid-name
             if element.text == field_value:
                 break
         else:
-            raise AssertionError(
+            msg = (
                 f"The text field could not be filled with the value: "
                 f"'{field_value}'."
             )
+            raise AssertionError(msg)
 
     def do_use_first_autocomplete_result(
         self, test_id: str, field_value: str
@@ -364,6 +365,8 @@ class Form:  # pylint: disable=invalid-name
         self, mid: MID, test_id: str, field_value: str
     ) -> None:
         """
+        Select an option that is not the first option.
+
         field_value is the value of an option that is not the first option.
         That option becomes the active option, so Enter selects it.
         """
@@ -390,7 +393,7 @@ class Form:  # pylint: disable=invalid-name
 
     def do_clear_field(self, field_name: str, field_order: int = 1) -> None:
         assert isinstance(field_name, str)
-        # HACK: The only way the field is actually cleared.
+        # Workaround: The only way the field is actually cleared.
         self.test_case.type(
             f"(//*[@data-testid='form-field-{field_name}'])[{field_order}]",
             "1",

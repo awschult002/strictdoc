@@ -10,7 +10,7 @@ from strictdoc.formats.sdoc.error_handling import StrictDocSemanticError
 from strictdoc.formats.sdoc.models.node import SDocNode
 
 
-def test_001_markdown_grammar_reader_parses_default_model():
+def test_001_markdown_grammar_reader_parses_default_model() -> None:
     input_markdown = """\
 # StrictDoc Markdown Grammar
 
@@ -48,7 +48,9 @@ def test_001_markdown_grammar_reader_parses_default_model():
     assert requirement.relations[1].relation_role == "Implements"
 
 
-def test_002_markdown_grammar_writer_roundtrips_default_markdown_grammar():
+def test_002_markdown_grammar_writer_roundtrips_default_markdown_grammar() -> (
+    None
+):
     input_markdown = """\
 # StrictDoc Markdown Grammar
 
@@ -84,7 +86,9 @@ def test_002_markdown_grammar_writer_roundtrips_default_markdown_grammar():
     )
 
 
-def test_002b_markdown_grammar_writer_roundtrips_composite_true_and_false():
+def test_002b_markdown_grammar_writer_roundtrips_composite_true_and_false() -> (
+    None
+):
     input_markdown = """\
 # StrictDoc Markdown Grammar
 
@@ -126,7 +130,7 @@ def test_002b_markdown_grammar_writer_roundtrips_composite_true_and_false():
     assert text_element_roundtrip.property_is_composite is False
 
 
-def test_003_markdown_document_grammar_metadata_sets_import_from_file():
+def test_003_markdown_document_grammar_metadata_sets_import_from_file() -> None:
     input_markdown = """\
 # Document example
 
@@ -147,8 +151,12 @@ def test_003_markdown_document_grammar_metadata_sets_import_from_file():
     assert "**Grammar**: requirements.gra.md" in output_markdown
 
 
-def test_004_markdown_grammar_custom_grammar_relaxes_uid_and_statement_requirement():
+def test_004_markdown_grammar_custom_grammar_relaxes_uid_and_statement_requirement() -> (
+    None
+):
     """
+    Check that a custom grammar relaxes the UID, MID and STATEMENT checks.
+
     When a document declares a Grammar import, _parse_markdown_node must accept
     heading nodes that lack UID/MID and STATEMENT, because those constraints
     belong to the default grammar only.  Field validation is deferred to the
@@ -179,7 +187,9 @@ def test_004_markdown_grammar_custom_grammar_relaxes_uid_and_statement_requireme
     assert "Name" in field_names
 
 
-def test_005_markdown_grammar_writer_uses_field_key_not_human_title_for_custom_grammar():
+def test_005_markdown_grammar_writer_uses_field_key_not_human_title_for_custom_grammar() -> (
+    None
+):
     """
     Regression test for https://github.com/strictdoc-project/strictdoc/issues/2918.
 
@@ -238,7 +248,7 @@ def test_005_markdown_grammar_writer_uses_field_key_not_human_title_for_custom_g
     assert "Example Human Title" not in output_markdown
 
 
-def test_006_markdown_grammar_reader_rejects_unknown_field_type():
+def test_006_markdown_grammar_reader_rejects_unknown_field_type() -> None:
     input_markdown = """\
 # StrictDoc Markdown Grammar
 
@@ -255,8 +265,12 @@ def test_006_markdown_grammar_reader_rejects_unknown_field_type():
     assert "unknown field Type" in exc_info.value.title
 
 
-def test_007_markdown_writer_auto_writes_mid_when_grammar_has_mid_field():
+def test_007_markdown_writer_auto_writes_mid_when_grammar_has_mid_field() -> (
+    None
+):
     """
+    Check that the writer writes the MID when the grammar declares it.
+
     When a document's grammar declares a MID field and a node doesn't have
     MID set in the file, the Markdown writer must auto-write the
     reserved_mid value so that the MID becomes permanent on the next read.
@@ -310,8 +324,12 @@ def test_007_markdown_writer_auto_writes_mid_when_grammar_has_mid_field():
     assert "**UID**: REQ-1" in output_markdown
 
 
-def test_008_markdown_writer_preserves_existing_mid_when_grammar_has_mid_field():
+def test_008_markdown_writer_preserves_existing_mid_when_grammar_has_mid_field() -> (
+    None
+):
     """
+    Check that the writer keeps an existing MID.
+
     When a document's grammar declares MID and a node already has a MID
     value in the document, the writer must preserve the existing MID value
     (no duplicate MID field).
@@ -367,8 +385,10 @@ def test_008_markdown_writer_preserves_existing_mid_when_grammar_has_mid_field()
     assert "**UID**: REQ-1" in output_markdown
 
 
-def test_009_markdown_writer_no_mid_when_grammar_has_no_mid_field():
+def test_009_markdown_writer_no_mid_when_grammar_has_no_mid_field() -> None:
     """
+    Check that the writer writes no MID when the grammar has no MID field.
+
     When the grammar does not declare a MID field, the writer must not
     inject any MID field into the output even though nodes carry a
     reserved_mid internally.
@@ -414,8 +434,12 @@ def test_009_markdown_writer_no_mid_when_grammar_has_no_mid_field():
     assert "**UID**: REQ-1" in output_markdown
 
 
-def test_010_markdown_writer_injects_mid_into_section_nodes_when_grammar_declares_mid():
+def test_010_markdown_writer_injects_mid_into_section_nodes_when_grammar_declares_mid() -> (
+    None
+):
     """
+    Check that the writer writes the MID of SECTION nodes.
+
     When a grammar declares a MID field for the SECTION element, the writer
     auto-injects MID into SECTION nodes that do not already carry one, and
     also emits Type: SECTION as the first meta field so the reader does not
@@ -516,7 +540,9 @@ def test_010_markdown_writer_injects_mid_into_section_nodes_when_grammar_declare
     )
 
 
-def test_011_markdown_grammar_reader_and_writer_roundtrip_reverse_role():
+def test_011_markdown_grammar_reader_and_writer_roundtrip_reverse_role() -> (
+    None
+):
     grammar_markdown = """\
 # StrictDoc Markdown Grammar
 
@@ -552,8 +578,10 @@ def test_011_markdown_grammar_reader_and_writer_roundtrip_reverse_role():
     assert roundtrip_relation.reverse_relation_role == "Refined by"
 
 
-def test_012_markdown_grammar_field_declared_in_camel_case():
+def test_012_markdown_grammar_field_declared_in_camel_case() -> None:
     """
+    Check a custom field that the grammar declares in Camel-Case.
+
     A custom grammar is free to declare an arbitrary (non-reserved) field
     name in ALL_CAPS, Camel-Case, or Camel Case. SDMarkdownReader no longer
     normalizes parsed field names, so a document must write such a field
@@ -602,8 +630,10 @@ def test_012_markdown_grammar_field_declared_in_camel_case():
     assert "**Name**: Some name text." in output_markdown
 
 
-def test_013_markdown_grammar_reserved_field_declared_in_title_case():
+def test_013_markdown_grammar_reserved_field_declared_in_title_case() -> None:
     """
+    Check a reserved field that the grammar declares in another casing.
+
     The 8 reserved field roles (Title, Statement, Rationale, Comment, Level,
     Status, Tags, Prefix) back shared SDocNode accessors (reserved_title,
     reserved_statement, rationale, etc.) that hardcode the exact ALL_CAPS

@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 import pytest
 
@@ -50,7 +51,9 @@ def test_resolve_uploaded_asset_subfolder(
         "_static/fonts/../base.css",
     ],
 )
-def test_resolve_path_in_output_root_inside_output_root(tmp_path, url_path):
+def test_resolve_path_in_output_root_inside_output_root(
+    tmp_path: Path, url_path: str
+) -> None:
     output_root = tmp_path / "html"
 
     assert resolve_path_in_output_root(
@@ -67,13 +70,15 @@ def test_resolve_path_in_output_root_inside_output_root(tmp_path, url_path):
         "../secret.html",
     ],
 )
-def test_resolve_path_in_output_root_outside_output_root(tmp_path, url_path):
+def test_resolve_path_in_output_root_outside_output_root(
+    tmp_path: Path, url_path: str
+) -> None:
     output_root = tmp_path / "html"
 
     assert resolve_path_in_output_root(str(output_root), url_path) is None
 
 
-def test_resolve_path_in_output_root_absolute_path(tmp_path):
+def test_resolve_path_in_output_root_absolute_path(tmp_path: Path) -> None:
     output_root = tmp_path / "html"
     secret_file = tmp_path / "secret.txt"
 

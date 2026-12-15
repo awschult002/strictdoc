@@ -2,19 +2,23 @@
 @relation(SDOC-SRS-55, scope=file)
 """
 
+from typing import TYPE_CHECKING
+
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.end2end_test_setup import End2EndTestSetup
-from tests.end2end.helpers.screens.document.form_edit_requirement import (
-    Form_EditRequirement,
-)
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.document.form_edit_requirement import (
+        Form_EditRequirement,
+    )
+
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(
@@ -45,15 +49,15 @@ class Test(E2ECase):
 
             form_edit_requirement.do_form_submit_and_catch_error(
                 "Not supported yet: "
-                "Renaming a requirement UID when the requirement has parent "
-                "requirement relations. For now, manually delete the relations,"
-                " rename the UID, recreate the relations."
+                "Renaming a node UID when the node has parent or child "
+                "relations. For now, manually delete the relations, "
+                "rename the UID, recreate the relations."
             )
             form_edit_requirement.do_form_submit_and_catch_error(
                 "Not supported yet: "
-                "Renaming a requirement UID when the requirement has child "
-                "requirement relations. For now, manually delete the relations,"
-                " rename the UID, recreate the relations."
+                "Renaming a node UID when the node has child relations. "
+                "For now, manually delete the relations, rename the UID, "
+                "recreate the relations."
             )
             form_edit_requirement.do_form_submit_and_catch_error(
                 "Node's STATEMENT must not be empty. "

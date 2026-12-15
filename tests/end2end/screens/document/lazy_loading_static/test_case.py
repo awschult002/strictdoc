@@ -1,13 +1,16 @@
 import os
+from typing import TYPE_CHECKING
 
 from selenium.webdriver.common.by import By
 
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.exporter import SDocTestHTMLExporter
-from tests.end2end.helpers.components.toc import TOC
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
+
+if TYPE_CHECKING:
+    from tests.end2end.helpers.components.toc import TOC
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
@@ -28,7 +31,7 @@ LAST_TOC_LINK_XPATH = "(//turbo-frame[@id='frame-toc']//a[@anchor])[last()]"
 
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         with SDocTestHTMLExporter(
             input_path=path_to_this_test_file_folder
         ) as exporter:

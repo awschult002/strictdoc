@@ -19,6 +19,7 @@ renders them on request.
 """
 
 import os
+from pathlib import Path
 from typing import TYPE_CHECKING, Dict, List, Mapping, Optional, Sequence
 
 import orjson
@@ -50,8 +51,10 @@ def relation_previews_file_name(document: SDocDocument) -> str:
 
 def document_url_for_relation_previews(previews_url: str) -> Optional[str]:
     """
-    Map "folder/doc.sdoc-relation-previews.js" to "folder/doc.sdoc.html", the URL of
-    the document the previews belong to.
+    Map a relation previews file URL to the URL of its document.
+
+    For example, "folder/doc.sdoc-relation-previews.js" maps to
+    "folder/doc.sdoc.html".
     """
     if not previews_url.endswith(RELATION_PREVIEWS_SUFFIX):
         return None
@@ -62,8 +65,9 @@ def collect_relation_previews(
     view_object: DocumentScreenViewObject,
 ) -> Dict[str, Markup]:
     """
-    Rendered STATEMENT per node anchor, for the nodes of this document that a
-    relation link on another page can point to.
+    Render the STATEMENT per node anchor for the nodes of this document.
+
+    It covers the nodes that a relation link on another page can point to.
 
     A node whose related nodes are all on this same page is left out: the
     browser reads it from the page. In a chunked document, any node may sit
@@ -106,11 +110,12 @@ def collect_source_relation_previews(
     trace_info: "SourceFileTraceabilityInfo",
 ) -> Dict[str, List[str]]:
     """
-    Highlighted lines per first line number of each range in a source file,
-    up to the range end and at most SOURCE_PREVIEW_MAX_LINES of them. Ranges
-    that start on the same line share the entry of the longest one. The
-    browser cuts the list at the end of the hovered range and marks a longer
-    range as truncated.
+    Return the highlighted lines per first line number of each source range.
+
+    The lines go up to the range end, at most SOURCE_PREVIEW_MAX_LINES of them.
+    Ranges that start on the same line share the entry of the longest one.
+    The browser cuts the list at the end of the hovered range and marks a
+    longer range as truncated.
     """
     previews: Dict[str, List[str]] = {}
     for marker_ in trace_info.markers:
@@ -162,5 +167,5 @@ def export_relation_previews(view_object: DocumentScreenViewObject) -> None:
         document.meta.output_document_dir_full_path,
         relation_previews_file_name(document),
     )
-    with open(output_file, "wb") as file:
+    with Path(output_file).open("wb") as file:
         file.write(render_relation_previews_js(previews))

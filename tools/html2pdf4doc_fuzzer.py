@@ -4,9 +4,9 @@
 
 import argparse
 import datetime
-import os.path
 import random
 import shutil
+from pathlib import Path
 from subprocess import CalledProcessError, CompletedProcess, TimeoutExpired, run
 from typing import List
 
@@ -16,36 +16,37 @@ from lxml import etree, html
 from strictdoc.helpers.timing import measure_performance
 
 
-def mutate_and_print(path_to_input_file) -> bool:
-    assert os.path.isfile(path_to_input_file), path_to_input_file
+def mutate_and_print(path_to_input_file: str) -> bool:
+    assert Path(path_to_input_file).is_file(), path_to_input_file
 
-    text = open(path_to_input_file, encoding="utf-8").read()
+    text = Path(path_to_input_file).read_text(encoding="utf-8")
 
-    # Parse HTML into DOM
+    # Parse HTML into DOM.
     tree = html.fromstring(text)
 
-    # Pick a random element
+    # Pick a random element.
     elems = tree.xpath("//p | //td")
     if elems:
         for _ in range(10):
-            node = random.choice(elems)
+            # The fuzzer needs random test input, not secure random values.
+            node = random.choice(elems)  # noqa: S311
 
             print("Mutating node:", node.tag)  # noqa: T201
 
-            n_sentences = random.randint(1, 100)
+            n_sentences = random.randint(1, 100)  # noqa: S311
 
             fake = Faker()
             extra_text = fake.text(max_nb_chars=10 * n_sentences)
 
             node.text = extra_text
 
-    # Serialize back to HTML
+    # Serialize back to HTML.
     mutated_html = etree.tostring(tree, pretty_print=False, method="html", encoding="unicode")
 
     # Save next to input file
     out_file = path_to_input_file + ".mut.html"
     out_file_pdf = path_to_input_file + ".mut.html.pdf"
-    with open(out_file, "w", encoding="utf-8") as f:
+    with Path(out_file).open("w", encoding="utf-8") as f:
         f.write(mutated_html)
 
     print("Wrote mutated file:", out_file)  # noqa: T201
@@ -70,7 +71,7 @@ def mutate_and_print(path_to_input_file) -> bool:
                 check=True,
             )
         except CalledProcessError:
-            timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+            timestamp = datetime.datetime.now().astimezone().strftime("%Y%m%d_%H%M%S")
             error_file = f"{out_file}.{timestamp}.html"
             shutil.copy(out_file, error_file)
             print(f"Saved failed mutated HTML as: {error_file}")  # noqa: T201
@@ -79,7 +80,7 @@ def mutate_and_print(path_to_input_file) -> bool:
             raise TimeoutError from None
     return True
 
-def main():
+def main() -> None:
     parser = argparse.ArgumentParser()
 
     parser.add_argument("input_file", type=str, help="TODO")
@@ -89,7 +90,7 @@ def main():
 
     success_count, failure_count = 0, 0
     for i in range(1, 100):
-        print(f"--- Printing cycle #{i} — So far: 🟢{success_count} / 🔴{failure_count} ---")  # noqa: T201
+        print(f"--- Printing cycle #{i} - So far: 🟢{success_count} / 🔴{failure_count} ---")  # noqa: T201
         success = mutate_and_print(path_to_input_file)
         if success:
             success_count += 1

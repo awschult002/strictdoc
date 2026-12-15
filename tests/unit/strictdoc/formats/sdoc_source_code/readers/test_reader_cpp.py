@@ -2,10 +2,8 @@
 @relation(SDOC-SRS-146, scope=file)
 """
 
-from strictdoc.formats.sdoc_source_code.models.language import LanguageItem
-from strictdoc.formats.sdoc_source_code.models.language_item_marker import (
-    LanguageItemMarker,
-)
+from typing import TYPE_CHECKING
+
 from strictdoc.formats.sdoc_source_code.models.source_file_info import (
     SourceFileTraceabilityInfo,
 )
@@ -13,8 +11,14 @@ from strictdoc.formats.sdoc_source_code.reader_c import (
     SourceFileTraceabilityReader_C,
 )
 
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc_source_code.models.language import LanguageItem
+    from strictdoc.formats.sdoc_source_code.models.language_item_marker import (
+        LanguageItemMarker,
+    )
 
-def test_01_class_function_declaration():
+
+def test_01_class_function_declaration() -> None:
     input_string = b"""\
 class Foo
 {
@@ -45,7 +49,7 @@ class Foo
     assert marker.ng_range_line_end == 7
 
 
-def test_02_nested_class_function_declaration():
+def test_02_nested_class_function_declaration() -> None:
     input_string = b"""\
 class Foo {
 class Bar {
@@ -77,7 +81,7 @@ class Bar {
     assert marker.ng_range_line_end == 7
 
 
-def test_11_class_function_definition():
+def test_11_class_function_definition() -> None:
     input_string = b"""\
 /**
  * @relation(REQ-1, scope=function)
@@ -106,7 +110,7 @@ bool Foo::Bar::CanSend(const CanFrame &frame) {
     assert marker.ng_range_line_end == 6
 
 
-def test_12_class_function_declaration_returning_reference():
+def test_12_class_function_declaration_returning_reference() -> None:
     input_string = b"""\
 class TrkVertex
 {
@@ -140,7 +144,7 @@ class TrkVertex
     assert marker.ng_range_line_end == 10
 
 
-def test_20_constructor_and_destructor_declarations():
+def test_20_constructor_and_destructor_declarations() -> None:
     input_string = b"""\
 class TrkVertex
 {
@@ -201,7 +205,7 @@ class TrkVertex
     assert marker_3.ng_range_line_end == 17
 
 
-def test_21_constructor_and_destructor_definitions():
+def test_21_constructor_and_destructor_definitions() -> None:
     input_string = b"""\
 class TrkVertex
 {
@@ -262,7 +266,7 @@ class TrkVertex
     assert marker_3.ng_range_line_end == 17
 
 
-def test_22_definition_with_reference():
+def test_22_definition_with_reference() -> None:
     """
     The function returning reference is mostly tested here.
 
@@ -317,7 +321,7 @@ Foo& Foo::operator+(const Foo& c) { return *this; }
     assert marker_1.ng_range_line_end == 12
 
 
-def test_30_google_benchmark_f_macro_definition():
+def test_30_google_benchmark_f_macro_definition() -> None:
     """
     Ensure that Google Benchmark fixture macros parse without crashing.
 
@@ -357,7 +361,7 @@ BENCHMARK_F(TestBench, initMatrix)(benchmark::State& st) {
     assert function.line_end == 9
 
 
-def test_31_google_benchmark_define_f_macro_definition():
+def test_31_google_benchmark_define_f_macro_definition() -> None:
     """
     Ensure that Google Benchmark fixture definition macros parse without crashing.
 

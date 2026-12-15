@@ -1,16 +1,19 @@
 import os
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from strictdoc.core.document_iterator import SDocDocumentIterator
 from strictdoc.core.project_config import ProjectConfig
 from strictdoc.core.traceability_index import TraceabilityIndex
-from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.node import SDocNode
 from strictdoc.html.renderers.link_renderer import LinkRenderer
 
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc.models.document import SDocDocument
+
 
 class DoxygenGenerator:
-    def __init__(self, project_config: ProjectConfig):
+    def __init__(self, project_config: ProjectConfig) -> None:
         self.project_config: ProjectConfig = project_config
 
     def export(
@@ -57,5 +60,5 @@ class DoxygenGenerator:
 {template_all_nodes.rstrip()}
 </tagfile>
 """
-        with open(output_path, "w", encoding="utf8") as file:
+        with Path(output_path).open("w", encoding="utf8") as file:
             file.write(template_xml)

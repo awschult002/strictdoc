@@ -1,12 +1,11 @@
 import os
 from copy import deepcopy
 from pathlib import Path
-from typing import List, Optional, Type
+from typing import TYPE_CHECKING, List, Optional, Type
 
 from strictdoc.core.document_tree import DocumentTree
 from strictdoc.core.document_tree_iterator import DocumentTreeIterator
 from strictdoc.core.project_config import ProjectConfig
-from strictdoc.core.traceability_index import TraceabilityIndex
 from strictdoc.core.traceability_index_builder import TraceabilityIndexBuilder
 from strictdoc.features.diff_and_changelog.change_container import (
     ChangeContainer,
@@ -24,6 +23,9 @@ from strictdoc.helpers.cast import assert_cast
 from strictdoc.helpers.exception import StrictDocException
 from strictdoc.helpers.parallelizer import NullParallelizer
 from strictdoc.html.html_templates import HTMLTemplates
+
+if TYPE_CHECKING:
+    from strictdoc.core.traceability_index import TraceabilityIndex
 
 
 class ChangeGenerator:
@@ -107,7 +109,9 @@ class ChangeGenerator:
         path_to_output_file = os.path.join(
             project_config.export_output_html_root, "diff.html"
         )
-        with open(path_to_output_file, "w", encoding="utf8") as output_file:
+        with Path(path_to_output_file).open(
+            "w", encoding="utf8"
+        ) as output_file:
             output_file.write(output)
 
         # Diff summary generator...
@@ -134,7 +138,9 @@ class ChangeGenerator:
         path_to_output_file = os.path.join(
             project_config.export_output_html_root, "changelog.html"
         )
-        with open(path_to_output_file, "w", encoding="utf8") as output_file:
+        with Path(path_to_output_file).open(
+            "w", encoding="utf8"
+        ) as output_file:
             output_file.write(output)
 
     @staticmethod
@@ -207,7 +213,8 @@ class ChangeGenerator:
             or right_revision is None
             or len(right_revision) == 0
         ):
-            raise StrictDocException("Valid Git revisions must be provided.")
+            msg = "Valid Git revisions must be provided."
+            raise StrictDocException(msg)
 
         git_client = GitClient(".")
         try:
@@ -216,10 +223,11 @@ class ChangeGenerator:
                     left_revision
                 )
             else:
-                raise StrictDocException(
+                msg = (
                     "Left revision argument 'HEAD+' is not supported. "
                     "'HEAD+' can only be used as a right revision argument."
                 )
+                raise StrictDocException(msg)
 
             if right_revision == "HEAD+":
                 right_revision_resolved = "HEAD+"

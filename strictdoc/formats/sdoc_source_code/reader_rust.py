@@ -195,7 +195,9 @@ TS_QUERY = """
 
 
 class RustTsQuery(IntEnum):
-    """Give the queries from TS_QUERY a friendly name."""
+    """
+    Give the queries from TS_QUERY a friendly name.
+    """
 
     OUTER_DOC_COMMENT = 0
     INNER_DOC_COMMENT = 1
@@ -207,6 +209,8 @@ class RustTsQuery(IntEnum):
 @lru_cache(maxsize=None)
 def rust_crate_root_and_name(directory: str) -> Optional[tuple[str, str]]:
     """
+    Return the crate root and the package name of a directory.
+
     ``(crate_root, package_name)`` of the nearest ``Cargo.toml`` with a
     ``[package]`` at or above ``directory``, or ``None`` if there is none.
     ``lru_cache`` memoizes the result per directory, so the many files of one
@@ -230,10 +234,11 @@ def rust_crate_root_and_name(directory: str) -> Optional[tuple[str, str]]:
 
 def rust_module_segments_within_crate(rel_parts: tuple[str, ...]) -> list[str]:
     """
-    Module path of a source file *within its crate*, from the file's path
-    relative to the crate root split into ``rel_parts``. Applies Rust's
-    file<->module convention (the reader sees one file, so it cannot follow
-    ``mod`` declarations)::
+    Return the module path of a source file *within its crate*.
+
+    The module path comes from the file's path relative to the crate root
+    split into ``rel_parts``. Apply Rust's file<->module convention (the
+    reader sees one file, so it cannot follow ``mod`` declarations)::
 
         src/lib.rs | src/main.rs   -> []                 (the crate root)
         src/model.rs               -> ["model"]
@@ -267,6 +272,8 @@ def rust_module_segments_within_crate(rel_parts: tuple[str, ...]) -> list[str]:
 
 def rust_canonical_crate_segments(full_path: Optional[str]) -> list[str]:
     """
+    Return the canonical-path prefix of the items in a Rust file.
+
     Canonical-path prefix shared by every item in a Rust file: the crate name
     (the ``[package]`` of the nearest ``Cargo.toml``, or the file stem when
     there is none) followed by the file's module path within the crate.
@@ -288,6 +295,7 @@ def rust_canonical_crate_segments(full_path: Optional[str]) -> list[str]:
 def comments_text_from_comment_nodes(comments: list[Node]) -> str:
     """
     Join multiple comment nodes into one multi-line string.
+
     @relation(SDOC-LLR-175, scope=function)
     """
     comment_text = assert_cast(comments[0].text, bytes).decode("utf-8")
@@ -303,6 +311,8 @@ def comments_text_from_comment_nodes(comments: list[Node]) -> str:
 
 def item_definition_line_begin(item: Node) -> int:
     """
+    Return the first line of the definition of an item.
+
     First 1-based line of ``item``'s definition, including the leading outer
     attributes (``#[test]``, ``#[cfg(...)]``) and doc/line comments above it,
     which tree-sitter models as siblings rather than part of the item node.
@@ -426,8 +436,7 @@ class SourceFileTraceabilityReader_Rust:
         """
         with file_open_read_bytes(file_path) as file:
             sdoc_content = file.read()
-            sdoc = self.read(sdoc_content, file_path=file_path)
-            return sdoc
+            return self.read(sdoc_content, file_path=file_path)
 
 
 class ParserRun:
@@ -437,7 +446,7 @@ class ParserRun:
         parse_context: ParseContext,
         traceability_info: SourceFileTraceabilityInfo,
         custom_tags: Optional[set[str]],
-    ):
+    ) -> None:
         rust_language = Language(ts_rust.language())
         self.parser = Parser(rust_language)  # type: ignore[call-arg, unused-ignore]
         self.TS_QUERY = Query(rust_language, TS_QUERY)
@@ -476,13 +485,13 @@ class ParserRun:
                     )
                 else:
                     if "doc.item_identifier" in captures:
-                        # doc comment on named item
+                        # Doc comment on named item.
                         assert len(captures["doc.item_identifier"]) == 1
                         identifier = assert_cast(
                             captures["doc.item_identifier"][0].text, bytes
                         ).decode()
                     else:
-                        # doc comment on anonymous item
+                        # Doc comment on anonymous item.
                         identifier = assert_cast(item.text, bytes).decode()
                     self._process_doc_comment(
                         doc_comment,
@@ -507,7 +516,10 @@ class ParserRun:
         self, comments: list[Node], module: Node
     ) -> None:
         """
-        Create marker, item and source nodes for file-level module from tree-sitter doc comment nodes.
+        Create marker, item and source nodes for the file-level module.
+
+        The nodes come from tree-sitter doc comment nodes.
+
         @relation(SDOC-LLR-164, SDOC-LLR-172, scope=function)
         """
         comment_text = comments_text_from_comment_nodes(comments)
@@ -543,7 +555,10 @@ class ParserRun:
         identifier_text: str,
     ) -> None:
         """
-        Create markers, items and source nodes from tree-sitter doc comment nodes.
+        Create markers, items and source nodes from doc comment nodes.
+
+        The doc comment nodes come from tree-sitter.
+
         @relation(SDOC-LLR-164, SDOC-LLR-172, scope=function)
         """
         assert len(comments) >= 1
@@ -577,7 +592,7 @@ class ParserRun:
                 ) is not None:
                     language_item_marker_.set_description(description)
 
-                # adds marker to context, and connects context requirements with marker
+                # Adds marker to context, and connects context requirements with marker.
                 language_item_marker_processor(
                     language_item_marker_, self.parse_context
                 )
@@ -600,7 +615,7 @@ class ParserRun:
             source_node.function = new_function_for_rust_item
         self.traceability_info.source_nodes.append(source_node)
         self.traceability_info.functions.append(new_function_for_rust_item)
-        # list is invariant, so list[LanguageItemMarker] is not a
+        # List is invariant, so list[LanguageItemMarker] is not a
         # list[RelationMarkerType] even though every element is one. The widen
         # is sound; cast it for the map, which holds the wider type.
         self.traceability_info.ng_map_names_to_markers[identifier_text] = cast(
@@ -610,6 +625,7 @@ class ParserRun:
     def _process_normal_comment(self, comments: list[Node]) -> None:
         """
         Create markers and items from tree-sitter normal comment nodes.
+
         @relation(SDOC-LLR-171, scope=function)
         """
         comment_text = comments_text_from_comment_nodes(comments)
@@ -677,6 +693,7 @@ class ParserRun:
     ) -> str:
         """
         Construct a canonical path in best-effort.
+
         @relation(SDOC-LLR-174, scope=function)
         """
         cursor: Optional[Node] = parent_scope

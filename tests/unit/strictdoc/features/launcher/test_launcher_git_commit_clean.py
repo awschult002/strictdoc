@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip("tkinter")
 
-from strictdoc.features.launcher import git_action  # noqa: E402
+from strictdoc.features.launcher import git_action
 
 
 class _FakeLauncher:

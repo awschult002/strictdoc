@@ -68,7 +68,8 @@ def create_project_template(
         return create_hello_world_project_template(output_path, project_title)
     if template_name == PROJECT_TEMPLATE_EMPTY:
         return create_empty_project_template(output_path, project_title)
-    raise ValueError(f"Unknown project template: {template_name}")
+    msg = f"Unknown project template: {template_name}"
+    raise ValueError(msg)
 
 
 def create_hello_world_project_template(

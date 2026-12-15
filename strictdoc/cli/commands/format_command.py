@@ -1,15 +1,19 @@
 import argparse
 import sys
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from strictdoc.cli.base_command import BaseCLICommand
 from strictdoc.cli.commands._shared import add_config_argument
 from strictdoc.cli.commands.format_config import FormatCLICommandConfig
 from strictdoc.core.project_config import ProjectConfig, ProjectConfigLoader
-from strictdoc.core.traceability_index import TraceabilityIndex
 from strictdoc.core.traceability_index_builder import TraceabilityIndexBuilder
 from strictdoc.formats.sdoc.errors.document_tree_error import DocumentTreeError
 from strictdoc.formats.sdoc.writer import SDWriter
 from strictdoc.helpers.parallelizer import Parallelizer
+
+if TYPE_CHECKING:
+    from strictdoc.core.traceability_index import TraceabilityIndex
 
 
 class FormatCLICommand(BaseCLICommand):
@@ -76,8 +80,8 @@ If `document_line_width` is not configured, the command does not wrap the text.
             filename = document.meta.document_filename
             if filename.endswith(".sdoc"):
                 document_content = sdoc_writer.write(document)
-                with open(
-                    document.meta.input_doc_full_path, "w", encoding="utf8"
+                with Path(document.meta.input_doc_full_path).open(
+                    "w", encoding="utf8"
                 ) as output_file:
                     output_file.write(document_content)
             elif filename.endswith(".md"):

@@ -6,6 +6,7 @@ import os
 import sys
 import time
 from functools import partial
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
 from strictdoc.core.asset_manager import AssetManager
@@ -44,17 +45,23 @@ def _build_extension_dispatch_table(
     entries: List[FormatDispatchEntry] = []
     for format_ in project_config.formats:
         if format_.supports_read():
-            for extension_ in format_.read_extensions():
-                entries.append((extension_, format_, False))
+            entries.extend(
+                (extension_, format_, False)
+                for extension_ in format_.read_extensions()
+            )
         if format_.supports_grammar():
-            for extension_ in format_.grammar_extensions():
-                entries.append((extension_, format_, True))
+            entries.extend(
+                (extension_, format_, True)
+                for extension_ in format_.grammar_extensions()
+            )
     entries.sort(key=lambda entry: len(entry[0]), reverse=True)
     return entries
 
 
 def get_document_extensions(project_config: ProjectConfig) -> List[str]:
     """
+    Return the extensions that the registered Formats read natively.
+
     All extensions natively read (as documents or grammars) by the
     project's registered Formats. Used both for DocumentFinder's own file
     discovery and, in strictdoc/server/document_watcher.py, so a filesystem
@@ -74,13 +81,14 @@ class DocumentFinder:
     ) -> Tuple[DocumentTree, AssetManager]:
         assert project_config.input_paths is not None
         for paths_to_files_or_doc in project_config.input_paths:
-            if not os.path.exists(paths_to_files_or_doc):
+            if not Path(paths_to_files_or_doc).exists():
                 sys.stdout.flush()
-                raise StrictDocException(
+                msg = (
                     "error: "
                     "Provided path is neither a single file or a folder: "
                     f"'{paths_to_files_or_doc}'"
                 )
+                raise StrictDocException(msg)
 
         with measure_performance("Completed finding SDoc and assets"):
             file_tree, asset_manager = DocumentFinder._build_file_tree(
@@ -99,7 +107,9 @@ class DocumentFinder:
         project_config: ProjectConfig,
     ) -> Tuple[File, str, Union[SDocDocument, DocumentGrammar], float]:
         """
-        Returns the read document/grammar together with the read's duration
+        Return the read document/grammar with the duration of the read.
+
+        Return the read document/grammar together with the read's duration
         instead of printing directly: the caller (running in the main
         process) reports progress for all documents through a single
         measure_performance_loop(), which a worker process can't safely
@@ -156,9 +166,11 @@ class DocumentFinder:
         Tuple[File, str, Union[SDocDocument, DocumentGrammar], float]
     ]:
         """
-        Return the document or grammar from the cache of its format, in the
-        same form as _process_worker_parse_document(). Return None if the
-        format has no up-to-date cache entry for the file, or no cache.
+        Return the document or grammar from the cache of its format.
+
+        The result has the same form as _process_worker_parse_document().
+        Return None if the format has no up-to-date cache entry for the file,
+        or no cache.
         """
         _, doc_file, file_tree_mount_folder = document_triple
         doc_full_path = doc_file.full_path
@@ -231,7 +243,7 @@ class DocumentFinder:
             ) -> None:
                 doc_file_ = result[0]
                 elapsed_time = result[3]
-                title = os.path.basename(doc_file_.full_path)
+                title = Path(doc_file_.full_path).name
                 with report_progress(title, elapsed_time=elapsed_time):
                     pass
 
@@ -368,7 +380,7 @@ class DocumentFinder:
         asset_manager = AssetManager()
 
         for path_to_doc_root_raw in project_config.input_paths:
-            if os.path.isfile(path_to_doc_root_raw):
+            if Path(path_to_doc_root_raw).is_file():
                 path_to_doc_root = path_to_doc_root_raw
                 if not os.path.isabs(path_to_doc_root):
                     path_to_doc_root = os.path.abspath(path_to_doc_root)
@@ -377,7 +389,7 @@ class DocumentFinder:
                 path_to_doc_root_base = os.path.dirname(parent_dir)
 
                 assets_dir: str = os.path.join(parent_dir, "_assets")
-                if os.path.isdir(assets_dir):
+                if Path(assets_dir).is_dir():
                     asset_manager.add_asset_dir(
                         full_path=assets_dir,
                         relative_path=SDocRelativePath(

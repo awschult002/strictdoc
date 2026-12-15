@@ -19,10 +19,10 @@ if not is_launcher_available():
 if sys.platform.startswith("linux") and len(os.environ.get("DISPLAY", "")) == 0:
     pytest.skip("no display (DISPLAY is not set)", allow_module_level=True)
 
-import tkinter as tk  # noqa: E402
+import tkinter as tk
 
-from strictdoc.features.launcher import start_dialog  # noqa: E402
-from strictdoc.features.launcher.start_dialog import (  # noqa: E402
+from strictdoc.features.launcher import start_dialog
+from strictdoc.features.launcher.start_dialog import (
     NewProjectDialog,
     StartDialog,
 )
@@ -54,7 +54,9 @@ def root() -> Iterator[tk.Tk]:
 
 @pytest.fixture
 def messages(monkeypatch: pytest.MonkeyPatch) -> List[str]:
-    """Record message boxes instead of showing them."""
+    """
+    Record message boxes instead of showing them.
+    """
     recorded_messages: List[str] = []
 
     def _record(title: str, message: str, **_kwargs: Any) -> bool:

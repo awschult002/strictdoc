@@ -1,6 +1,7 @@
 import argparse
 import os
 import sys
+from pathlib import Path
 from typing import List, Optional
 
 from strictdoc.cli.base_command import BaseCLICommand
@@ -32,6 +33,8 @@ EXPORT_FORMATS = [
 
 def _preparse_config_path() -> Optional[str]:
     """
+    Find the project config path in sys.argv before the real parse.
+
     Best-effort pre-parse of sys.argv to discover the project config path
     before the real argparse parse happens.
 
@@ -46,8 +49,8 @@ def _preparse_config_path() -> Optional[str]:
     try:
         export_index = next(
             i
-            for i, token in enumerate(sys.argv[1:], start=1)
-            if token == "export"
+            for i, arg_ in enumerate(sys.argv[1:], start=1)
+            if arg_ == "export"
         )
     except StopIteration:
         return None
@@ -65,7 +68,7 @@ def _preparse_config_path() -> Optional[str]:
         input_path = str(pre_args.input_paths[0])
         return (
             os.path.dirname(input_path)
-            if os.path.isfile(input_path)
+            if Path(input_path).is_file()
             else input_path
         )
     return None
@@ -85,7 +88,7 @@ def _get_allowed_format_handles() -> List[str]:
         project_config = ProjectConfigLoader.load_from_path_or_get_default(
             path_to_config=config_path
         )
-    except Exception:
+    except Exception:  # noqa: BLE001
         # A broken config surfaces properly later, when
         # ExportCLICommand.run() loads it for real.
         return allowed_handles
@@ -125,8 +128,7 @@ def _check_git_revisions(git_revisions: str) -> str:
 
 
 def _parse_fields(fields: str) -> List[str]:
-    fields_array = fields.split(",")
-    return fields_array
+    return fields.split(",")
 
 
 class ExportCLICommand(BaseCLICommand):

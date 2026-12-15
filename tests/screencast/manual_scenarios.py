@@ -1,4 +1,6 @@
 """
+Register the screencast scenarios for a manual preview.
+
 Registry of screencast scenarios that can be previewed manually in a real
 browser via `invoke screencast-server --focus=<scenario>` (see
 tests/screencast/run_server.py and README.md).
@@ -9,9 +11,9 @@ strictdoc_config.py):
 
 - `editable=False` (the default): a disposable copy, freshly rebuilt from
   source on every call. Anything done through the UI is discarded the
-  next time the server is (re)started — nothing you do here can affect
+  next time the server is (re)started, so nothing you do here can affect
   the shared fixture or a previous manual session.
-- `editable=True` (`--edit`): the scenario's real, persistent files —
+- `editable=True` (`--edit`): the scenario's real, persistent files:
   the checked-in shared fixture itself, or a generated project that's
   reused (not regenerated) across restarts. Changes made through the UI
   are real and stick around. Opt in deliberately, when curating fixture

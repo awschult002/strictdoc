@@ -6,9 +6,10 @@ import subprocess
 import sys
 import time
 import unicodedata
+from pathlib import Path
 
 STRICTDOC_ROOT = os.path.abspath(os.path.join(__file__, "../../.."))
-assert os.path.isdir(STRICTDOC_ROOT), STRICTDOC_ROOT
+assert Path(STRICTDOC_ROOT).is_dir(), STRICTDOC_ROOT
 sys.path.insert(0, STRICTDOC_ROOT)
 
 import psutil  # noqa: E402
@@ -65,6 +66,8 @@ def collect_pid_tree(pid: int) -> list[int]:
 
 def free_dev_port(port: int) -> None:
     """
+    Stop a previous run of this demo server on the port.
+
     If `port` is occupied by a previous run of this same demo server
     (matched by the fixture path in its command line), stop it. If it's
     occupied by anything else, raise instead of touching it.
@@ -84,7 +87,7 @@ def free_dev_port(port: int) -> None:
 
         kill_command = "kill " + " ".join(str(pid) for pid in pid_tree)
         force_kill_command = "kill -9 " + " ".join(str(pid) for pid in pid_tree)
-        raise OSError(
+        msg = (
             f"Port {port} is occupied by another process, not a previous "
             f"run of this demo server:\n{details}\n"
             "Stop it yourself if you want to reuse this port, e.g.:\n"
@@ -93,6 +96,7 @@ def free_dev_port(port: int) -> None:
             "process), force it:\n"
             f"  {force_kill_command}"
         )
+        raise OSError(msg)
 
     for pid in pids:
         print(  # noqa: T201
@@ -118,6 +122,8 @@ def free_dev_port(port: int) -> None:
 
 def _display_width(text: str) -> int:
     """
+    Return the terminal column width of `text`.
+
     Terminal column width of `text`: wide characters (most emoji, CJK)
     render as 2 columns despite `len()` counting them as 1, which throws
     off plain `.center()`/`.ljust()` for a fixed-width box.
@@ -140,9 +146,11 @@ def _ljust(text: str, width: int) -> str:
 
 def print_banner(*, scenario: str, mode_label: str, url: str) -> None:
     """
-    Same ASCII-box style as StrictDoc's own server startup banner
-    (strictdoc/server/app.py::print_welcome_message), so this reads as
-    part of the same product rather than a one-off print.
+    Print a banner in the style of the StrictDoc server startup banner.
+
+    Print a banner in the same ASCII-box style as StrictDoc's own server
+    startup banner (strictdoc/server/app.py::print_welcome_message), so this
+    reads as part of the same product rather than a one-off print.
     """
     width = 72
     border = "=" * width
@@ -184,7 +192,7 @@ def parse_args() -> argparse.Namespace:
             "Serve the scenario's real, persistent files (the shared "
             "fixture itself, or a generated project reused across "
             "restarts) instead of a disposable, freshly rebuilt copy. "
-            "Changes made through the UI are real and stick around — "
+            "Changes made through the UI are real and stick around; "
             "opt in only when that's the point."
         ),
     )

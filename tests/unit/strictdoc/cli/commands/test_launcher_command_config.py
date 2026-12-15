@@ -75,7 +75,9 @@ def test_config_requires_a_project_without_window() -> None:
         config.validate()
 
 
-def test_launcher_arguments_are_parsed(tmp_path: Path, monkeypatch) -> None:
+def test_launcher_arguments_are_parsed(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     monkeypatch.setattr(
         "strictdoc.cli.main.is_launcher_available", lambda: True
     )
@@ -103,7 +105,7 @@ def test_launcher_arguments_are_parsed(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_project_and_new_project_are_mutually_exclusive(
-    tmp_path: Path, monkeypatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
         "strictdoc.cli.main.is_launcher_available", lambda: True

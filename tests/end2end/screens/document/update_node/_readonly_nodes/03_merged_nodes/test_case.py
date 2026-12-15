@@ -1,22 +1,28 @@
+from typing import TYPE_CHECKING
+
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.end2end_test_setup import End2EndTestSetup
-from tests.end2end.helpers.screens.document.form_edit_requirement import (
-    Form_EditRequirement,
-)
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.document.form_edit_requirement import (
+        Form_EditRequirement,
+    )
+
 
 class Test(E2ECase):
     """
+    Verify the actions of a node that is partly generated from source code.
+
     E2E Test: Verifies that when a node is hybrid (exists in .sdoc but fields
     are populated from source code), destructive actions (Delete, Clone) are
     disabled, but constructive actions (Edit, Add Child) remain enabled.
     """
 
-    def test_merged_node_ui_actions(self):
+    def test_merged_node_ui_actions(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(

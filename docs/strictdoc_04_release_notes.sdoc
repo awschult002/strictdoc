@@ -50,11 +50,11 @@ releases:
 <<<
 
 [[SECTION]]
-MID: f4d253509e4c435bb61db9d2d119471a
+MID: c7699a9f9ae0450aa84306cc9d537c5a
 TITLE: Unreleased
 
 [TEXT]
-MID: 508f54adfc8945eba0e81519ae7af959
+MID: d04cf2acc2ec45f8a697eb3f3dd37b5c
 STATEMENT: >>>
 This release contains the following enhancements:
 
@@ -93,6 +93,53 @@ export with one of them. See [LINK: SECTION-UG-Saved-queries].
 5\) The Search screen has a "Save query" button. It saves the current query
 with a title to the ``queries`` list in ``strictdoc_config.py`` and keeps the
 rest of the file as it is.
+
+6\) The web server no longer creates a document outside of the project
+folder. The "Add document" form now rejects a document path with a ".." or
+"." segment, for example ``../outside.sdoc``. Before the fix, such a path
+passed the checks when the project configuration did not set
+``include_doc_paths`` or ``exclude_doc_paths``.
+
+7\) The web server removes the trailing spaces of multiline form fields in
+linear time. Before the fix, a field with a very long run of spaces could
+block the server for minutes.
+
+8\) The diff and changelog screens no longer fail to load their results frame
+when the Git revisions are invalid, for example when the left revision is
+``HEAD+`` or only one revision is given. The screen shows the error message,
+and the results frame stays empty. Before the fix, the server failed to
+render the results frame.
+
+9\) A link to a node in an RST or HTML field escapes the title of the node.
+Before the fix, a title with HTML characters, for example ``A <B> C``, broke
+the HTML of the link. Links in Markdown fields already escaped the title.
+<<<
+
+[[/SECTION]]
+
+[[SECTION]]
+MID: 418880f99d324ea2a7c2f9a1fd7fc55e
+TITLE: 0.33.1 (2026-12-11)
+
+[TEXT]
+MID: e5e8b08e3ebc43888f5cc8dfa3e7f997
+STATEMENT: >>>
+This release contains the following enhancements:
+
+1\) StrictDoc now uses html2pdf4doc 0.1.2, which contains the html2pdf4doc JS
+release 0.5.2. The HTML2PDF export gets the following fixes:
+
+- A table or grid that moves to the next page with its title no longer
+  overflows the page. Before the fix, Chrome printed the overflow on an extra
+  page, so the PDF had more pages than the page layout.
+- A TOC entry for a heading on page 1 gets the page number 1 instead of 0.
+- An image, a figure, or another block that html2pdf4doc cannot split moves to
+  the next page or shrinks into the space left on the page. The type of the
+  block decides which.
+- The footer of a split table no longer starts a page alone.
+- Rows that a ROWSPAN cell joins move to the next page together.
+
+Some documents can get different page breaks and a different page count.
 <<<
 
 [[/SECTION]]

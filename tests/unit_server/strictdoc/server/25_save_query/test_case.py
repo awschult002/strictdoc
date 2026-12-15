@@ -1,5 +1,6 @@
 import os
 import shutil
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -14,7 +15,7 @@ SYSTEM_QUERY = '(node.is_requirement and "System" in node["TITLE"])'
 
 
 @pytest.fixture
-def project_path(tmp_path) -> str:
+def project_path(tmp_path: Path) -> str:
     # The test writes to the config file, so it runs on a copy.
     for file_name_ in ("sample.sdoc", "strictdoc_config.py"):
         shutil.copy(
@@ -38,7 +39,9 @@ def create_client(project_path: str) -> TestClient:
     return TestClient(create_app(project_config=project_config))
 
 
-def test_01_save_button_is_shown_only_for_a_new_valid_query(project_path):
+def test_01_save_button_is_shown_only_for_a_new_valid_query(
+    project_path: Path,
+) -> None:
     client = create_client(project_path)
 
     response = client.get("/search")
@@ -60,7 +63,9 @@ def test_01_save_button_is_shown_only_for_a_new_valid_query(project_path):
     assert 'data-testid="save-query-form"' not in response.text
 
 
-def test_02_save_query_appends_to_config_and_updates_dropdown(project_path):
+def test_02_save_query_appends_to_config_and_updates_dropdown(
+    project_path: Path,
+) -> None:
     client = create_client(project_path)
 
     response = client.post(
@@ -79,8 +84,8 @@ def test_02_save_query_appends_to_config_and_updates_dropdown(project_path):
     assert ">System requirements</option>" in response.text
     assert 'data-testid="save-query-form"' not in response.text
 
-    with open(
-        os.path.join(project_path, "strictdoc_config.py"), encoding="utf8"
+    with Path(os.path.join(project_path, "strictdoc_config.py")).open(
+        encoding="utf8"
     ) as file_:
         config_source = file_.read()
     assert "# Saved queries are appended below by the test." in config_source
@@ -98,10 +103,10 @@ def test_02_save_query_appends_to_config_and_updates_dropdown(project_path):
     ]
 
 
-def test_03_save_query_rejects_duplicate_title(project_path):
+def test_03_save_query_rejects_duplicate_title(project_path: Path) -> None:
     client = create_client(project_path)
     path_to_config = os.path.join(project_path, "strictdoc_config.py")
-    with open(path_to_config, encoding="utf8") as file_:
+    with Path(path_to_config).open(encoding="utf8") as file_:
         config_before = file_.read()
 
     response = client.post(
@@ -122,5 +127,5 @@ def test_03_save_query_rejects_duplicate_title(project_path):
     assert response.status_code == 400
     assert "The query title must not be empty." in response.text
 
-    with open(path_to_config, encoding="utf8") as file_:
+    with Path(path_to_config).open(encoding="utf8") as file_:
         assert file_.read() == config_before

@@ -3,7 +3,7 @@
 """
 
 from collections import OrderedDict
-from typing import Any, Dict, Generator, List, Optional, Tuple, Union
+from typing import Any, ClassVar, Dict, Generator, List, Optional, Tuple, Union
 
 from strictdoc.formats.sdoc.models.model import (
     RequirementFieldName,
@@ -30,7 +30,7 @@ class ReferenceType:
     CHILD = "Child"
     FILE = "File"
 
-    GRAMMAR_REFERENCE_TYPE_MAP = {
+    GRAMMAR_REFERENCE_TYPE_MAP: ClassVar[Dict[str, str]] = {
         PARENT: GrammarReferenceType.PARENT_REQ_REFERENCE,
         CHILD: GrammarReferenceType.CHILD_REQ_REFERENCE,
         FILE: GrammarReferenceType.FILE_REFERENCE,
@@ -82,9 +82,7 @@ class GrammarElementFieldSingleChoice(GrammarElementField):
         self.human_title: Optional[str] = human_title
         self.gef_type = RequirementFieldType.SINGLE_CHOICE
 
-        processed_options = []
-        for option_ in options:
-            processed_options.append(option_.strip('"'))
+        processed_options = [option_.strip('"') for option_ in options]
         self.options: List[str] = processed_options
 
         self.required: bool = required == "True"
@@ -169,7 +167,7 @@ class GrammarElementRelationParent:  # noqa: PLW1641
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, GrammarElementRelationParent):
-            raise AssertionError(self, other)  # pragma: no cover
+            raise TypeError(self, other)  # pragma: no cover
         return (
             self.mid == other.mid
             and self.relation_type == other.relation_type
@@ -186,7 +184,7 @@ class GrammarElementRelationChild:
         relation_type: str,
         relation_role: Optional[str],
         reverse_relation_role: Optional[str] = None,
-    ):
+    ) -> None:
         assert relation_type == "Child"
         self.parent: Any = parent
         self.relation_type = relation_type
@@ -212,7 +210,7 @@ class GrammarElementRelationFile:
         relation_type: str,
         relation_role: Optional[str],
         reverse_relation_role: Optional[str] = None,
-    ):
+    ) -> None:
         assert relation_type == "File"
         self.parent: Any = parent
         self.relation_type = relation_type
@@ -422,6 +420,8 @@ class GrammarElement:
 
     def is_field_idx_multiline(self, field_idx: int) -> bool:
         """
+        Determine whether a field is single-line or multiline.
+
         Determine whether a given field shall be treated as single-line or
         multiline.
 

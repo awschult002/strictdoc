@@ -2,7 +2,7 @@ from strictdoc.api import ProjectConfig, SavedQuery
 
 
 def create_config() -> ProjectConfig:
-    config = ProjectConfig(
+    return ProjectConfig(
         project_features=["SEARCH"],
         queries=[
             SavedQuery(
@@ -12,4 +12,3 @@ def create_config() -> ProjectConfig:
             SavedQuery(title="All requirements", value="node.is_requirement"),
         ],
     )
-    return config

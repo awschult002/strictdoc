@@ -4,9 +4,18 @@
 
 import datetime
 from copy import copy, deepcopy
-from typing import Any, Dict, Generator, List, Optional, Set, Tuple, Union
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Dict,
+    Generator,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    Union,
+)
 
-from strictdoc.core.asset_manager import AssetManager
 from strictdoc.core.constants import GraphLinkType
 from strictdoc.core.document_iterator import SDocDocumentIterator
 from strictdoc.core.document_meta import DocumentMeta
@@ -36,7 +45,6 @@ from strictdoc.formats.sdoc.models.reference import (
     ChildReqReference,
     ParentReqReference,
 )
-from strictdoc.formats.sdoc.node_filter import NodeFilter
 from strictdoc.formats.sdoc.validations.sdoc_validator import SDocValidator
 from strictdoc.formats.sdoc_source_code.models.source_file_info import (
     RelationMarkerType,
@@ -45,9 +53,13 @@ from strictdoc.formats.sdoc_source_code.models.source_file_info import (
 from strictdoc.helpers.cast import assert_cast, assert_optional_cast
 from strictdoc.helpers.file_modification_time import set_file_modification_time
 from strictdoc.helpers.mid import MID
-from strictdoc.helpers.ordered_set import OrderedSet
 from strictdoc.helpers.paths import SDocRelativePath
 from strictdoc.helpers.sorting import alphanumeric_sort
+
+if TYPE_CHECKING:
+    from strictdoc.core.asset_manager import AssetManager
+    from strictdoc.formats.sdoc.node_filter import NodeFilter
+    from strictdoc.helpers.ordered_set import OrderedSet
 
 
 class TraceabilityIndex:
@@ -58,7 +70,7 @@ class TraceabilityIndex:
         file_traceability_index: FileTraceabilityIndex,
         graph_database: GraphDatabase,
         file_dependency_manager: FileDependencyManager,
-    ):
+    ) -> None:
         self._document_iterators: Dict[SDocDocument, SDocDocumentIterator] = (
             document_iterators
         )
@@ -96,10 +108,11 @@ class TraceabilityIndex:
 
     def is_up_to_date(self) -> bool:
         """
-        True when no document in the tree needs regeneration, per the
-        persisted file dependency cache. Whole-project screens (e.g. a
-        Feature aggregating every document) can skip their own
-        regeneration when this is True, the same way per-document HTML
+        Return True when no document in the tree needs regeneration.
+
+        The check uses the persisted file dependency cache. Whole-project
+        screens (e.g. a Feature aggregating every document) can skip their
+        own regeneration when this is True, the same way per-document HTML
         export already does.
         """
         for document_ in self.document_tree.document_list:
@@ -356,7 +369,7 @@ class TraceabilityIndex:
                 )
             except StrictDocSemanticError as exception_:
                 incompatibilities.append(
-                    f"{subtree_node_.get_display_title(False)}: "
+                    f"{subtree_node_.get_display_title(include_toc_number=False)}: "
                     f"{exception_.title}"
                 )
         return incompatibilities
@@ -419,7 +432,8 @@ class TraceabilityIndex:
         for document_ in self.document_tree.document_list:
             if document_.reserved_title == document_title:
                 return document_
-        raise LookupError(f"Document not found: '{document_title}'")
+        msg = f"Document not found: '{document_title}'"
+        raise LookupError(msg)
 
     def get_document_iterator(
         self, document: SDocDocument
@@ -906,6 +920,8 @@ class TraceabilityIndex:
 
     def update_node_mid(self, node: SDocNode, new_mid: str) -> None:
         """
+        Update a node's MID and the relations that reference it.
+
         Update a node's MID identifier and update all parent and child node
         relations to reference this new MID.
 
@@ -1320,10 +1336,11 @@ class TraceabilityIndex:
         new_anchor_uids = set()
         for anchor in new_anchors:
             if anchor.value in new_anchor_uids:
-                raise SingleValidationError(
+                msg = (
                     "A node cannot have two anchors with "
                     f"the same identifier: {anchor.value}."
                 )
+                raise SingleValidationError(msg)
             new_anchor_uids.add(anchor.value)
 
         # If the node is new, the validation is easier: we just need to make
@@ -1334,10 +1351,11 @@ class TraceabilityIndex:
                 if self.graph_database.has_any_link(
                     link_type=GraphLinkType.UID_TO_NODE, lhs_node=anchor_uid
                 ):
-                    raise SingleValidationError(
+                    msg = (
                         "A node contains an anchor that already exists: "
                         f"{anchor_uid}."
                     )
+                    raise SingleValidationError(msg)
             return
 
         # If the node is an existing node, we need to check that:
@@ -1374,11 +1392,12 @@ class TraceabilityIndex:
                 node_with_duplicate_anchor: SDocNode = assert_cast(
                     duplicate_anchor.parent_node(), SDocNode
                 )
-                raise SingleValidationError(
+                msg = (
                     "Another node contains an anchor with the same UID: "
                     f"{anchor_uid}. {node_with_duplicate_anchor.get_display_node_type()}: "
                     f"{node_with_duplicate_anchor.get_display_title()}."
                 )
+                raise SingleValidationError(msg)
 
         #
         # Validation 2: Check that removed anchors do not have any incoming
@@ -1397,13 +1416,14 @@ class TraceabilityIndex:
             if incoming_links is not None and len(incoming_links) > 0:
                 incoming_link: InlineLink = incoming_links[0]
                 incoming_link_parent_node = incoming_link.parent_node()
-                raise SingleValidationError(
+                msg = (
                     f"Cannot remove anchor with UID "
                     f"'{incoming_link.link}' because it has incoming "
                     f"links. Containing node: "
                     f"{incoming_link_parent_node.get_display_node_type()}: "
                     f"'{incoming_link_parent_node.get_display_title()}'."
                 )
+                raise SingleValidationError(msg)
 
     def validate_can_remove_node(
         self, *, node: Union[SDocNode, Anchor]
@@ -1420,9 +1440,8 @@ class TraceabilityIndex:
                     incoming_links,
                 )
             )
-            raise SingleValidationError(
-                f"Cannot remove node '{node.get_display_title()}' with incoming LINKs from: {link_list_message}."
-            )
+            msg = f"Cannot remove node '{node.get_display_title()}' with incoming LINKs from: {link_list_message}."
+            raise SingleValidationError(msg)
         if isinstance(node, SDocNode):
             child_nodes: List[SDocNode] = self.get_children_requirements(node)
             if child_nodes is not None and len(child_nodes) > 0:
@@ -1432,10 +1451,11 @@ class TraceabilityIndex:
                         child_nodes,
                     )
                 )
-                raise SingleValidationError(
+                msg = (
                     f"Cannot remove node '{node.get_display_title()}' "
                     f"with incoming relations from:\n{nodes_list_message}."
                 )
+                raise SingleValidationError(msg)
 
     def validate_can_remove_document(self, document: SDocDocument) -> None:
         errors: List[str] = []
@@ -1500,7 +1520,8 @@ class TraceabilityIndex:
                 )
 
         if len(errors) > 0:
-            raise MultipleValidationErrorAsList("NOT_RELEVANT", errors)
+            msg = "NOT_RELEVANT"
+            raise MultipleValidationErrorAsList(msg, errors)
 
     def clone_to_bundle_document(
         self, project_config: ProjectConfig

@@ -1,8 +1,9 @@
 """
-The windowed launcher executable of the bundle runs "strictdoc export" with
-its own executable. That process has no console, so Python sets sys.stdout
-and sys.stderr to None. HTML2PDF writes to sys.stderr and failed with
-"'NoneType' object has no attribute 'write'".
+The windowed launcher executable runs "strictdoc export" without a console.
+
+The bundle runs "strictdoc export" with its own executable. That process has
+no console, so Python sets sys.stdout and sys.stderr to None. HTML2PDF writes
+to sys.stderr and failed with "'NoneType' object has no attribute 'write'".
 """
 
 import sys

@@ -5,9 +5,8 @@
 import io
 import pickle
 from pathlib import Path
-from typing import Any, Set, Tuple
+from typing import TYPE_CHECKING, Any, Set, Tuple
 
-from strictdoc.core.file_system.source_tree import SourceFile
 from strictdoc.core.project_config import ProjectConfig, ProjectFeature
 from strictdoc.features.export.export_action import ExportAction
 from strictdoc.features.source_file_view.view_data import (
@@ -18,6 +17,9 @@ from strictdoc.features.source_file_view.view_object import (
 )
 from strictdoc.helpers.parallelizer import NullParallelizer
 from strictdoc.html.html_templates import HTMLTemplates
+
+if TYPE_CHECKING:
+    from strictdoc.core.file_system.source_tree import SourceFile
 
 INPUT_SDOC = """\
 [DOCUMENT]
@@ -133,6 +135,8 @@ def test_01_view_object_holds_no_nodes_and_no_traceability_index(
 
 def test_04_node_without_statement_and_rationale(tmp_path: Path) -> None:
     """
+    Check a node without a statement and a rationale.
+
     The templates read the statement and the rationale of a node only if the
     node has them. SDocNode raises an exception for a missing field, so the
     view object must not read these fields of a node that lacks them.
@@ -162,7 +166,7 @@ def test_02_pickled_view_object_renders_the_same_html(
     jinja_environment = html_templates.jinja_environment()
 
     html = view_object.render_screen(jinja_environment)
-    unpickled_view_object = pickle.loads(pickle.dumps(view_object))
+    unpickled_view_object = pickle.loads(pickle.dumps(view_object))  # noqa: S301
     unpickled_html = unpickled_view_object.render_screen(jinja_environment)
 
     assert unpickled_html == html

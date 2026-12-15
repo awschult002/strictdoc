@@ -3,6 +3,7 @@ import signal
 import sys
 from concurrent.futures.process import BrokenProcessPool
 from time import sleep
+from typing import Any, NoReturn
 
 import pytest
 
@@ -32,45 +33,48 @@ pytestmark = pytest.mark.filterwarnings(
 )
 
 
-def child_process_that_multiplies_by_two(input_number):
+def child_process_that_multiplies_by_two(input_number: int) -> int:
     return input_number * 2
 
 
-def child_process_that_fails(_):
-    raise AssertionError("This child process always fails.")
+def child_process_that_fails(_: int) -> NoReturn:
+    msg = "This child process always fails."
+    raise AssertionError(msg)
 
 
-def child_that_sigterms_itself_and_hangs(_):
+def child_that_sigterms_itself_and_hangs(_: int) -> None:
     os.kill(os.getpid(), signal.SIGTERM)
     sleep(120)
 
 
-def child_process_that_reads_the_worker_context(_):
+def child_process_that_reads_the_worker_context(_: int) -> Any:
     return get_worker_context()
 
 
-def child_process_that_returns_its_process_id(_):
+def child_process_that_returns_its_process_id(_: int) -> int:
     return os.getpid()
 
 
 class ExceptionWithKeywordOnlyInit(Exception):
     """
+    Raise an exception with a keyword-only __init__.
+
     Mirrors StrictDocSemanticError's shape: a keyword-only __init__ that
     forwards positional args to Exception.__init__(), which is exactly what
     breaks Exception's default __reduce__ (`type(exc)(*exc.args)`) when the
     exception has to be pickled back from a worker process.
     """
 
-    def __init__(self, *, title):
+    def __init__(self, *, title: str) -> None:
         super().__init__(title)
         self.title = title
 
 
-def child_process_that_raises_an_unpicklable_exception(_):
+def child_process_that_raises_an_unpicklable_exception(_: int) -> NoReturn:
     raise ExceptionWithKeywordOnlyInit(title="This exception is not picklable.")
 
 
-def test_nominal_use_case():
+def test_nominal_use_case() -> None:
     parallelizer = MultiprocessingParallelizer()
 
     try:
@@ -83,11 +87,11 @@ def test_nominal_use_case():
         parallelizer.shutdown()
 
 
-def test_if_child_process_fails_then_parallelizer_exits_with_non_zero():
+def test_if_child_process_fails_then_parallelizer_exits_with_non_zero() -> None:
     parallelizer = MultiprocessingParallelizer()
 
     try:
-        with pytest.raises(Exception) as exc_info:
+        with pytest.raises(StrictDocChildProcessException) as exc_info:
             parallelizer.run_parallel(
                 POOL_SIZED_ITEMS, child_process_that_fails
             )
@@ -100,8 +104,12 @@ def test_if_child_process_fails_then_parallelizer_exits_with_non_zero():
         parallelizer.shutdown()
 
 
-def test_if_child_process_raises_an_exception_with_a_non_standard_init_it_still_propagates():
+def test_if_child_process_raises_an_exception_with_a_non_standard_init_it_still_propagates() -> (
+    None
+):
     """
+    Check that a worker exception with a keyword-only __init__ is reported.
+
     Regression test: a worker exception whose __init__ doesn't accept
     Exception's default __reduce__ round-trip (`type(exc)(*exc.args)`) used
     to make the wrapping StrictDocChildProcessException itself unpicklable,
@@ -111,7 +119,7 @@ def test_if_child_process_raises_an_exception_with_a_non_standard_init_it_still_
     parallelizer = MultiprocessingParallelizer()
 
     try:
-        with pytest.raises(Exception) as exc_info:
+        with pytest.raises(StrictDocChildProcessException) as exc_info:
             parallelizer.run_parallel(
                 POOL_SIZED_ITEMS,
                 child_process_that_raises_an_unpicklable_exception,
@@ -125,7 +133,7 @@ def test_if_child_process_raises_an_exception_with_a_non_standard_init_it_still_
         parallelizer.shutdown()
 
 
-def test_run_parallel_with_context_sends_context_once_per_worker():
+def test_run_parallel_with_context_sends_context_once_per_worker() -> None:
     parallelizer = MultiprocessingParallelizer()
 
     try:
@@ -140,7 +148,9 @@ def test_run_parallel_with_context_sends_context_once_per_worker():
         parallelizer.shutdown()
 
 
-def test_run_parallel_with_context_can_be_called_again_with_a_new_context():
+def test_run_parallel_with_context_can_be_called_again_with_a_new_context() -> (
+    None
+):
     parallelizer = MultiprocessingParallelizer()
 
     try:
@@ -164,7 +174,7 @@ def test_run_parallel_with_context_can_be_called_again_with_a_new_context():
 @pytest.mark.skipif(
     sys.platform.startswith("win"), reason="fork is not available on Windows"
 )
-def test_non_dynamic_parallelizer_uses_fork():
+def test_non_dynamic_parallelizer_uses_fork() -> None:
     parallelizer = MultiprocessingParallelizer(dynamic=False)
     try:
         assert parallelizer.mp_context.get_start_method() == "fork"
@@ -175,7 +185,7 @@ def test_non_dynamic_parallelizer_uses_fork():
 @pytest.mark.skipif(
     sys.platform.startswith("win"), reason="fork is not available on Windows"
 )
-def test_dynamic_parallelizer_uses_forkserver_not_fork():
+def test_dynamic_parallelizer_uses_forkserver_not_fork() -> None:
     parallelizer = MultiprocessingParallelizer(dynamic=True)
     try:
         assert parallelizer.mp_context.get_start_method() != "fork"
@@ -183,7 +193,7 @@ def test_dynamic_parallelizer_uses_forkserver_not_fork():
         parallelizer.shutdown()
 
 
-def test_run_parallel_with_context_falls_back_when_dynamic():
+def test_run_parallel_with_context_falls_back_when_dynamic() -> None:
     parallelizer = MultiprocessingParallelizer(dynamic=True)
 
     try:
@@ -201,7 +211,9 @@ def test_run_parallel_with_context_falls_back_when_dynamic():
         parallelizer.shutdown()
 
 
-def test_run_parallel_with_context_runs_in_process_when_dynamic_and_many_tasks():
+def test_run_parallel_with_context_runs_in_process_when_dynamic_and_many_tasks() -> (
+    None
+):
     # A dynamic Parallelizer never uses "fork" (see __init__), so a large
     # `context` sent to every worker via the pool initializer doesn't scale
     # (see run_parallel_with_context()'s comments for the measurements).
@@ -225,7 +237,7 @@ def test_run_parallel_with_context_runs_in_process_when_dynamic_and_many_tasks()
         parallelizer.shutdown()
 
 
-def test_run_parallel_with_context_null_parallelizer():
+def test_run_parallel_with_context_null_parallelizer() -> None:
     parallelizer = NullParallelizer()
 
     output_items = parallelizer.run_parallel_with_context(
@@ -238,11 +250,11 @@ def test_run_parallel_with_context_null_parallelizer():
 @pytest.mark.skipif(
     sys.platform.startswith("win"), reason="Not tested on Windows"
 )
-def test_use_case_when_interrupted_with_sigterm():
+def test_use_case_when_interrupted_with_sigterm() -> None:
     parallelizer = MultiprocessingParallelizer()
 
     try:
-        with pytest.raises(Exception) as exc_info:
+        with pytest.raises(BrokenProcessPool) as exc_info:
             parallelizer.run_parallel(
                 POOL_SIZED_ITEMS, child_that_sigterms_itself_and_hangs
             )
@@ -262,7 +274,7 @@ def test_use_case_when_interrupted_with_sigterm():
         parallelizer.shutdown()
 
 
-def test_run_parallel_uses_worker_processes_from_the_threshold():
+def test_run_parallel_uses_worker_processes_from_the_threshold() -> None:
     parallelizer = MultiprocessingParallelizer()
 
     try:
@@ -275,7 +287,7 @@ def test_run_parallel_uses_worker_processes_from_the_threshold():
         parallelizer.shutdown()
 
 
-def test_run_parallel_runs_in_process_below_the_threshold():
+def test_run_parallel_runs_in_process_below_the_threshold() -> None:
     parallelizer = MultiprocessingParallelizer()
 
     try:
@@ -292,8 +304,12 @@ def test_run_parallel_runs_in_process_below_the_threshold():
         parallelizer.shutdown()
 
 
-def test_run_parallel_below_the_threshold_raises_the_child_process_exception():
+def test_run_parallel_below_the_threshold_raises_the_child_process_exception() -> (
+    None
+):
     """
+    Check the exception of a failed task in the calling process.
+
     A failed task in the calling process raises the same exception as a
     failed task in a worker process.
     """
@@ -314,8 +330,8 @@ def test_run_parallel_below_the_threshold_raises_the_child_process_exception():
 
 @pytest.mark.parametrize("dynamic", [False, True])
 def test_run_parallel_with_context_runs_in_process_below_the_threshold(
-    dynamic,
-):
+    dynamic: bool,
+) -> None:
     parallelizer = MultiprocessingParallelizer(dynamic=dynamic)
 
     try:

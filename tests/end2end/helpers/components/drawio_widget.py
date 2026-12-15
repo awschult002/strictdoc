@@ -10,9 +10,10 @@ from tests.end2end.helpers.components.field_widgets import FieldWidgets
 
 class DrawioWidget(FieldWidgets):  # pylint: disable=invalid-name
     """
-    The diagram widget of a multiline form field: the modal with the
-    draw.io editor. In the tests, the editor is the test double from
-    tests/end2end/helpers/drawio/fake_drawio.
+    Drive the diagram widget of a multiline form field.
+
+    The widget is the modal with the draw.io editor. In the tests, the editor
+    is the test double from tests/end2end/helpers/drawio/fake_drawio.
     """
 
     MODAL = "//*[@data-testid='drawio-modal']"
@@ -29,7 +30,7 @@ class DrawioWidget(FieldWidgets):  # pylint: disable=invalid-name
     SAVE_BUTTON = "[data-testid='fake-drawio-save']"
     EXIT_BUTTON = "[data-testid='fake-drawio-exit']"
 
-    # field
+    # Field.
 
     def assert_highlighted_diagrams(self, count: int) -> None:
         actual = self.test_case.execute_script(
@@ -47,6 +48,8 @@ class DrawioWidget(FieldWidgets):  # pylint: disable=invalid-name
 
     def assert_active_diagram(self, path: Optional[str]) -> None:
         """
+        Assert which reference has the stronger highlight.
+
         `path` is the path of the reference with the stronger highlight, or
         None if no reference has it.
         """
@@ -59,8 +62,9 @@ class DrawioWidget(FieldWidgets):  # pylint: disable=invalid-name
 
     def wait_for_active_diagram(self, path: str, timeout: float = 5) -> None:
         """
-        For a caret move: the browser reports the move with a delay
-        (selectionchange).
+        Wait until the browser reports the caret move.
+
+        The browser reports the move with a delay (selectionchange).
         """
         WebDriverWait(self.test_case.driver, timeout).until(
             lambda _: any(
@@ -119,7 +123,7 @@ class DrawioWidget(FieldWidgets):  # pylint: disable=invalid-name
         self.test_case.click_xpath(self.CLOSE_BUTTON)
         self.assert_modal_closed()
 
-    # editor
+    # Editor.
 
     def assert_loaded_diagram(self, text: str) -> None:
         """
@@ -135,6 +139,8 @@ class DrawioWidget(FieldWidgets):  # pylint: disable=invalid-name
 
     def do_draw_and_save(self, content: str) -> None:
         """
+        Draw the content and save the diagram.
+
         The test double exports `<svg content="...">` and `PNG ...`.
         """
         with self.test_case.frame_switch(self.FRAME):

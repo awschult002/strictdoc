@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from typing import List, Optional, Tuple
 
 from strictdoc.cli.base_command import CLIValidationError
@@ -34,7 +35,7 @@ class ExportCLICommandConfig:
         chrome_binary: Optional[str],
         disable_ssl_check: bool,
         query: Optional[str] = None,
-    ):
+    ) -> None:
         assert isinstance(input_paths, list), f"{input_paths}"
         self.debug: bool = debug
         self.development: bool = development
@@ -64,32 +65,31 @@ class ExportCLICommandConfig:
     def get_path_to_config(self) -> str:
         # FIXME: The control flow can be improved.
         path_to_input_dir: str = self.input_paths[0]
-        if os.path.isfile(path_to_input_dir):
+        if Path(path_to_input_dir).is_file():
             path_to_input_dir = os.path.dirname(path_to_input_dir)
-        path_to_config = (
+        return (
             self._config_path
             if self._config_path is not None
             else path_to_input_dir
         )
-        return path_to_config
 
     def validate(self) -> None:
         if self.query is not None and self.filter_nodes is not None:
-            raise CLIValidationError(
-                "export: --query and --filter-nodes cannot be used together."
-            )
+            msg = "export: --query and --filter-nodes cannot be used together."
+            raise CLIValidationError(msg)
         for idx_, input_path_ in enumerate(self.input_paths.copy()):
-            if not os.path.exists(input_path_):
-                raise CLIValidationError(
-                    f"Provided input path does not exist: {input_path_}"
-                )
+            if len(input_path_) == 0 or not Path(input_path_).exists():
+                msg = f"Provided input path does not exist: {input_path_}"
+                raise CLIValidationError(msg)
             if not os.path.isabs(input_path_):
                 self.input_paths[idx_] = os.path.abspath(input_path_).rstrip(
                     "/"
                 )
-        if self._config_path is not None:
-            if not os.path.exists(self._config_path):
-                raise CLIValidationError(
-                    "Provided path to a configuration file does not exist: "
-                    f"{self._config_path}"
-                )
+        if self._config_path is not None and (
+            len(self._config_path) == 0 or not Path(self._config_path).exists()
+        ):
+            msg = (
+                "Provided path to a configuration file does not exist: "
+                f"{self._config_path}"
+            )
+            raise CLIValidationError(msg)

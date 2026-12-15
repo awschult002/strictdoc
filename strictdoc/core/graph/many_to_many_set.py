@@ -61,8 +61,9 @@ class ManyToManySet(AbstractBucket):
         all_values: List[Tuple[Any, Optional[str]]] = []
         for edge_, edge_links_ in self._links.setdefault(lhs_node, {}).items():
             if edge in (ALL_EDGES, edge_):
-                for edge_link_ in edge_links_:
-                    all_values.append((edge_link_, edge_))
+                all_values.extend(
+                    (edge_link_, edge_) for edge_link_ in edge_links_
+                )
         return all_values
 
     def get_link_values_reverse(
@@ -86,13 +87,11 @@ class ManyToManySet(AbstractBucket):
     ) -> None:
         assert edge != ALL_EDGES
         if not isinstance(lhs_node, self._lhs_type):
-            raise TypeError(
-                f"LHS type mismatch: {type(lhs_node)} is not of {self._lhs_type}"
-            )
+            msg = f"LHS type mismatch: {type(lhs_node)} is not of {self._lhs_type}"
+            raise TypeError(msg)
         if not isinstance(rhs_node, self._rhs_type):
-            raise TypeError(
-                f"RHS type mismatch: {type(rhs_node)} is not of {self._rhs_type}"
-            )
+            msg = f"RHS type mismatch: {type(rhs_node)} is not of {self._rhs_type}"
+            raise TypeError(msg)
         assert lhs_node != rhs_node, (lhs_node, rhs_node)
 
         lhs_node_links = self._links.setdefault(lhs_node, {})

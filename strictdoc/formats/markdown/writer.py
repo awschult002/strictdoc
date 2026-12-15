@@ -1,5 +1,6 @@
 import re
-from typing import List, Optional, Sequence, Tuple
+from pathlib import Path
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 from strictdoc.core.document_meta import DocumentMeta
 from strictdoc.formats.markdown.formatter import wrap_md_text
@@ -37,7 +38,7 @@ class SDMarkdownWriter:
     # of which concrete grammar object produced the document (a genuinely
     # markdown-authored document, or one converted from SDoc/ReqIF/Excel),
     # so this is independent of any particular grammar's human_title.
-    _default_grammar_field_surface_names = {
+    _default_grammar_field_surface_names: ClassVar[Dict[str, str]] = {
         internal: surface
         for surface, internal in (
             SDMarkdownReader.default_grammar_field_aliases.items()
@@ -99,10 +100,8 @@ class SDMarkdownWriter:
             document, line_width=line_width, format_tables=format_tables
         )
         document_meta: DocumentMeta = assert_cast(document.meta, DocumentMeta)
-        with open(
-            document_meta.input_doc_full_path,
-            "w",
-            encoding="utf8",
+        with Path(document_meta.input_doc_full_path).open(
+            "w", encoding="utf8"
         ) as output_file:
             output_file.write(document_content)
 
@@ -271,7 +270,7 @@ class SDMarkdownWriter:
         )
         # A titleless node (SDOC-MD-29) has no heading to distinguish it from
         # surrounding content, so its own **Type**: marker is what lets a
-        # re-read find the record boundary (SDOC-MD-35) — emit it
+        # re-read find the record boundary (SDOC-MD-35): emit it
         # unconditionally, regardless of grammar.
         if node.node_type != "TEXT" and (
             node.reserved_title is None
@@ -502,18 +501,18 @@ class SDMarkdownWriter:
             )
         return "\n\n".join(output_blocks)
 
-    # Lines that start with a Markdown structural element — these cannot follow
+    # Lines that start with a Markdown structural element: these cannot follow
     # a field name on the same line, so they force the block format.
     _MD_BLOCK_START_RE = re.compile(
         r"^("
-        r"[-*+] "  # unordered list
-        r"|\d+[.)]\s"  # ordered list
-        r"|#{1,6} "  # ATX heading
-        r"|`{3}"  # fenced code block
-        r"|~{3}"  # fenced code block (tilde)
-        r"|>"  # blockquote
-        r"|\|"  # table cell
-        r"|\s"  # indented block
+        r"[-*+] "  # Unordered list.
+        r"|\d+[.)]\s"  # Ordered list.
+        r"|#{1,6} "  # ATX heading.
+        r"|`{3}"  # Fenced code block.
+        r"|~{3}"  # Fenced code block (tilde).
+        r"|>"  # Blockquote.
+        r"|\|"  # Table cell.
+        r"|\s"  # Indented block.
         r")"
     )
 
@@ -580,10 +579,10 @@ class MarkdownGrammarWriter:
                     )
                 )
 
-            for field in element.fields:
-                element_lines.append(
-                    MarkdownGrammarWriter._serialize_field(field)
-                )
+            element_lines.extend(
+                MarkdownGrammarWriter._serialize_field(field)
+                for field in element.fields
+            )
 
             if len(element.relations) > 0:
                 relation_blocks = [
@@ -600,7 +599,7 @@ class MarkdownGrammarWriter:
 
     @staticmethod
     def write_to_file(grammar: DocumentGrammar, file_path: str) -> None:
-        with open(file_path, "w", encoding="utf8") as output_file:
+        with Path(file_path).open("w", encoding="utf8") as output_file:
             output_file.write(MarkdownGrammarWriter.write(grammar))
 
     @staticmethod

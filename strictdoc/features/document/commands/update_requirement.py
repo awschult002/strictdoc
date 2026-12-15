@@ -5,7 +5,7 @@
 import datetime
 from copy import copy
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Set, Tuple, Union
+from typing import TYPE_CHECKING, Dict, List, Optional, Set, Tuple, Union
 
 from textx import TextXSyntaxError
 
@@ -38,7 +38,6 @@ from strictdoc.formats.sdoc.free_text_reader import SDFreeTextReader
 from strictdoc.formats.sdoc.models.anchor import Anchor
 from strictdoc.formats.sdoc.models.document import SDocDocument
 from strictdoc.formats.sdoc.models.free_text import FreeTextContainer
-from strictdoc.formats.sdoc.models.grammar_element import GrammarElement
 from strictdoc.formats.sdoc.models.inline_link import InlineLink
 from strictdoc.formats.sdoc.models.model import (
     RequirementFieldName,
@@ -54,6 +53,12 @@ from strictdoc.formats.sdoc.models.reference import (
 from strictdoc.helpers.cast import assert_cast
 from strictdoc.helpers.file_modification_time import set_file_modification_time
 from strictdoc.helpers.mid import MID
+
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc.models.grammar_element import GrammarElement
+    from strictdoc.formats.sdoc.models.reference import (
+        Reference,
+    )
 
 
 @dataclass
@@ -431,7 +436,8 @@ class CreateOrUpdateNodeCommand:
                 # Handled below by comparing the File relations before/after.
                 pass
             else:
-                raise AssertionError(f"Must not reach here: {reference_field}")
+                msg = f"Must not reach here: {reference_field}"
+                raise AssertionError(msg)
 
         # Calculate which documents and requirements have to be regenerated.
         for (

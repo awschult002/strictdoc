@@ -6,7 +6,7 @@ from strictdoc.formats.gcov.reader import (
 )
 
 
-def test_gcov_html_link_uses_actual_source_file_path_for_hash():
+def test_gcov_html_link_uses_actual_source_file_path_for_hash() -> None:
     document = GCovJSONReader.read_from_string(
         """
         {
@@ -31,7 +31,9 @@ def test_gcov_html_link_uses_actual_source_file_path_for_hash():
         ),  # type: ignore[arg-type]
     )
 
-    source_path_hash = hashlib.md5(b"src/functions.cpp").hexdigest()
+    source_path_hash = hashlib.md5(
+        b"src/functions.cpp", usedforsecurity=False
+    ).hexdigest()
     testcase_node = (
         document.section_contents[1].section_contents[1].section_contents[0]
     )
@@ -43,7 +45,7 @@ def test_gcov_html_link_uses_actual_source_file_path_for_hash():
     )
 
 
-def test_gcov_report_has_no_html_link_without_gcovr_html_report():
+def test_gcov_report_has_no_html_link_without_gcovr_html_report() -> None:
     document = GCovJSONReader.read_from_string(
         """
         {
@@ -75,7 +77,7 @@ def test_gcov_report_has_no_html_link_without_gcovr_html_report():
     assert "STATEMENT" not in testcase_node.ordered_fields_lookup
 
 
-def test_gcov_report_normalizes_windows_source_file_path():
+def test_gcov_report_normalizes_windows_source_file_path() -> None:
     document = GCovJSONReader.read_from_string(
         """
         {
@@ -100,7 +102,9 @@ def test_gcov_report_normalizes_windows_source_file_path():
         ),  # type: ignore[arg-type]
     )
 
-    source_path_hash = hashlib.md5(b"src/functions.cpp").hexdigest()
+    source_path_hash = hashlib.md5(
+        b"src/functions.cpp", usedforsecurity=False
+    ).hexdigest()
     testcase_node = (
         document.section_contents[1].section_contents[1].section_contents[0]
     )
@@ -115,7 +119,7 @@ def test_gcov_report_normalizes_windows_source_file_path():
     assert f"coverage.functions.cpp.{source_path_hash}.html" in statement
 
 
-def test_gcov_report_relativizes_windows_absolute_source_file_path():
+def test_gcov_report_relativizes_windows_absolute_source_file_path() -> None:
     document = GCovJSONReader.read_from_string(
         """
         {
@@ -140,7 +144,9 @@ def test_gcov_report_relativizes_windows_absolute_source_file_path():
         ),  # type: ignore[arg-type]
     )
 
-    source_path_hash = hashlib.md5(b"src/functions.cpp").hexdigest()
+    source_path_hash = hashlib.md5(
+        b"src/functions.cpp", usedforsecurity=False
+    ).hexdigest()
     testcase_node = (
         document.section_contents[1].section_contents[1].section_contents[0]
     )
@@ -155,7 +161,7 @@ def test_gcov_report_relativizes_windows_absolute_source_file_path():
     assert f"coverage.functions.cpp.{source_path_hash}.html" in statement
 
 
-def test_gcov_report_prefers_demangled_name_over_name():
+def test_gcov_report_prefers_demangled_name_over_name() -> None:
     document = GCovJSONReader.read_from_string(
         """
         {

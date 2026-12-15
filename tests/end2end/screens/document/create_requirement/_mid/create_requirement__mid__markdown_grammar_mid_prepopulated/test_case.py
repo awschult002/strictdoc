@@ -7,25 +7,29 @@ user opens the "create requirement" form.
 
 Before the fix the MID field was left empty. With MID declared as Required:
 True, submitting the empty form would fail server-side validation with
-"Node's MID must not be empty." — confirming the field was not pre-populated.
+"Node's MID must not be empty.", confirming the field was not pre-populated.
 
 After the fix the form receives a pre-generated UUID, the submission succeeds,
 and the saved requirement carries a MID.
 """
 
+from typing import TYPE_CHECKING
+
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.end2end_test_setup import End2EndTestSetup
-from tests.end2end.helpers.screens.document.form_edit_requirement import (
-    Form_EditRequirement,
-)
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
 from tests.end2end.server import SDocTestServer
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.document.form_edit_requirement import (
+        Form_EditRequirement,
+    )
+
 
 class Test(E2ECase):
-    def test(self):
+    def test(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(

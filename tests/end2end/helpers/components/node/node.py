@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 from selenium.webdriver.common.by import By
 from seleniumbase import BaseCase
 
@@ -11,9 +13,16 @@ from tests.end2end.helpers.screens.document.form_edit_requirement import (
     Form_EditRequirement,
 )
 
+if TYPE_CHECKING:
+    from tests.end2end.helpers.components.move_node_modal import (
+        MoveNodeModal,
+    )
+
 
 class Node:  # pylint: disable=invalid-name
-    """Base class for DocumentRoot, Section, Requirement"""
+    """
+    Base class for DocumentRoot, Section, Requirement.
+    """
 
     def __init__(self, test_case: BaseCase, node_xpath: str) -> None:
         assert isinstance(test_case, BaseCase)
@@ -22,26 +31,30 @@ class Node:  # pylint: disable=invalid-name
         self.node_xpath: str = node_xpath
 
     @staticmethod
-    def create_from_node_number(test_case: BaseCase, node_order: int = 2):
+    def create_from_node_number(
+        test_case: BaseCase, node_order: int = 2
+    ) -> "Node":
         xpath = f"(//sdoc-node)[{node_order}]"
         return Node(test_case=test_case, node_xpath=xpath)
 
     def assert_node_is_editable(self) -> None:
         """
-        It makes sense for section & requirements nodes.
-        Should have the attribute and the menu button (may be invisible).
+        Assert the node has the attribute and the menu button.
+
+        It makes sense for section & requirements nodes. The menu button may
+        be invisible.
 
         The root node has its own method from DocumentRoot(Node):
         assert_root_node_is_editable().
         """
-        # should have the attribute
+        # Should have the attribute.
         self.test_case.assert_attribute(
             f"{self.node_xpath}",
             "data-editable_node",
             "on",
             by=By.XPATH,
         )
-        # should have the menu button (may be invisible)
+        # Should have the menu button (may be invisible).
         self.test_case.assert_element_present(
             f"{self.node_xpath}//*[@data-testid='node-edit-action']",
             by=By.XPATH,
@@ -49,8 +62,10 @@ class Node:  # pylint: disable=invalid-name
 
     def assert_node_is_not_editable(self) -> None:
         """
+        Assert the node does not have the menu button.
+
         It makes sense for section & requirements nodes (due to 'testid').
-        Should not have the menu button (might be invisible).
+        The menu button might be invisible.
         """
         self.test_case.assert_element_not_present(
             f"{self.node_xpath}//*[@data-testid='node-edit-action']",
@@ -59,8 +74,10 @@ class Node:  # pylint: disable=invalid-name
 
     def assert_node_is_deletable(self) -> None:
         """
-        It makes sense for section & requirements nodes.
-        Should have the menu delete button (may be invisible).
+        Assert the node has the menu delete button.
+
+        It makes sense for section & requirements nodes. The button may be
+        invisible.
         """
         self.test_case.assert_element_present(
             f"{self.node_xpath}//*[@data-testid='node-delete-action']",
@@ -69,8 +86,9 @@ class Node:  # pylint: disable=invalid-name
 
     def assert_node_is_not_deletable(self) -> None:
         """
-        It makes sense for all nodes.
-        Should not have the menu delete button (may be invisible).
+        Assert the node does not have the menu delete button.
+
+        It makes sense for all nodes. The button may be invisible.
         """
         self.test_case.assert_element_not_present(
             f"{self.node_xpath}//*[@data-testid='node-delete-action']",
@@ -79,8 +97,9 @@ class Node:  # pylint: disable=invalid-name
 
     def assert_node_has_menu(self) -> None:
         """
-        It makes sense for all nodes.
-        Should have the menu add button (may be invisible).
+        Assert the node has the menu add button.
+
+        It makes sense for all nodes. The button may be invisible.
         """
         self.test_case.assert_element_present(
             f"{self.node_xpath}//*[@data-testid='node-menu-handler']",
@@ -89,8 +108,9 @@ class Node:  # pylint: disable=invalid-name
 
     def assert_node_has_not_menu(self) -> None:
         """
-        It makes sense for all nodes.
-        Should not have the menu add button (may be invisible).
+        Assert the node does not have the menu add button.
+
+        It makes sense for all nodes. The button may be invisible.
         """
         self.test_case.assert_element_not_present(
             f"{self.node_xpath}//*[@data-testid='node-menu-handler']",
@@ -142,7 +162,7 @@ class Node:  # pylint: disable=invalid-name
             == "auto"
         )
 
-    def do_open_move_node_modal(self):
+    def do_open_move_node_modal(self) -> "MoveNodeModal":
         from tests.end2end.helpers.components.move_node_modal import (  # noqa: PLC0415
             MoveNodeModal,
         )
@@ -159,7 +179,7 @@ class Node:  # pylint: disable=invalid-name
         modal.assert_modal()
         return modal
 
-    # Node delete
+    # Node delete.
 
     def _get_node_delete_confirm(self) -> Confirm:
         """
@@ -176,7 +196,7 @@ class Node:  # pylint: disable=invalid-name
             hover_by=By.XPATH,
             click_by=By.XPATH,
         )
-        # Confirmation required
+        # Confirmation required.
         return Confirm(self.test_case)
 
     def do_delete_node(self, proceed_with_confirm: bool = True) -> None:
@@ -185,7 +205,7 @@ class Node:  # pylint: disable=invalid-name
         if proceed_with_confirm:
             confirm.do_confirm_action()
 
-    # Node actions
+    # Node actions.
 
     def do_open_node_menu(self) -> AddNode_Menu:
         # The document viewport has scroll-behavior: smooth, and
@@ -205,10 +225,12 @@ class Node:  # pylint: disable=invalid-name
         )
         return AddNode_Menu(self.test_case, self.node_xpath)
 
-    # forms
+    # Forms.
 
     def _do_node_edit(self) -> None:
-        """Just click on the edit button"""
+        """
+        Just click on the edit button.
+        """
         self.test_case.hover_and_click(
             hover_selector=f"{self.node_xpath}",
             click_selector=(

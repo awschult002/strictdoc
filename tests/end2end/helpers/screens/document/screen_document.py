@@ -1,11 +1,13 @@
 import os
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
 
 from selenium.common import StaleElementReferenceException, TimeoutException
 from selenium.webdriver import ActionChains
 from selenium.webdriver.common.actions.wheel_input import ScrollOrigin
 from selenium.webdriver.common.by import By
 from selenium.webdriver.common.keys import Keys
+from selenium.webdriver.remote.webdriver import WebDriver
 from selenium.webdriver.support.wait import WebDriverWait
 from seleniumbase import BaseCase
 
@@ -39,9 +41,9 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
     def assert_not_empty_document(self) -> None:
         super().assert_not_empty_view("document-root-placeholder")
 
-    def assert_target_by_anchor(self, anchor) -> None:
-        # check if the link was successfully clicked
-        # and that the target is highlighted
+    def assert_target_by_anchor(self, anchor: str) -> None:
+        # Check if the link was successfully clicked
+        # and that the target is highlighted.
         targeted_anchor = f"sdoc-anchor[id='{anchor}']:target"
         self.test_case.assert_element_present(targeted_anchor)
 
@@ -56,7 +58,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         # is the content div (js-toc_highlighting-content_root), which
         # clips its content via overflow, not the outer window, so
         # visibility must be checked against that container's own bounds.
-        def _node_is_in_viewport(_) -> bool:
+        def _node_is_in_viewport(_: WebDriver) -> bool:
             return self.test_case.execute_script(
                 """
                 const el = document.getElementById(arguments[0]);
@@ -80,10 +82,11 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
                 _node_is_in_viewport
             )
         except TimeoutException as exception:
-            raise TimeoutException(
+            msg = (
                 f"Element with anchor '{anchor}' did not appear within "
                 f"the content viewport in {timeout}s."
-            ) from exception
+            )
+            raise TimeoutException(msg) from exception
 
     def assert_node_containing_text_in_viewport(self, text: str) -> None:
         is_in_viewport = self.test_case.execute_script(
@@ -142,7 +145,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         return top
 
     def wait_for_new_requirement_form_visible(self) -> None:
-        def _form_top(_) -> dict | None:
+        def _form_top(_: WebDriver) -> dict | None:
             return self.test_case.execute_script(
                 """
                 // New forms have data-js-scroll-into-view on the inner form.
@@ -209,35 +212,39 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         # value rather than the settled one a later assertion must compare
         # against. Wait until consecutive samples stop moving instead of
         # relying on a single read.
-        start_time = datetime.now()
+        start_time = datetime.now(timezone.utc)
         # A full content replacement can turn the node's chunk back into a
         # lazy placeholder, so the node may not be rendered yet. Wait for it
         # to appear. Once it has appeared, a missing node is a failure.
         while (
             last_top := self._measure_node_containing_text_viewport_top(text)
         ) is None:
-            if (datetime.now() - start_time).total_seconds() >= timeout:
-                raise AssertionError(
+            if (
+                datetime.now(timezone.utc) - start_time
+            ).total_seconds() >= timeout:
+                msg = (
                     f"Node containing '{text}' did not appear within "
                     f"{timeout}s."
                 )
+                raise AssertionError(msg)
             self.test_case.sleep(sample_interval)
-        stable_since = datetime.now()
+        stable_since = datetime.now(timezone.utc)
 
         while True:
             self.test_case.sleep(sample_interval)
             current_top = self.get_node_containing_text_viewport_top(text)
-            now = datetime.now()
+            now = datetime.now(timezone.utc)
             if abs(current_top - last_top) > tolerance:
                 stable_since = now
             elif (now - stable_since).total_seconds() >= stable_duration:
                 return current_top
             last_top = current_top
             if (now - start_time).total_seconds() >= timeout:
-                raise AssertionError(
+                msg = (
                     f"Viewport top of node containing '{text}' did not "
                     f"settle within {timeout}s; last top was {current_top}."
                 )
+                raise AssertionError(msg)
 
     def assert_anchor_viewport_top_close(
         self,
@@ -249,7 +256,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
     ) -> None:
         last_top: list[float | None] = [None]
 
-        def _anchor_top_matches(_) -> bool:
+        def _anchor_top_matches(_: WebDriver) -> bool:
             top = self.test_case.execute_script(
                 """
                 const anchor = document.getElementById(arguments[0]);
@@ -271,10 +278,11 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
                 _anchor_top_matches
             )
         except TimeoutException as exception:
-            raise TimeoutException(
+            msg = (
                 f"Anchor '{anchor}' viewport top did not stay within "
                 f"{tolerance}px of {expected_top}; last top was {last_top[0]}."
-            ) from exception
+            )
+            raise TimeoutException(msg) from exception
 
     def assert_anchor_viewport_top_stable(
         self,
@@ -285,18 +293,21 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         sample_interval: float = 0.05,
         tolerance: float = 12,
     ) -> None:
-        start_time = datetime.now()
+        start_time = datetime.now(timezone.utc)
         measured_tops: list[float] = []
 
-        while (datetime.now() - start_time).total_seconds() < duration:
+        while (
+            datetime.now(timezone.utc) - start_time
+        ).total_seconds() < duration:
             measured_top = self.get_anchor_viewport_top(anchor)
             measured_tops.append(measured_top)
             if abs(measured_top - expected_top) > tolerance:
-                raise AssertionError(
+                msg = (
                     f"Anchor '{anchor}' viewport top moved outside "
                     f"{tolerance}px of {expected_top}; measured "
                     f"{measured_top}."
                 )
+                raise AssertionError(msg)
             self.test_case.sleep(sample_interval)
 
         assert len(measured_tops) > 0
@@ -309,7 +320,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
     ) -> None:
         last_gap: list[float | None] = [None]
 
-        def _scrolled_to_end(_) -> bool:
+        def _scrolled_to_end(_: WebDriver) -> bool:
             gap = self.test_case.execute_script(
                 """
                 const container = document.querySelector(
@@ -331,10 +342,11 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
                 _scrolled_to_end
             )
         except TimeoutException as exception:
-            raise TimeoutException(
+            msg = (
                 "Content viewport did not scroll to the end of the document; "
                 f"last distance to the end was {last_gap[0]}px."
-            ) from exception
+            )
+            raise TimeoutException(msg) from exception
 
     def assert_node_containing_text_viewport_top_close(
         self,
@@ -346,7 +358,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
     ) -> None:
         last_top: list[float | None] = [None]
 
-        def _node_top_matches(_) -> bool:
+        def _node_top_matches(_: WebDriver) -> bool:
             top = self.test_case.execute_script(
                 """
                 const node = [...document.querySelectorAll('sdoc-node')]
@@ -369,10 +381,11 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
                 _node_top_matches
             )
         except TimeoutException as exception:
-            raise TimeoutException(
+            msg = (
                 f"Node containing '{text}' viewport top did not stay within "
                 f"{tolerance}px of {expected_top}; last top was {last_top[0]}."
-            ) from exception
+            )
+            raise TimeoutException(msg) from exception
 
     def assert_node_containing_text_viewport_top_stable(
         self,
@@ -383,18 +396,21 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         sample_interval: float = 0.05,
         tolerance: float = 24,
     ) -> None:
-        start_time = datetime.now()
+        start_time = datetime.now(timezone.utc)
         measured_tops: list[float] = []
 
-        while (datetime.now() - start_time).total_seconds() < duration:
+        while (
+            datetime.now(timezone.utc) - start_time
+        ).total_seconds() < duration:
             measured_top = self.get_node_containing_text_viewport_top(text)
             measured_tops.append(measured_top)
             if abs(measured_top - expected_top) > tolerance:
-                raise AssertionError(
+                msg = (
                     f"Node containing '{text}' viewport top moved outside "
                     f"{tolerance}px of {expected_top}; measured "
                     f"{measured_top}."
                 )
+                raise AssertionError(msg)
             self.test_case.sleep(sample_interval)
 
         assert len(measured_tops) > 0
@@ -412,7 +428,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
     def do_delete_document(self, confirm: bool = True) -> None:
         self.actions_menu.do_click_action("document-delete-action")
 
-        # Confirmation required
+        # Confirmation required.
         if confirm:
             confirm_dialog = Confirm(self.test_case)
             confirm_dialog.do_confirm_action()
@@ -995,7 +1011,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         actions.perform()
 
         self.assert_document_chunk_loaded(chunk_id_to_load)
-        samples = self.test_case.execute_async_script(
+        return self.test_case.execute_async_script(
             """
             const done = arguments[0];
             requestAnimationFrame(() => {
@@ -1007,7 +1023,6 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
             });
             """
         )
-        return samples
 
     def do_record_anchor_while_scrolling_upward(
         self,
@@ -1286,7 +1301,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         )
         self.assert_document_chunk_loaded(prerequisite_chunk_id)
 
-        state = self.test_case.execute_async_script(
+        return self.test_case.execute_async_script(
             """
             const done = arguments[0];
             requestAnimationFrame(() => {
@@ -1300,9 +1315,10 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
             });
             """
         )
-        return state
 
-    def do_set_future_node_heights(self, heights_by_anchor: dict[str, int]):
+    def do_set_future_node_heights(
+        self, heights_by_anchor: dict[str, int]
+    ) -> None:
         # Add fixed heights before lazy chunks render, so replacing their
         # placeholders produces the exact vertical geometry required by the
         # test instead of depending on font metrics or statement wrapping.
@@ -1357,7 +1373,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
 
         self.test_case.drag_and_drop(xpath_from, xpath_to)
 
-        start_time = datetime.now()
+        start_time = datetime.now(timezone.utc)
         while True:
             try:
                 moved_node = self.test_case.find_element(
@@ -1369,10 +1385,9 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
                 pass
 
             self.test_case.sleep(0.1)
-            if (datetime.now() - start_time).total_seconds() > 10:
-                raise TimeoutError(
-                    "StrictDoc custom timeout: Moving element in the TOC"
-                )
+            if (datetime.now(timezone.utc) - start_time).total_seconds() > 10:
+                msg = "StrictDoc custom timeout: Moving element in the TOC"
+                raise TimeoutError(msg)
 
     def do_drag_first_toc_node_to_the_second(self) -> None:
         xpath_first_toc_node = '(//li[@draggable="true"])[1]'
@@ -1395,7 +1410,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         # finds an old element as it is being moved. To solve this, set a timeout
         # to wait some time until the new TOC is rendered.
         #
-        start_time = datetime.now()
+        start_time = datetime.now(timezone.utc)
         while True:
             new_root_node = self.test_case.find_element(
                 f'(//li[@data-nodeid="{second_toc_node_mid}"])[1]'
@@ -1411,10 +1426,9 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
                 # The element is the one from an old TOC. Keep waiting.
                 self.test_case.sleep(0.1)
 
-            if (datetime.now() - start_time).total_seconds() > 10:
-                raise TimeoutError(
-                    "StrictDoc custom timeout: Moving element in the TOC"
-                )
+            if (datetime.now(timezone.utc) - start_time).total_seconds() > 10:
+                msg = "StrictDoc custom timeout: Moving element in the TOC"
+                raise TimeoutError(msg)
 
     def do_click_on_tree_document(self, doc_order: int = 1) -> None:
         self.test_case.assert_element_not_present("//sdoc-modal", by=By.XPATH)
@@ -1422,15 +1436,19 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
             f'(//*[@data-testid="tree-document-link"])[{doc_order}]'
         )
 
-    def assert_document_config_edit_is_locked(self):
-        """Verifies the document-level edit button is disabled."""
+    def assert_document_config_edit_is_locked(self) -> None:
+        """
+        Verify the document-level edit button is disabled.
+        """
         element_class = self.test_case.get_attribute(
             '[data-testid="document-edit-config-action-disabled"]', "class"
         )
         assert "action_button--disabled" in element_class
 
-    def assert_document_config_edit_is_unlocked(self):
-        """Verifies the document-level edit button is fully interactive."""
+    def assert_document_config_edit_is_unlocked(self) -> None:
+        """
+        Verify the document-level edit button is fully interactive.
+        """
         self.test_case.assert_element_present(
             '[data-testid="document-edit-config-action"]'
         )
@@ -1506,11 +1524,11 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         if uploaded_filenames is not None:
             assert len(uploaded_filenames) == len(absolute_image_paths)
         for absolute_image_path in absolute_image_paths:
-            assert os.path.exists(absolute_image_path), (
+            assert Path(absolute_image_path).exists(), (
                 f"Test image not found at {absolute_image_path}"
             )
 
-        # Find the target editable field for the specific requirement
+        # Find the target editable field for the specific requirement.
         field_order_str = "last()" if field_order == -1 else str(field_order)
         xpath_field = (
             f"(//*[@data-testid='form-field-{field_name}'])[{field_order_str}]"
@@ -1557,7 +1575,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
             return input;
         """
 
-        # Execute the script to create the input, then "upload" the file to it
+        # Execute the script to create the input, then "upload" the file to it.
         file_input = self.test_case.driver.execute_script(
             js_drop_files, target_element, uploaded_filenames
         )
@@ -1569,7 +1587,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         # Wait for the UI to update
         # We wait until the upload placeholders disappear
         # and the image references appear.
-        start_time = datetime.now()
+        start_time = datetime.now(timezone.utc)
         while True:
             current_content = target_element.text
             upload_finished = not target_element.find_elements(
@@ -1587,10 +1605,9 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
             ):
                 break
 
-            if (datetime.now() - start_time).total_seconds() > 10:
-                raise TimeoutError(
-                    "Image upload failed or RST path never appeared."
-                )
+            if (datetime.now(timezone.utc) - start_time).total_seconds() > 10:
+                msg = "Image upload failed or RST path never appeared."
+                raise TimeoutError(msg)
 
             self.test_case.sleep(0.5)
 
@@ -1646,15 +1663,16 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         )
 
     def release_asset_upload_response(self, index: int) -> None:
-        start_time = datetime.now()
+        start_time = datetime.now(timezone.utc)
         while True:
             response_count = self.test_case.driver.execute_script(
                 "return window.__assetUploadResponses.length;"
             )
             if response_count > index:
                 break
-            if (datetime.now() - start_time).total_seconds() > 10:
-                raise TimeoutError("Asset upload request was not captured.")
+            if (datetime.now(timezone.utc) - start_time).total_seconds() > 10:
+                msg = "Asset upload request was not captured."
+                raise TimeoutError(msg)
             self.test_case.sleep(0.1)
         self.test_case.driver.execute_script(
             "window.__assetUploadResponses[arguments[0]]();", index
@@ -1704,8 +1722,9 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         self, field_name: str, field_order: int = 1
     ) -> str:
         """
-        The value that the form sends for the field: the hidden input next
-        to it.
+        Return the value that the form sends for the field.
+
+        The value is in the hidden input next to the field.
         """
         field_order_str = "last()" if field_order == -1 else str(field_order)
         xpath_field = (
@@ -1734,8 +1753,9 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         self, field_name: str, field_order: int = 1
     ) -> None:
         """
-        Selects the first upload placeholder of the field and deletes it
-        with Backspace, as the user would.
+        Select the first upload placeholder of the field and delete it.
+
+        The deletion uses Backspace, as the user would.
         """
         field_order_str = "last()" if field_order == -1 else str(field_order)
         xpath_field = (
@@ -1764,7 +1784,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
 
     def do_drop_file_outside_editable(self, file_path: str) -> bool:
         absolute_file_path = os.path.abspath(file_path)
-        assert os.path.exists(absolute_file_path), (
+        assert Path(absolute_file_path).exists(), (
             f"Test file not found at {absolute_file_path}"
         )
 
@@ -1801,13 +1821,13 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
         field_order: int = 1,
         wait_for_upload: bool = True,
     ) -> None:
-        # Verify the file exists locally
+        # Verify the file exists locally.
         absolute_image_path = os.path.abspath(image_path)
-        assert os.path.exists(absolute_image_path), (
+        assert Path(absolute_image_path).exists(), (
             f"Test image not found at {absolute_image_path}"
         )
 
-        # Find the target editable field for the specific requirement
+        # Find the target editable field for the specific requirement.
         field_order_str = "last()" if field_order == -1 else str(field_order)
         xpath_field = (
             f"(//*[@data-testid='form-field-{field_name}'])[{field_order_str}]"
@@ -1852,7 +1872,7 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
             return input;
         """
 
-        # Execute the script to create the input, then "upload" the file to it
+        # Execute the script to create the input, then "upload" the file to it.
         file_input = self.test_case.driver.execute_script(
             js_paste_files, target_element
         )
@@ -1863,10 +1883,10 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
 
         # Wait for the UI to update
         # We wait until the image reference appears.
-        start_time = datetime.now()
+        start_time = datetime.now(timezone.utc)
         while True:
             current_content = target_element.text
-            # Checking for both asset path variations just to be safe
+            # Checking for both asset path variations just to be safe.
             if ".. image:: ./_assets/" in current_content:
                 break
             if '<img src="./_assets/' in current_content:
@@ -1876,9 +1896,8 @@ class Screen_Document(Screen):  # pylint: disable=invalid-name
             if "Image upload failed" in current_content:
                 break
 
-            if (datetime.now() - start_time).total_seconds() > 10:
-                raise TimeoutError(
-                    "Image paste failed or RST path never appeared."
-                )
+            if (datetime.now(timezone.utc) - start_time).total_seconds() > 10:
+                msg = "Image paste failed or RST path never appeared."
+                raise TimeoutError(msg)
 
             self.test_case.sleep(0.5)

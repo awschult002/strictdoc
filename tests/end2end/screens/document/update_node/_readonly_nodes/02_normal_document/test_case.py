@@ -8,11 +8,13 @@ from tests.end2end.server import SDocTestServer
 
 class Test(E2ECase):
     """
-    Verify that a standard document parsed from an .sdoc file with no source-code
+    Verify that a normal document has all actions enabled.
+
+    A standard document parsed from an .sdoc file with no source-code
     inclusions should have all document and node actions fully enabled.
     """
 
-    def test_normal_document_ui_actions(self):
+    def test_normal_document_ui_actions(self) -> None:
         test_setup = End2EndTestSetup(path_to_test_file=__file__)
 
         with SDocTestServer(
@@ -28,10 +30,10 @@ class Test(E2ECase):
 
             screen_document.assert_on_screen_document()
 
-            # VERIFY: Document Level Unlocked
+            # VERIFY: Document Level Unlocked.
             screen_document.assert_document_config_edit_is_unlocked()
 
-            # VERIFY: Node Level Unlocked
+            # VERIFY: Node Level Unlocked.
             node = screen_document.get_node()
             node.assert_add_action_is_unlocked()
             node.assert_edit_node_action_is_unlocked()

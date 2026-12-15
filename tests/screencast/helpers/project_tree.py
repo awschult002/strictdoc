@@ -1,14 +1,20 @@
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from playwright.sync_api import expect
 
 from tests.screencast.helpers.actions_menu import ActionsMenu
 from tests.screencast.helpers.form_add_document import Form_AddDocument
-from tests.screencast.helpers.pointer import Pointer
+
+if TYPE_CHECKING:
+    from tests.screencast.helpers.pointer import Pointer
 
 
 class ProjectTree:
     """
+    Drive the project tree in the screencast scenarios.
+
     Playwright counterpart of
     tests/end2end/helpers/screens/project_index/screen_project_index.py,
     covering only what the screencast scenarios currently need.

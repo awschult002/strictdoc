@@ -1,6 +1,7 @@
 import os
 import stat
 from operator import attrgetter
+from pathlib import Path
 from typing import Dict, Iterator, List, Optional, Set, Tuple, Union
 
 from typing_extensions import TypeAlias
@@ -20,7 +21,9 @@ FileOrFolderEntry: TypeAlias = Union["File", "Folder"]
 
 
 class File:
-    def __init__(self, level: int, full_path: str, rel_path: SDocRelativePath):
+    def __init__(
+        self, level: int, full_path: str, rel_path: SDocRelativePath
+    ) -> None:
         # No check that the path exists: the callers pass paths that they
         # found on disk, and a check would cost a stat() call for every file
         # on every export.
@@ -31,8 +34,8 @@ class File:
         self.full_path: str = full_path
         self.rel_path: SDocRelativePath = rel_path
         self.folder_path: str = os.path.dirname(self.full_path)
-        self.mount_folder: str = os.path.basename(self.folder_path)
-        self.file_name: str = os.path.basename(self.full_path)
+        self.mount_folder: str = Path(self.folder_path).name
+        self.file_name: str = Path(self.full_path).name
         self.files = [self]
         self.subfolder_trees: List[Folder] = []
 
@@ -53,14 +56,14 @@ class Folder:
 
         self.full_path: str = full_path
         self.rel_path: str = rel_path if rel_path != "." else ""
-        self.mount_folder: str = os.path.basename(self.full_path)
+        self.mount_folder: str = Path(self.full_path).name
         # os.path.normpath() changes the last component of a path only if
         # the path ends with a separator, ".", or "..". For other paths, for
         # example all folders that os.walk() finds, skip the slow call.
         self.folder_name: str = (
             self.mount_folder
             if self.mount_folder not in ("", ".", "..")
-            else os.path.basename(os.path.normpath(full_path))
+            else Path(os.path.normpath(full_path)).name
         )
         self.level: int = level
         self.files: List[File] = []
@@ -131,7 +134,7 @@ class FileFinder:
         search reuses the scans of the unchanged folders. See
         file_listing_cache.py.
         """
-        assert os.path.isdir(root_path)
+        assert Path(root_path).is_dir()
         assert os.path.isabs(root_path), root_path
         assert not root_path.endswith("/"), root_path
 
@@ -257,10 +260,10 @@ class FileFinder:
             if len(current_tree.files) > 0:
                 current_tree.has_sdoc_content = True
 
-            for subfolder_ in reversed(scanned_folder.subfolders):
-                folders_to_walk.append(
-                    os.path.join(current_dir_full_path_, subfolder_)
-                )
+            folders_to_walk.extend(
+                os.path.join(current_dir_full_path_, subfolder_)
+                for subfolder_ in reversed(scanned_folder.subfolders)
+            )
 
             if current_dir_full_path_ == root_path:
                 continue
@@ -290,10 +293,7 @@ class FileFinder:
 
         listing_cache.save()
 
-        file_tree_structure = FileTree(
-            root_folder_or_file=folder_map[root_path]
-        )
-        return file_tree_structure
+        return FileTree(root_folder_or_file=folder_map[root_path])
 
     @staticmethod
     def _scan_folder(
@@ -314,7 +314,7 @@ class FileFinder:
         link, so a folder with a symbolic link is not stored.
         """
         try:
-            folder_mtime_ns = os.stat(folder_path).st_mtime_ns
+            folder_mtime_ns = Path(folder_path).stat().st_mtime_ns
             entries = list(os.scandir(folder_path))
         except OSError:
             return None
@@ -386,7 +386,7 @@ class FileFinder:
             # only the included files cost a stat() call.
             full_file_path = os.path.join(folder_path, file_)
             try:
-                file_stat = os.stat(full_file_path)
+                file_stat = Path(full_file_path).stat()
             except OSError:  # pragma: no cover
                 continue
             if not stat.S_ISREG(file_stat.st_mode):  # pragma: no cover
@@ -414,7 +414,7 @@ class PathFinder:
         include_paths: List[str],
         exclude_paths: List[str],
     ) -> List[str]:
-        assert os.path.isdir(root_path)
+        assert Path(root_path).is_dir()
         assert os.path.isabs(root_path)
 
         path_filter_includes = PathFilter(
@@ -444,14 +444,14 @@ class PathFinder:
                 current_root_relative_path
             ).relative_path_posix
 
-            if len(current_root_relative_path) > 0:
-                if path_filter_excludes.match(
+            if len(current_root_relative_path) > 0 and (
+                path_filter_excludes.match(current_root_relative_path_posix)
+                or not path_filter_includes.match(
                     current_root_relative_path_posix
-                ) or not path_filter_includes.match(
-                    current_root_relative_path_posix
-                ):
-                    dirs[:] = []
-                    continue
+                )
+            ):
+                dirs[:] = []
+                continue
 
             dirs[:] = [
                 d
@@ -460,7 +460,7 @@ class PathFinder:
                 and d not in ("build", "output", "Output", "tests")
             ]
 
-            if os.path.basename(current_dir_full_path_) == directory:
+            if Path(current_dir_full_path_).name == directory:
                 directories.append(current_dir_full_path_)
 
         print(f"Scanned {count} directories.")  # noqa: T201

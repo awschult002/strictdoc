@@ -1,6 +1,6 @@
 import os.path
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
 from strictdoc.core.document_iterator import SDocDocumentIterator
 from strictdoc.core.document_meta import DocumentMeta
@@ -11,9 +11,7 @@ from strictdoc.formats.rst.formatter import wrap_rst_text
 from strictdoc.formats.rst.rst_grid_table_aligner import format_grid_tables
 from strictdoc.formats.sdoc.constants import SDocMarkup
 from strictdoc.formats.sdoc.models.document import SDocDocument
-from strictdoc.formats.sdoc.models.document_config import DocumentConfig
 from strictdoc.formats.sdoc.models.document_from_file import DocumentFromFile
-from strictdoc.formats.sdoc.models.document_grammar import DocumentGrammar
 from strictdoc.formats.sdoc.models.document_view import (
     DefaultViewElement,
     ViewElement,
@@ -44,6 +42,10 @@ from strictdoc.formats.sdoc.node_filter import NodeFilter
 from strictdoc.helpers.cast import assert_cast
 from strictdoc.helpers.string import ensure_newline
 
+if TYPE_CHECKING:
+    from strictdoc.formats.sdoc.models.document_config import DocumentConfig
+    from strictdoc.formats.sdoc.models.document_grammar import DocumentGrammar
+
 
 class SDWriter:
     def __init__(
@@ -63,8 +65,8 @@ class SDWriter:
 
         document_meta: DocumentMeta = assert_cast(document.meta, DocumentMeta)
 
-        with open(
-            document_meta.input_doc_full_path, "w", encoding="utf8"
+        with Path(document_meta.input_doc_full_path).open(
+            "w", encoding="utf8"
         ) as output_file:
             output_file.write(document_content)
 
@@ -77,7 +79,9 @@ class SDWriter:
             path_to_output_fragment = os.path.join(
                 path_to_output_file_dir, fragment_path_
             )
-            with open(path_to_output_fragment, "w", encoding="utf8") as file_:
+            with Path(path_to_output_fragment).open(
+                "w", encoding="utf8"
+            ) as file_:
                 file_.write(fragment_content_)
 
     def write(self, document: SDocDocument) -> str:
@@ -398,7 +402,8 @@ class SDWriter:
 
             return output
 
-        raise AssertionError("Must not reach here")  # pragma: no cover
+        msg = "Must not reach here"  # pragma: no cover
+        raise AssertionError(msg)  # pragma: no cover
 
     @staticmethod
     def _print_document_from_file(document_from_file: DocumentFromFile) -> str:
@@ -420,8 +425,13 @@ class SDWriter:
 
         output = ""
 
-        current_view: ViewElement = document.view.get_current_view(
-            self.project_config.view
+        # Only an explicitly requested view (export --view) filters the fields.
+        # Otherwise, e.g., when the server saves a document, all fields are
+        # written because a view only affects what is displayed.
+        current_view: Optional[ViewElement] = (
+            document.view.get_current_view(self.project_config.view)
+            if self.project_config.view is not None
+            else None
         )
         element = document.grammar.elements_by_type[section_content.node_type]
 
@@ -433,7 +443,7 @@ class SDWriter:
                     output += section_content.reserved_mid
                     output += "\n"
                 continue
-            if not current_view.includes_field(
+            if current_view is not None and not current_view.includes_field(
                 section_content.node_type, field_name
             ):
                 continue
@@ -614,5 +624,6 @@ class SDWriter:
                     output += child_reference.role
                     output += "\n"
             else:
-                raise AssertionError("Must not reach here.")  # pragma: no cover
+                msg = "Must not reach here."  # pragma: no cover
+                raise TypeError(msg)  # pragma: no cover
         return output

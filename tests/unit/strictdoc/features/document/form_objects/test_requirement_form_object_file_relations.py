@@ -1,3 +1,5 @@
+from typing import Any
+
 import pytest
 from starlette.datastructures import FormData
 
@@ -10,18 +12,18 @@ from tests.unit.helpers.document_builder import DocumentBuilder
 
 
 class _FileIndexStub:
-    def __init__(self, paths):
+    def __init__(self, paths: Any) -> None:
         self.paths = paths
 
-    def get_coverage_info_weak(self, path):
+    def get_coverage_info_weak(self, path: Any) -> Any:
         return object() if path in self.paths else None
 
 
 class _TraceabilityIndexStub:
-    def __init__(self, paths):
+    def __init__(self, paths: Any) -> None:
         self.file_index = _FileIndexStub(paths)
 
-    def get_file_traceability_index(self):
+    def get_file_traceability_index(self) -> Any:
         return self.file_index
 
 
@@ -44,54 +46,54 @@ def _field(path: str, line_range: str = "") -> RequirementReferenceFormField:
     )
 
 
-def _validate(field, enabled=True):
+def _validate(field: Any, enabled: Any = True) -> Any:
     RequirementFormObject._validate_file_relation(
         field, _TraceabilityIndexStub({"src/file.c"}), _config(enabled)
     )
     return field.validation_messages
 
 
-def test_valid_path_and_line_range_is_normalized():
+def test_valid_path_and_line_range_is_normalized() -> None:
     field = _field("src/file.c", " 3 ,7 ")
     assert _validate(field) == []
     assert field.field_line_range == "3, 7"
 
 
-def test_valid_path_without_line_range():
+def test_valid_path_without_line_range() -> None:
     assert _validate(_field("src/file.c")) == []
 
 
-def test_unknown_path_is_rejected():
+def test_unknown_path_is_rejected() -> None:
     messages = _validate(_field("src/missing.c"))
     assert len(messages) == 1
     assert "does not exist" in messages[0]
 
 
-def test_empty_path_is_rejected():
+def test_empty_path_is_rejected() -> None:
     assert _validate(_field("")) == ["File path must not be empty."]
 
 
 @pytest.mark.parametrize("line_range", ["1", "a, b", "1, 2, 3", "1-2"])
-def test_malformed_line_range_is_rejected(line_range):
+def test_malformed_line_range_is_rejected(line_range: Any) -> None:
     messages = _validate(_field("src/file.c", line_range))
     assert len(messages) == 1
     assert "format" in messages[0]
 
 
 @pytest.mark.parametrize("line_range", ["5, 4", "0, 4"])
-def test_out_of_order_line_range_is_rejected(line_range):
+def test_out_of_order_line_range_is_rejected(line_range: Any) -> None:
     messages = _validate(_field("src/file.c", line_range))
     assert len(messages) == 1
     assert "not greater" in messages[0]
 
 
-def test_feature_disabled_explains_itself():
+def test_feature_disabled_explains_itself() -> None:
     messages = _validate(_field("src/file.c"), enabled=False)
     assert len(messages) == 1
     assert "REQUIREMENT_TO_SOURCE_TRACEABILITY" in messages[0]
 
 
-def test_create_from_request_reads_file_relation_with_line_range():
+def test_create_from_request_reads_file_relation_with_line_range() -> None:
     document_builder = DocumentBuilder()
     document_builder.add_requirement("REQ-001")
     document = document_builder.build()

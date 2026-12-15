@@ -3,22 +3,25 @@
 """
 
 import os
+from typing import TYPE_CHECKING, ClassVar, List, Tuple
 
 from tests.end2end.e2e_case import E2ECase
 from tests.end2end.helpers.screens.project_index.screen_project_index import (
     Screen_ProjectIndex,
 )
-from tests.end2end.helpers.screens.project_statistics.project_statistics import (
-    Screen_ProjectStatistics,
-)
-from tests.end2end.helpers.screens.search.search import Screen_SearchResults
 from tests.end2end.server import SDocTestServer
+
+if TYPE_CHECKING:
+    from tests.end2end.helpers.screens.project_statistics.project_statistics import (
+        Screen_ProjectStatistics,
+    )
+    from tests.end2end.helpers.screens.search.search import Screen_SearchResults
 
 path_to_this_test_file_folder = os.path.dirname(os.path.abspath(__file__))
 
 
 class Test(E2ECase):
-    expected_search_results = [
+    expected_search_results: ClassVar[List[Tuple[str, int]]] = [
         ("search-total-sections", 2),
         ("search-sections-without-any-text", 2),
         ("search-total-requirements", 5),
@@ -41,7 +44,7 @@ class Test(E2ECase):
         ("search-total-tbc", 1),
     ]
 
-    def test(self):
+    def test(self) -> None:
         with SDocTestServer(
             input_path=path_to_this_test_file_folder
         ) as test_server:

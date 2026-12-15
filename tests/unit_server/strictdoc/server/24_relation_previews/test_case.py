@@ -1,5 +1,6 @@
 import json
 import os
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -15,7 +16,7 @@ PREVIEWS_PREFIX = (
 
 
 @pytest.fixture(scope="module")
-def project_config():
+def project_config() -> Any:
     server_config = ServerCLICommandConfig(
         debug=False,
         command="server",
@@ -31,7 +32,7 @@ def project_config():
     return project_config
 
 
-def read_previews(response) -> dict:
+def read_previews(response: Any) -> dict:
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/javascript")
     payload = response.text.split(PREVIEWS_PREFIX, 1)[1]
@@ -40,7 +41,7 @@ def read_previews(response) -> dict:
 
 def test_relation_previews_are_rendered_on_request(
     project_config: ProjectConfig,
-):
+) -> None:
     client = TestClient(create_app(project_config=project_config))
 
     # REQ-PARENT-1 has a child in child.sdoc. REQ-SAME-CHILD is only linked
@@ -59,7 +60,7 @@ def test_relation_previews_are_rendered_on_request(
 
 def test_relation_previews_for_unknown_document_is_404(
     project_config: ProjectConfig,
-):
+) -> None:
     client = TestClient(create_app(project_config=project_config))
     response = client.get(
         "/24_relation_previews/missing.sdoc-relation-previews.js"
