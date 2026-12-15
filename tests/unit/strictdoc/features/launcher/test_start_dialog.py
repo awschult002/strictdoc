@@ -54,7 +54,9 @@ def root() -> Iterator[tk.Tk]:
 
 @pytest.fixture
 def messages(monkeypatch: pytest.MonkeyPatch) -> List[str]:
-    """Record message boxes instead of showing them."""
+    """
+    Record message boxes instead of showing them.
+    """
     recorded_messages: List[str] = []
 
     def _record(title: str, message: str, **_kwargs: Any) -> bool:

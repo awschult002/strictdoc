@@ -41,7 +41,7 @@ class Test(E2ECase):
             form_edit_node.do_select_relation_role(new_relation_mid, "File")
             form_edit_node.do_fill_in_field_relation_and_autocomplete(
                 new_relation_mid,
-                "file",  # autocompletes to 'file.py'
+                "file",  # Autocompletes to 'file.py'.
             )
             form_edit_node.do_fill_in_field_relation_line_range(
                 new_relation_mid, "1, 2"

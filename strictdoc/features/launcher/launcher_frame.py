@@ -722,7 +722,9 @@ class StrictDocLauncher(tk.Tk):
         return {"win32": "wait"}.get(sys.platform, "watch")
 
     def _start_export_progress(self) -> None:
-        """Show and start the indeterminate export progress bar."""
+        """
+        Show and start the indeterminate export progress bar.
+        """
         self._export_in_progress = True
 
         self.export_btn.configure(state="disabled", text="Export running...")
@@ -741,7 +743,9 @@ class StrictDocLauncher(tk.Tk):
             self.configure(cursor=self._busy_cursor_name())
 
     def _stop_export_progress(self) -> None:
-        """Stop and hide the export progress bar."""
+        """
+        Stop and hide the export progress bar.
+        """
         self._export_in_progress = False
 
         with contextlib.suppress(Exception):

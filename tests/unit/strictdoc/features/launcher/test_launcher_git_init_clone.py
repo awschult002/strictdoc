@@ -86,7 +86,9 @@ def api() -> SimpleNamespace:
 
 @pytest.fixture(autouse=True)
 def git_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """Keep Git away from the user's configuration and credential helpers."""
+    """
+    Keep Git away from the user's configuration and credential helpers.
+    """
     home = tmp_path / "home"
     home.mkdir()
     monkeypatch.setenv("HOME", str(home))
@@ -104,7 +106,9 @@ def git_environment(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 @pytest.fixture
 def remote(tmp_path: Path) -> Path:
-    """Return a bare repository with one commit that contains a StrictDoc project."""
+    """
+    Return a bare repository with one commit that contains a StrictDoc project.
+    """
     remote_path = tmp_path / "remote.git"
     _git(tmp_path, "init", "--bare", "--initial-branch=main", str(remote_path))
     seed = tmp_path / "seed"
@@ -134,7 +138,9 @@ def folder(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def credential_server() -> Iterator[str]:
-    """Serve a local HTTP server that asks every request for credentials."""
+    """
+    Serve a local HTTP server that asks every request for credentials.
+    """
 
     class _Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self) -> None:

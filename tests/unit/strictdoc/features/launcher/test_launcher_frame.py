@@ -53,7 +53,9 @@ def collect_tk_garbage() -> Iterator[None]:
 
 @pytest.fixture
 def settings(monkeypatch: pytest.MonkeyPatch) -> Dict[str, object]:
-    """Keep the launcher settings in memory instead of the user profile."""
+    """
+    Keep the launcher settings in memory instead of the user profile.
+    """
     stored_settings: Dict[str, object] = {}
 
     def _load(_self: StrictDocLauncher) -> Dict[str, object]:
