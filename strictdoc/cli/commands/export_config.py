@@ -75,9 +75,8 @@ class ExportCLICommandConfig:
 
     def validate(self) -> None:
         if self.query is not None and self.filter_nodes is not None:
-            raise CLIValidationError(
-                "export: --query and --filter-nodes cannot be used together."
-            )
+            msg = "export: --query and --filter-nodes cannot be used together."
+            raise CLIValidationError(msg)
         for idx_, input_path_ in enumerate(self.input_paths.copy()):
             if len(input_path_) == 0 or not Path(input_path_).exists():
                 msg = f"Provided input path does not exist: {input_path_}"

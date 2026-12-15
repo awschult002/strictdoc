@@ -2085,12 +2085,10 @@ class StrictDocLauncher(tk.Tk):
 
         previous_handlers: Dict[int, Any] = {}
         for signal_ in (signal.SIGTERM, signal.SIGINT):
-            try:
+            with contextlib.suppress(OSError, ValueError):
                 previous_handlers[signal_] = signal.signal(
                     signal_, _handle_signal
                 )
-            except (OSError, ValueError):
-                pass
         return previous_handlers
 
 

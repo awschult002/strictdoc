@@ -14,8 +14,8 @@ from strictdoc.cli.commands.launcher_command import is_launcher_available
 if not is_launcher_available():
     pytest.skip("tkinter is not available", allow_module_level=True)
 
-from strictdoc.features.launcher import launcher_frame  # noqa: E402
-from strictdoc.features.launcher.launcher_frame import (  # noqa: E402
+from strictdoc.features.launcher import launcher_frame
+from strictdoc.features.launcher.launcher_frame import (
     StrictDocLauncher,
 )
 

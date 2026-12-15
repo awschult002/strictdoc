@@ -124,35 +124,31 @@ def validate_saved_queries(queries: List[SavedQuery]) -> None:
     )
 
     if not isinstance(queries, list):
-        raise ValueError(
-            f"config: queries: expected a list of SavedQuery: {queries!r}."
-        )
+        msg = f"config: queries: expected a list of SavedQuery: {queries!r}."
+        raise ValueError(msg)
     seen_titles = set()
     for query_ in queries:
         if not isinstance(query_, SavedQuery):
-            raise ValueError(
-                f"config: queries: expected a SavedQuery, got: {query_!r}."
-            )
+            msg = f"config: queries: expected a SavedQuery, got: {query_!r}."
+            raise ValueError(msg)
         if not isinstance(query_.title, str) or len(query_.title.strip()) == 0:
-            raise ValueError(
-                "config: queries: a query title must not be empty."
-            )
+            msg = "config: queries: a query title must not be empty."
+            raise ValueError(msg)
         if query_.title in seen_titles:
-            raise ValueError(
-                f"config: queries: duplicate query title: '{query_.title}'."
-            )
+            msg = f"config: queries: duplicate query title: '{query_.title}'."
+            raise ValueError(msg)
         seen_titles.add(query_.title)
         if not isinstance(query_.value, str) or len(query_.value.strip()) == 0:
-            raise ValueError(
-                f"config: queries: query '{query_.title}' has an empty value."
-            )
+            msg = f"config: queries: query '{query_.title}' has an empty value."
+            raise ValueError(msg)
         try:
             QueryReader.read(query_.value.strip())
         except Exception as exception_:
-            raise ValueError(
+            msg = (
                 f"config: queries: query '{query_.title}' could not be "
                 f"parsed: {exception_}"
-            ) from exception_
+            )
+            raise ValueError(msg) from exception_
 
 
 class ProjectFeature(str, Enum):
@@ -980,11 +976,12 @@ class ProjectConfig:
                 known_titles = ", ".join(
                     f"'{query_.title}'" for query_ in self.queries
                 )
-                raise CLIValidationError(
+                msg = (
                     f"export: --query: no saved query with the title "
                     f"'{export_config.query}' in the project config. "
                     f"Saved queries: {known_titles or 'none'}."
                 )
+                raise CLIValidationError(msg)
             self.filter_nodes = saved_query.value.strip()
         self.excel_export_fields = export_config.fields
         self.view = export_config.view

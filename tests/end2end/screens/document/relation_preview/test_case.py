@@ -133,7 +133,7 @@ class Test(E2ECase):
 
         self.assert_no_js_errors()
 
-    def test_static_export(self):
+    def test_static_export(self) -> None:
         with SDocTestHTMLExporter(input_path=path_to_this_test_file_folder) as (
             exporter
         ):
@@ -147,7 +147,7 @@ class Test(E2ECase):
             self.assert_preview_shows_parent()
             self.assert_no_js_errors()
 
-    def test_server(self):
+    def test_server(self) -> None:
         with SDocTestServer(input_path=path_to_this_test_file_folder) as (
             test_server
         ):

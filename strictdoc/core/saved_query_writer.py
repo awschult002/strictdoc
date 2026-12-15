@@ -74,9 +74,8 @@ def _find_project_config_call(tree: ast.Module) -> ast.Call:
         if isinstance(node_, ast.FunctionDef) and node_.name == "create_config":
             create_config = node_
     if create_config is None:
-        raise SavedQueryWriteError(
-            "The config file has no create_config() function."
-        )
+        msg = "The config file has no create_config() function."
+        raise SavedQueryWriteError(msg)
     calls = [
         node_
         for node_ in ast.walk(create_config)
@@ -93,10 +92,11 @@ def _find_project_config_call(tree: ast.Module) -> ast.Call:
         )
     ]
     if len(calls) != 1:
-        raise SavedQueryWriteError(
+        msg = (
             "Could not find exactly one ProjectConfig(...) call in "
             "create_config(). Add the query to the config file by hand."
         )
+        raise SavedQueryWriteError(msg)
     return calls[0]
 
 
@@ -169,9 +169,8 @@ def append_saved_query(config_source: str, *, title: str, value: str) -> str:
     try:
         tree = ast.parse(config_source)
     except SyntaxError as exception_:
-        raise SavedQueryWriteError(
-            f"The config file could not be parsed: {exception_}"
-        ) from exception_
+        msg = f"The config file could not be parsed: {exception_}"
+        raise SavedQueryWriteError(msg) from exception_
 
     source = _Source(config_source)
     new_query = f"SavedQuery(title={title!r}, value={value!r})"
@@ -183,10 +182,11 @@ def append_saved_query(config_source: str, *, title: str, value: str) -> str:
     )
     if queries_keyword is not None:
         if not isinstance(queries_keyword.value, ast.List):
-            raise SavedQueryWriteError(
+            msg = (
                 "The queries argument of ProjectConfig(...) is not a list "
                 "literal. Add the query to the config file by hand."
             )
+            raise SavedQueryWriteError(msg)
         _append_item(
             source, queries_keyword.value, queries_keyword.value.elts, new_query
         )
@@ -224,18 +224,19 @@ def save_query_to_project_config(
     """
     config_py_path = project_config.config_py_path
     if config_py_path is None:
-        raise SavedQueryWriteError(
+        msg = (
             "Queries can only be saved to a strictdoc_config.py project "
             "config. Add the query to the config file by hand."
         )
+        raise SavedQueryWriteError(msg)
     title = title.strip()
     value = value.strip()
     if len(title) == 0:
-        raise SavedQueryWriteError("The query title must not be empty.")
+        msg = "The query title must not be empty."
+        raise SavedQueryWriteError(msg)
     if project_config.get_saved_query(title) is not None:
-        raise SavedQueryWriteError(
-            f"A saved query with the title '{title}' already exists."
-        )
+        msg = f"A saved query with the title '{title}' already exists."
+        raise SavedQueryWriteError(msg)
     try:
         validate_saved_queries(
             [*project_config.queries, SavedQuery(title=title, value=value)]
@@ -258,17 +259,19 @@ def save_query_to_project_config(
         )
         reloaded_query = reloaded_config.get_saved_query(title)
         if reloaded_query is None or reloaded_query.value != value:
-            raise SavedQueryWriteError(
+            msg = (
                 "The saved query was not found after reloading the config "
                 "file. Add the query to the config file by hand."
             )
+            raise SavedQueryWriteError(msg)
     except Exception as exception_:
         write(old_source)
         if isinstance(exception_, SavedQueryWriteError):
             raise
-        raise SavedQueryWriteError(
+        msg = (
             f"The config file could not be reloaded after saving the query, "
             f"so the change was undone: {exception_}"
-        ) from exception_
+        )
+        raise SavedQueryWriteError(msg) from exception_
 
     project_config.queries = reloaded_config.queries

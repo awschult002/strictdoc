@@ -515,12 +515,12 @@ def test_91_relevant_source_nodes_entry_with_source_nodes() -> None:
 #
 # Saved queries.
 #
-def test_92_saved_queries_default_to_empty_list():
+def test_92_saved_queries_default_to_empty_list() -> None:
     project_config = ProjectConfig()
     assert project_config.queries == []
 
 
-def test_93_saved_queries_are_stored_and_looked_up_by_title():
+def test_93_saved_queries_are_stored_and_looked_up_by_title() -> None:
     query = SavedQuery(title="Requirements", value="node.is_requirement")
     project_config = ProjectConfig(queries=[query])
     assert project_config.queries == [query]
@@ -528,14 +528,14 @@ def test_93_saved_queries_are_stored_and_looked_up_by_title():
     assert project_config.get_saved_query("Unknown") is None
 
 
-def test_94_saved_queries_reject_empty_title():
+def test_94_saved_queries_reject_empty_title() -> None:
     with pytest.raises(ValueError, match="title must not be empty"):
         _ = ProjectConfig(
             queries=[SavedQuery(title="  ", value="node.is_requirement")]
         )
 
 
-def test_95_saved_queries_reject_duplicate_titles():
+def test_95_saved_queries_reject_duplicate_titles() -> None:
     with pytest.raises(ValueError, match="duplicate query title: 'Same'"):
         _ = ProjectConfig(
             queries=[
@@ -545,24 +545,24 @@ def test_95_saved_queries_reject_duplicate_titles():
         )
 
 
-def test_96_saved_queries_reject_value_that_does_not_parse():
+def test_96_saved_queries_reject_value_that_does_not_parse() -> None:
     with pytest.raises(ValueError, match="query 'Broken' could not be parsed"):
         _ = ProjectConfig(
             queries=[SavedQuery(title="Broken", value="node.is_nothing(")]
         )
 
 
-def test_97_saved_queries_reject_empty_value():
+def test_97_saved_queries_reject_empty_value() -> None:
     with pytest.raises(ValueError, match="query 'Empty' has an empty value"):
         _ = ProjectConfig(queries=[SavedQuery(title="Empty", value="")])
 
 
-def test_98_saved_queries_reject_items_that_are_not_saved_queries():
+def test_98_saved_queries_reject_items_that_are_not_saved_queries() -> None:
     with pytest.raises(ValueError, match="expected a SavedQuery"):
         _ = ProjectConfig(queries=[{"title": "A", "value": "node.is_section"}])
 
 
-def test_99_saved_queries_load_from_python_config(tmp_path):
+def test_99_saved_queries_load_from_python_config(tmp_path) -> None:
     path_to_config = tmp_path / "strictdoc_config.py"
     path_to_config.write_text(
         """\

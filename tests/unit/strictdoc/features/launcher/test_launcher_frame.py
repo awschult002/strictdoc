@@ -23,13 +23,13 @@ if not is_launcher_available():
 if sys.platform.startswith("linux") and len(os.environ.get("DISPLAY", "")) == 0:
     pytest.skip("no display (DISPLAY is not set)", allow_module_level=True)
 
-import tkinter as tk  # noqa: E402
+import tkinter as tk
 
-from strictdoc.features.launcher import launcher_frame  # noqa: E402
-from strictdoc.features.launcher.launcher_frame import (  # noqa: E402
+from strictdoc.features.launcher import launcher_frame
+from strictdoc.features.launcher.launcher_frame import (
     StrictDocLauncher,
 )
-from strictdoc.features.launcher.launcher_session import (  # noqa: E402
+from strictdoc.features.launcher.launcher_session import (
     LauncherOptions,
     is_port_free,
 )
@@ -94,7 +94,8 @@ def project_path(tmp_path: Path) -> Path:
 
 
 def _fail_on_message_box(title: str, message: str, **_kwargs: object) -> None:
-    raise AssertionError(f"Unexpected message box: {title}: {message}")
+    msg = f"Unexpected message box: {title}: {message}"
+    raise AssertionError(msg)
 
 
 def _get_unused_port() -> int:

@@ -18,29 +18,30 @@ def free_port():
             sock.close()
         if 1024 <= port <= 65000:
             return port
-    raise RuntimeError(
+    msg = (
         "could not find a free TCP port in StrictDoc's allowed range "
         "[1024, 65000]"
     )
+    raise RuntimeError(msg)
 
 
-def test_free_port_stays_inside_strictdoc_cli_range():
+def test_free_port_stays_inside_strictdoc_cli_range() -> None:
     for _ in range(20):
         port = free_port()
         assert 1024 <= port <= 65000
 
 
-def test_free_port_retries_when_os_gives_port_above_65000(monkeypatch):
+def test_free_port_retries_when_os_gives_port_above_65000(monkeypatch) -> None:
     ports = iter([65001, 65535, 4242])
 
     class FakeSocket:
-        def bind(self, _addr):
+        def bind(self, _addr) -> None:
             return None
 
         def getsockname(self):
             return ("127.0.0.1", next(ports))
 
-        def close(self):
+        def close(self) -> None:
             return None
 
     monkeypatch.setattr(socket, "socket", lambda *_a, **_k: FakeSocket())

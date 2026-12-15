@@ -19,10 +19,10 @@ if not is_launcher_available():
 if sys.platform.startswith("linux") and len(os.environ.get("DISPLAY", "")) == 0:
     pytest.skip("no display (DISPLAY is not set)", allow_module_level=True)
 
-import tkinter as tk  # noqa: E402
+import tkinter as tk
 
-from strictdoc.features.launcher import start_dialog  # noqa: E402
-from strictdoc.features.launcher.start_dialog import (  # noqa: E402
+from strictdoc.features.launcher import start_dialog
+from strictdoc.features.launcher.start_dialog import (
     NewProjectDialog,
     StartDialog,
 )

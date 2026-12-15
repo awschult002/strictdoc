@@ -1,4 +1,4 @@
-def short_function():
+def short_function() -> str:
     return "<short> & sweet"
 
 

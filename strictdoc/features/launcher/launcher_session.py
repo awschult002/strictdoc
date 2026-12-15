@@ -185,9 +185,8 @@ def create_new_project(
     """
     absolute_path = Path(os.path.abspath(project_path))
     if absolute_path.exists() and not absolute_path.is_dir():
-        raise LauncherError(
-            f"The path exists and is not a folder: {absolute_path}"
-        )
+        msg = f"The path exists and is not a folder: {absolute_path}"
+        raise LauncherError(msg)
     title = project_title if project_title is not None else absolute_path.name
     project_template = create_project_template(
         template_name, absolute_path, title
@@ -195,10 +194,11 @@ def create_new_project(
     conflicts = project_template.find_conflicts()
     if len(conflicts) > 0:
         conflict_list = "\n".join(f"- {path_}" for path_ in conflicts)
-        raise LauncherError(
+        msg = (
             "Refusing to overwrite existing StrictDoc project files:\n"
             f"{conflict_list}"
         )
+        raise LauncherError(msg)
     project_template.write()
     return str(absolute_path)
 
@@ -277,9 +277,8 @@ def find_free_port(
         if is_port_free(host, port):
             return port
         port = port + 1 if port < MAX_SERVER_PORT else MIN_SERVER_PORT
-    raise LauncherError(
-        f"Could not find a free port near {preferred_port} on {host}."
-    )
+    msg = f"Could not find a free port near {preferred_port} on {host}."
+    raise LauncherError(msg)
 
 
 def get_preferred_port(project_path: str, explicit_port: Optional[int]) -> int:

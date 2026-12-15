@@ -38,7 +38,9 @@ def create_client(project_path: str) -> TestClient:
     return TestClient(create_app(project_config=project_config))
 
 
-def test_01_save_button_is_shown_only_for_a_new_valid_query(project_path):
+def test_01_save_button_is_shown_only_for_a_new_valid_query(
+    project_path,
+) -> None:
     client = create_client(project_path)
 
     response = client.get("/search")
@@ -60,7 +62,9 @@ def test_01_save_button_is_shown_only_for_a_new_valid_query(project_path):
     assert 'data-testid="save-query-form"' not in response.text
 
 
-def test_02_save_query_appends_to_config_and_updates_dropdown(project_path):
+def test_02_save_query_appends_to_config_and_updates_dropdown(
+    project_path,
+) -> None:
     client = create_client(project_path)
 
     response = client.post(
@@ -98,7 +102,7 @@ def test_02_save_query_appends_to_config_and_updates_dropdown(project_path):
     ]
 
 
-def test_03_save_query_rejects_duplicate_title(project_path):
+def test_03_save_query_rejects_duplicate_title(project_path) -> None:
     client = create_client(project_path)
     path_to_config = os.path.join(project_path, "strictdoc_config.py")
     with open(path_to_config, encoding="utf8") as file_:

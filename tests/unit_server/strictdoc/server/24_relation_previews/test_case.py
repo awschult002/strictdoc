@@ -40,7 +40,7 @@ def read_previews(response) -> dict:
 
 def test_relation_previews_are_rendered_on_request(
     project_config: ProjectConfig,
-):
+) -> None:
     client = TestClient(create_app(project_config=project_config))
 
     # REQ-PARENT-1 has a child in child.sdoc. REQ-SAME-CHILD is only linked
@@ -59,7 +59,7 @@ def test_relation_previews_are_rendered_on_request(
 
 def test_relation_previews_for_unknown_document_is_404(
     project_config: ProjectConfig,
-):
+) -> None:
     client = TestClient(create_app(project_config=project_config))
     response = client.get(
         "/24_relation_previews/missing.sdoc-relation-previews.js"

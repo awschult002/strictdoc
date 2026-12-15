@@ -36,19 +36,19 @@ project config. A saved query can be used with "strictdoc export --query
 
     def run(self, parallelizer: Parallelizer) -> None:  # noqa: ARG002
         if not os.path.exists(self.input_path):
-            raise CLIValidationError(
-                f"Provided input path does not exist: {self.input_path}"
-            )
+            msg = f"Provided input path does not exist: {self.input_path}"
+            raise CLIValidationError(msg)
         path_to_config = self.config_path
         if path_to_config is None:
             path_to_config = self.input_path
             if os.path.isfile(path_to_config):
                 path_to_config = os.path.dirname(path_to_config)
         elif not os.path.exists(path_to_config):
-            raise CLIValidationError(
+            msg = (
                 "Provided path to a configuration file does not exist: "
                 f"{path_to_config}"
             )
+            raise CLIValidationError(msg)
         project_config = ProjectConfigLoader.load_from_path_or_get_default(
             path_to_config=path_to_config
         )

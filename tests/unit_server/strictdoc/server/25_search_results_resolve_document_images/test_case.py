@@ -31,7 +31,7 @@ def project_config():
 
 def test_search_results_link_document_images_from_the_document_folder(
     project_config: ProjectConfig,
-):
+) -> None:
     client = TestClient(create_app(project_config=project_config))
 
     response = client.get("/search?q=Findme")

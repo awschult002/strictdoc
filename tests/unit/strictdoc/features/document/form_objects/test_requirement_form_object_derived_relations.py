@@ -71,7 +71,7 @@ def _derived(form):
     ]
 
 
-def test_case_a_parent_stored_on_child(tmp_path):
+def test_case_a_parent_stored_on_child(tmp_path) -> None:
     forms = _forms(tmp_path, "", "RELATIONS:\n- TYPE: Parent\n  VALUE: REQ-1\n")
     assert _editable(forms["REQ-2"]) == [("Parent", "REQ-1")]
     assert _derived(forms["REQ-2"]) == []
@@ -79,7 +79,7 @@ def test_case_a_parent_stored_on_child(tmp_path):
     assert _derived(forms["REQ-1"]) == [("Child", "REQ-2", None)]
 
 
-def test_case_b_child_stored_on_parent(tmp_path):
+def test_case_b_child_stored_on_parent(tmp_path) -> None:
     forms = _forms(tmp_path, "RELATIONS:\n- TYPE: Child\n  VALUE: REQ-2\n", "")
     assert _editable(forms["REQ-1"]) == [("Child", "REQ-2")]
     assert _derived(forms["REQ-1"]) == []
@@ -89,7 +89,7 @@ def test_case_b_child_stored_on_parent(tmp_path):
     assert forms["REQ-2"].reference_fields == []
 
 
-def test_role_is_kept(tmp_path):
+def test_role_is_kept(tmp_path) -> None:
     forms = _forms(
         tmp_path,
         "",
@@ -98,7 +98,7 @@ def test_role_is_kept(tmp_path):
     assert _derived(forms["REQ-1"]) == [("Child", "REQ-2", "Refines")]
 
 
-def test_no_index_means_no_derived_rows(tmp_path):
+def test_no_index_means_no_derived_rows(tmp_path) -> None:
     (tmp_path / "doc.sdoc").write_text(
         SDOC_TEMPLATE.format(req1_relations="", req2_relations="")
     )

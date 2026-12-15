@@ -1369,9 +1369,8 @@ def release_pyinstaller(
         path_to_pyi_dist, "strictdoc", launcher_name
     )
     if not os.path.isfile(path_to_launcher):
-        raise RuntimeError(
-            f"release-pyinstaller: missing launcher {path_to_launcher}"
-        )
+        msg = f"release-pyinstaller: missing launcher {path_to_launcher}"
+        raise RuntimeError(msg)
 
     platform_name = f"{platform.system()}-{platform.machine()}".lower()
     zip_base_name = os.path.join(

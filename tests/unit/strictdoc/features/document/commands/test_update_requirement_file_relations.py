@@ -60,7 +60,7 @@ def _save(requirement, form_object, traceability_index):
     ).perform()
 
 
-def test_01_saving_node_preserves_file_relation_attributes():
+def test_01_saving_node_preserves_file_relation_attributes() -> None:
     document, requirement, traceability_index = _build(
         {"g_file_path": "src/file.c", "g_line_range": "2, 5"}
     )
@@ -83,7 +83,7 @@ def test_01_saving_node_preserves_file_relation_attributes():
     assert result.file_relations_changed is False
 
 
-def test_02_saving_node_preserves_file_relation_function():
+def test_02_saving_node_preserves_file_relation_function() -> None:
     document, requirement, traceability_index = _build(
         {"g_file_path": "src/file.c", "g_line_range": None, "function": "foo"}
     )
@@ -99,7 +99,7 @@ def test_02_saving_node_preserves_file_relation_function():
     assert file_entry.g_line_range is None
 
 
-def test_03_create_update_and_remove_file_relation():
+def test_03_create_update_and_remove_file_relation() -> None:
     document, requirement, traceability_index = _build()
 
     form_object = RequirementFormObject.create_from_requirement(
