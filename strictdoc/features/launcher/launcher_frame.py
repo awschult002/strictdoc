@@ -324,14 +324,13 @@ class StrictDocLauncher(tk.Tk):
 
         git_menu = tk.Menu(self.git_actions_dropdown, tearoff=0)
 
-        def _git_commit_and_push() -> None:
-            git_action._git_commit(self)
-            git_action._git_push(self)
-
         repo_actions: list[tuple[str, Callable[[], None]]] = [
             ("Git Pull", lambda: git_action._git_pull(self)),
             ("Git Add...", lambda: git_action._git_add(self)),
-            ("Git Commit & Push", _git_commit_and_push),
+            (
+                "Git Commit & Push",
+                lambda: git_action._git_commit_and_push(self),
+            ),
             ("Git Commit", lambda: git_action._git_commit(self)),
             ("Git Push", lambda: git_action._git_push(self)),
         ]
