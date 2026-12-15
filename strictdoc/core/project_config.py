@@ -125,12 +125,13 @@ def validate_saved_queries(queries: List[SavedQuery]) -> None:
     )
 
     if not isinstance(queries, list):
-        msg = f"config: queries: expected a list of SavedQuery: {queries!r}."
+        # The config file is user code, so the type is not guaranteed.
+        msg = f"config: queries: expected a list of SavedQuery: {queries!r}."  # type: ignore[unreachable]
         raise ValueError(msg)  # noqa: TRY004
     seen_titles = set()
     for query_ in queries:
         if not isinstance(query_, SavedQuery):
-            msg = f"config: queries: expected a SavedQuery, got: {query_!r}."
+            msg = f"config: queries: expected a SavedQuery, got: {query_!r}."  # type: ignore[unreachable]
             raise ValueError(msg)  # noqa: TRY004
         if not isinstance(query_.title, str) or len(query_.title.strip()) == 0:
             msg = "config: queries: a query title must not be empty."
