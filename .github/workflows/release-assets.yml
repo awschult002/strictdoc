@@ -3,7 +3,9 @@
 name: Release assets (fork helper)
 
 on:
-  workflow_dispatch:
+  push:
+    branches:
+      - release/v0.33.1-assets
 
 permissions:
   contents: read
