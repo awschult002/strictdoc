@@ -1,0 +1,71 @@
+# Temporary helper for the fork release v0.33.1: build the PyInstaller zips
+# and upload them as workflow artifacts. It publishes nothing.
+name: Release assets (fork helper)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: PyInstaller zip - ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 95f7c43e7881276748a044302b617bd6ac7f473d
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.10'
+
+      - name: Install minimal Python packages
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.bootstrap.txt
+
+      - name: Build using PyInstaller
+        run: |
+          invoke release-pyinstaller --output-dir build/pyinstaller_dist
+
+      - name: Check the zip contents
+        run: |
+          ls -l build/pyinstaller_dist
+          python - <<'PY'
+          import glob, zipfile
+          z = glob.glob("build/pyinstaller_dist/strictdoc-*.zip")
+          assert len(z) == 1, z
+          names = zipfile.ZipFile(z[0]).namelist()
+          exes = [n for n in names if n.count("/") == 1 and (n.endswith(".exe") or n in ("strictdoc/strictdoc", "strictdoc/strictdoc_launcher"))]
+          print(z[0], len(names), "entries")
+          print("top-level executables:", exes)
+          print("app entries:", sum(1 for n in names if "StrictDoc.app/" in n))
+          assert any("strictdoc_launcher" in n for n in names), "launcher missing"
+          PY
+
+      - name: Test the PyInstaller-based StrictDoc from the zip
+        continue-on-error: true
+        run: |
+          python -c "import glob, zipfile; [zipfile.ZipFile(z).extractall('build/pyinstaller_unzipped') for z in glob.glob('build/pyinstaller_dist/strictdoc-*.zip')]"
+          root="$(pwd -W 2>/dev/null || pwd)"
+          bin=strictdoc/strictdoc
+          [ "$RUNNER_OS" = Windows ] && bin=strictdoc/strictdoc.exe
+          chmod +x build/pyinstaller_unzipped/strictdoc/* 2>/dev/null || true
+          invoke test-integration --strictdoc "$root/build/pyinstaller_unzipped/$bin"
+
+      - name: Upload the zip
+        uses: actions/upload-artifact@v7
+        with:
+          name: pyinstaller-${{ matrix.os }}
+          path: build/pyinstaller_dist/strictdoc-*.zip
+          archive: false
+          if-no-files-found: error
