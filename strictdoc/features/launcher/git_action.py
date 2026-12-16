@@ -3,8 +3,9 @@ import subprocess
 import sys
 import threading
 from dataclasses import dataclass
-from tkinter import messagebox, simpledialog
-from typing import Any, List, Optional, Set
+from pathlib import Path
+from tkinter import filedialog, messagebox, simpledialog
+from typing import Any, Callable, List, Optional, Set
 
 ACTION_INIT = "init"
 ACTION_CLONE = "clone"
@@ -107,6 +108,7 @@ def _run_git_action(
     self: Any,
     action_name: str,
     git_args: List[str],
+    on_success: Optional[Callable[[Any], None]] = None,
 ) -> None:
     """
     Run a Git command in the current workspace in the background.
@@ -129,7 +131,14 @@ def _run_git_action(
             and "nothing to commit" in result.message
         ):
             result = GitResult(ok=True, message=result.message)
-        self.after(0, lambda: _report(self, action_name, result))
+        self.after(0, lambda: _report_and_continue(result))
+
+    def _report_and_continue(result: GitResult) -> None:
+        _report(self, action_name, result)
+        # A follow-up action, for example the push of "Commit & Push",
+        # starts only after this action has finished successfully.
+        if on_success is not None and result.ok:
+            on_success(self)
 
     threading.Thread(target=run_git_action, daemon=True).start()
 
@@ -138,19 +147,27 @@ def _git_pull(self: Any) -> None:
     _run_git_action(self, "Git pull", ["pull"])
 
 
-def _git_commit(self: Any) -> None:
-    commit_message = simpledialog.askstring(
+def _ask_commit_message(self: Any) -> Optional[str]:
+    commit_message: Optional[str] = simpledialog.askstring(
         "Git Commit",
         "Enter the commit message:",
         parent=self,
         initialvalue="Update from StrictDoc Launcher",
     )
     if commit_message is None:
-        return
+        return None
 
     commit_message = commit_message.strip()
     if not commit_message:
         messagebox.showwarning("Git Commit", "Commit message cannot be empty.")
+        return None
+
+    return commit_message
+
+
+def _git_commit(self: Any) -> None:
+    commit_message = _ask_commit_message(self)
+    if commit_message is None:
         return
 
     _run_git_action(
@@ -158,6 +175,62 @@ def _git_commit(self: Any) -> None:
         "Git commit",
         ["commit", "-a", "-m", commit_message],
     )
+
+
+def _git_commit_and_push(self: Any) -> None:
+    """
+    Commit, then push only after the commit has finished successfully.
+
+    "Nothing to commit" counts as success, so the push still runs.
+    """
+
+    commit_message = _ask_commit_message(self)
+    if commit_message is None:
+        return
+
+    _run_git_action(
+        self,
+        "Git commit",
+        ["commit", "-a", "-m", commit_message],
+        on_success=_git_push,
+    )
+
+
+def _git_add(self: Any) -> None:
+    """
+    Ask the user for one file in the workspace and stage it with git add.
+    """
+
+    if not _ensure_git_workspace(self):
+        return
+
+    assert self.workspace_dir is not None
+    workspace_dir = self.workspace_dir
+    selected = filedialog.askopenfilename(
+        parent=self,
+        title="Git Add",
+        initialdir=workspace_dir,
+    )
+    # Cancel returns an empty string. Do nothing then.
+    if not selected or not isinstance(selected, str):
+        return
+
+    repo_root = get_git_work_tree_root(workspace_dir)
+    if repo_root is None:
+        return
+    # Resolve symlinks, so a link inside the repository that points outside
+    # it is rejected too.
+    selected_path = Path(selected).resolve()
+    root_path = Path(repo_root).resolve()
+    if not selected_path.is_relative_to(root_path):
+        messagebox.showwarning(
+            "Git add",
+            "The selected file is outside the Git repository of the "
+            f"workspace:\n{selected}",
+        )
+        return
+
+    _run_git_action(self, "Git add", ["add", "--", str(selected_path)])
 
 
 def _git_push(self: Any) -> None:
